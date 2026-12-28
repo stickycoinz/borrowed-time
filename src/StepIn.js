@@ -11,6 +11,7 @@
 //   The rules of each story live with the story (Play.js, TwelfthShare.js). Everything here goes through its take(), talk(), study().
 import { sees } from './Social.js?v=20261223-wheel1';
 
+export const left = (n) => ['no doses', 'one dose', 'two doses', 'three doses'][n] + ' left';
 export const DOSES = 2, SLOW = 14;            // real seconds from the drink to the floor
 const REACH = 1.7, GRAB = 2.3, FOUND_AT = 8, CARRY_AFTER = 24, ELSEWHERE = 60;   // CARRY_AFTER, ELSEWHERE: real seconds
 const CREW = ['steward', 'officer', 'guard', 'sailor'];
@@ -39,7 +40,7 @@ export class StepIn {
       if (b.hunter) this.L.hunter._home(b.hunter, true);
       else if (!n.part) { Object.assign(n, b.was); n.pos.copy(b.at); n._leg = null; }
     }
-    this.bodies = []; this.dosed = []; this.doses = DOSES; this.ui.hidden = true; this.hold = 0;
+    this.bodies = []; this.dosed = []; this.doses = DOSES + (this.L.skills?.has('third') ? 1 : 0); this.ui.hidden = true; this.hold = 0;
   }
 
   // ---------------------------------------------------------------- the wheel (Lens.js)
@@ -58,15 +59,21 @@ export class StepIn {
     if (((p.position.x - n.pos.x) * Math.sin(n.facing) + (p.position.z - n.pos.z) * Math.cos(n.facing)) / Math.max(0.001, d) >= 0.25) return 'GET BEHIND THEM';
     return '';
   }
-  hint(n) { if (n.remote != null) return this.L.match.pvp.hint(n); return this.of(n)?.study(n) || ''; }
+  hint(n) { if (n.remote != null) return this.L.match.pvp.hint(n); return this.of(n)?.study(n) || (this.wary(n) ? '  /  Keeps one hand on a pocket' : ''); }
+  /** In a match, other players and one ordinary passenger in four watch their pockets. So a hard ring is never proof that you have found a player. */
+  wary(n) {
+    const L = this.L; if (!L.match?.on || !n) return false; if (n.remote != null) return true;
+    if (n.role !== 'passenger' || n === L.cast?.ashworth || L.jobFor?.(n) || this.worth(n)) return false;
+    let h = 7; for (const c of String(n.id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 4 === 0;
+  }
 
   poison(n) {
     if (n.remote != null) return this.L.match.pvp.poison(n, this);
     const L = this.L, seen = L.lens?.observersOf?.(n) || [];
     this.doses--; this.dosed.push({ n, t: SLOW, done: false, who: L.match?.me });
     L.audio?.playPickpocket?.(true);
-    if (seen.length) { L.heat.theft(seen); this.toast((seen[0].name || 'Someone') + ' saw your hand · They have a quarter of a minute to live'); }
-    else this.toast('Nobody saw · They have a quarter of a minute. Be somewhere else · ' + (this.doses ? 'one dose left' : 'no doses left'));
+    if (seen.length) { L.heat.theft(seen); this.toast((seen[0].name || 'Someone') + ' saw your hand · It works in a quarter of a minute'); }
+    else this.toast('Nobody saw · It works in a quarter of a minute. Be somewhere else · ' + left(this.doses));
   }
 
   _fall(n, who = this.L.match?.me) {

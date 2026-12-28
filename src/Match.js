@@ -28,7 +28,7 @@ export class Match {
     this.net = new Net(); this.on = false; this.rivals = new Map(); this.phase = 'none'; this.owned = new Set(); this.sent = new Map(); this.tPose = this.tPeople = this.tAll = 0; this.offs = new Map(); this.seq = 0;
     this.lobby = new Lobby({
       name: () => { try { return localStorage.getItem('bt.match.name') || ''; } catch { return ''; } },
-      create: (n) => this.enter(n, { create: true }), join: (code, n) => this.enter(n, { code }), ready: (on) => this.net.text({ t: 'ready', on }), start: () => this.start(), leave: () => this.leave(),
+      create: (n) => this.enter(n, { create: true }), join: (code, n) => this.enter(n, { code }), ready: (on) => this.net.text({ t: 'ready', on }), start: () => this.start(), leave: () => this.leave(), skills: (box) => this.L.skills.render(box),
     });
     this.world = new World(this); this.pvp = new Rivals(this);
     this.net.hear({
@@ -112,12 +112,16 @@ export class Match {
       if (this.late) this._go(0);
     } catch (e) { console.error('[Match] could not come aboard', e); this.lobby.counting('This page could not load the match. Reload to try again.'); }
   }
+  /** Everybody back where the ship was built with them. */
+  _home() {
+    for (const n of this.M.npcs) if (n.first && !n.seated && !n.isStaticCrowd && !n.transit) { n.pos.copy(n.first.pos); n.root.position.copy(n.pos); Object.assign(n, { routine: n.first.routine, deck: n.first.deck, stopIdx: 0, waitTimer: 0, _leg: null }); }
+  }
   /** The crowd copies every player, by the same rule on every page. */
   async dress(looks) {
     const players = looks.map((k) => ({ body: k.b, female: isFemaleBody(k.b), guest: (k.r || 'passenger') === 'passenger', tint: k.t, skin: k.s, hair: { ...k.h } }));
     for (const n of new Set([...this.M.npcs, ...this.M.reserve])) if (n.base0) { n.base = { ...n.base0, hair: { ...n.base0.hair } }; n.echo = null; }   // whoever this page had given a part to before
     const C = this.L.casting; C.release(); C.played.clear(); this.raid.quarry = this.M.npcs[1]; this.raid.hunter = this.M.npcs[25];
-    for (const n of this.M.npcs) if (n.first && !n.seated && !n.isStaticCrowd && !n.transit) { n.pos.copy(n.first.pos); n.root.position.copy(n.pos); Object.assign(n, { routine: n.first.routine, deck: n.first.deck, stopIdx: 0, waitTimer: 0, _leg: null }); }
+    this._home();
     await this.M.applyCrowdLook(null, players);
   }
   async _body(s) {
@@ -158,6 +162,7 @@ export class Match {
   }
   _aboard() {
     if (this.L.mode !== 'staging') return;
+    this._home();   // they went on strolling while we waited, further on one page than on another, and who gets a part must not hang on that
     this.dealt = true; dealing(this.deal.seed, () => this.L.stepAboard(this.deal.tale)); this.dealt = false;
     this.phase = 'play'; this.on = true; this.lookSent = JSON.stringify(this.look());
     for (const r of this.rivals.values()) this.M.npcs.push(r.n);

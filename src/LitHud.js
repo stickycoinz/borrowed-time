@@ -152,7 +152,7 @@ export class LitHud {
     const toast = this.hud.el.toast; if (toast) toast.classList.toggle('alert', /^WANTED|poisoned/.test(toast.textContent));
     // A fight clears the air: only what helps you out of it stays. The hints about blending in and your gun are for the first half minute, and for when somebody is on to you.
     const F = L.fists; if (F?.swing) this.hot = 1.5; else this.hot = Math.max(0, (this.hot || 0) - dt);
-    const fight = !!(L.gun?.on || this.hot > 0 || L.heat?.chase && !L.heat.chase.searching || L.hunter?.level === 3 || L.takedown?.struggle); b.toggle('gl-fight', fight);
+    const fight = !!(L.gun?.on || L.match?.on && L.match.pvp.sick?.told || this.hot > 0 || L.heat?.chase && !L.heat.chase.searching || L.hunter?.level === 3 || L.takedown?.struggle); b.toggle('gl-fight', fight);
     const teach = (this.taught ||= 0) < 30; if (teach && !menu) this.taught += dt; b.toggle('gl-teach', teach); const wary = L.hunter?.level > 0 || (L.heat?.value || L.heat?.level || 0) > 12;
     this._objective(); this._news(dt); this._person(dt, menu); const say = this.lens.hint || (L.oneGlass?.busy || !teach && !wary && /^(Hold SPACE|B {2}Follow|L {2}Sit)/.test(L.mingle.tip._raw || '') ? '' : L.mingle.tip._raw) || ''; keyed(L.mingle.tip, say); L.mingle.tip.hidden = !say; this._beside(dt); this._map(dt);
   }

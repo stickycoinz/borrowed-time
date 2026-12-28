@@ -6,6 +6,7 @@
 //                 one thing: money, or a favour (a cabin key, the Red Room's word, a cheaper seat). Then it is spent.
 //   ACHIEVEMENTS  For thieves, killers, storytellers and spies. Kept in the profile and shown in the hideout.
 //   Nothing here changes what the stories do. It watches them: E.heard, E.log and the run. One of these for each player, when there are six.
+import { savedSkills } from './Skills.js?v=20261223-wheel1';
 import { Tally } from './Tally.js?v=20261223-wheel1';
 import { cabinName, prizeName } from './Jobs.js?v=20261223-wheel1';
 const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
@@ -121,7 +122,7 @@ export const ACHIEVEMENTS = [
   ['honour', 'Rivals', 'Honour among thieves', 'Lift money out of another player’s pocket', (g) => g.tally.pockets > 0],
   ['body', 'Rivals', 'They will not need it', 'Rob another player’s body', (g) => g.tally.bodies > 0],
   ['named', 'Rivals', 'I know what you are', 'Name another player as a thief', (g) => (g.L.match?.on && g.L.match.pvp.named.size) > 0],
-  ['cured', 'Rivals', 'Not tonight', 'Be poisoned, name who did it, and live', (g) => g.tally.cured > 0],
+  ['cured', 'Rivals', 'Not tonight', 'Be poisoned, kill whoever did it, and live', (g) => g.tally.cured > 0],
   ['undead', 'Rivals', 'Back from the dead', 'Be killed, come back, and still escape', (g) => out(g) && g.tally.deaths > 0],
   ['untouched', 'Rivals', 'Nobody laid a hand on you', 'Escape a match against other players without being killed', (g) => out(g) && g.L.match?.on && g.L.match.rivals.size > 0 && !g.tally.deaths],
   ['topout', 'Rivals', 'Top of the room', 'Get out with more money than anybody else', (g) => g.prize?.out],
@@ -144,7 +145,7 @@ export const ACHIEVEMENTS = [
 /** What an old or damaged save is missing. */
 export function progress(saved = {}) {
   const ids = (a, all) => Array.isArray(a) ? [...new Set(a)].filter((v) => all.some((q) => q.id === v)) : [], s = saved.stats || {};
-  return { dirt: ids(saved.dirt, DIRT), achievements: ids(saved.achievements, ACHIEVEMENTS), stats: { clean: Math.max(0, +s.clean || 0), goals: Math.max(0, +s.goals || 0), known: ids(s.known, DIRT), ...Object.fromEntries(['kills', 'escapes', 'earned', 'tops'].map((k) => [k, Math.max(0, +s[k] || 0)])) } };
+  return { skills: savedSkills(saved.skills), dirt: ids(saved.dirt, DIRT), achievements: ids(saved.achievements, ACHIEVEMENTS), stats: { clean: Math.max(0, +s.clean || 0), goals: Math.max(0, +s.goals || 0), known: ids(s.known, DIRT), ...Object.fromEntries(['kills', 'escapes', 'earned', 'tops'].map((k) => [k, Math.max(0, +s[k] || 0)])) } };
 }
 
 export class Goals {
@@ -306,7 +307,7 @@ export class Goals {
     st.clean += book.clean; this._award(); this.ui.hidden = true;
     const row = (head, text) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = head + ' · '; li.append(b, text); return li; };
     this.sum.replaceChildren(row('Goal', this.goal.title + ' · ' + (pay ? '+' + money(pay) : s.done ? 'done, but you never got off the ship' : 'not done')), ...(of ? [row('Side quests', n + ' of ' + of)] : []),
-      ...this.fresh.map((d) => row('Secret kept', d.who + ' ' + d.what)), ...this.won.map((a) => row('Achievement', a.title)));
+      ...this.fresh.map((d) => row('Secret kept', d.who + ' ' + d.what)), ...this.won.map((a) => row('Achievement', a.title)), row('Skill points', '+' + (how === 'escaped' ? 2 : 1) + ' · ' + (this.L.skills.points + 1) + ' to spend, under Skills in the menu'));
     return pay;
   }
 

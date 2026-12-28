@@ -114,7 +114,7 @@ export class Fists {
   card() {
     const L = this.L, G = L.gun, inside = L.takedown?.brig?.inside, hide = L.mode !== 'live' || !L.tools || L.tools.ui.hidden || !G || !!this.match?.pvp.dying; if (this.ui.hidden !== hide) this.ui.hidden = hide; if (hide) return;
     const key = [G.id, G.shotsLeft, G.on, inside].join(); if (key === this.drawn) return; this.drawn = key; this.ui.classList.toggle('up', G.on);
-    const k = (id, what, hold) => '<span><kbd>' + (hold ? 'Hold ' : '') + keyFor(id) + '</kbd>' + what + '</span>', n = G.spec.shots, left = G.shotsLeft;
+    const k = (id, what, hold) => '<span><kbd>' + (hold ? 'Hold ' : '') + keyFor(id) + '</kbd>' + what + '</span>', n = G.total, left = G.shotsLeft;
     this.ui.innerHTML = PISTOL + '<div class="n">' + G.spec.name + '<small>' + (inside ? 'TAKEN FROM YOU' : left ? G.on ? 'IN YOUR HAND' : 'IN YOUR POCKET' : 'EMPTY') + '</small></div><div class="s">' + Array.from({ length: n }, (_, i) => '<i class="' + (i < left && !inside ? '' : 'x') + '"></i>').join('') + '</div><div class="k">' + (inside ? '' : k('GunAim', 'Aim', 1)) + k('GunFire', G.on ? 'Fire' : 'Punch') + k('KeyE', 'Knife, up close', 1) + '</div>';
   }
   state() { return { swing: !!this.swing, daze: +this.daze.toFixed(2), landed: this.landed, refused: this.refused }; }

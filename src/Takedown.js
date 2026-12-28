@@ -314,7 +314,7 @@ body.td-busy #arPrompt,body.td-busy #lsActionPrompt{display:none!important}
     // A beat to read the prompt, then he pulls. Two men are hard to throw off, not impossible.
     const pull = (ARMED.includes(n.role) ? 0.25 : 0.2) + 0.04 * Math.min(2, helpers.length) + TIRED * s.tired + 0.03 * Math.max(0, s.t - 6);   // a long struggle goes his way
     s.helpers = helpers.length;
-    if (s.t > 0.7) s.v -= pull * dt;
+    if (s.t > 0.7) s.v -= pull * (this.L.skills?.has('slippery') ? 0.75 : 1) * dt;
     const gap = p.anim?.bt29 && n.bt29 ? 0.7 : 0.62;
     n.pos.set(p.position.x + Math.sin(p.facing) * gap, n.pos.y, p.position.z + Math.cos(p.facing) * gap);
     n.root.position.copy(n.pos);

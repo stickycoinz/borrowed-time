@@ -88,6 +88,7 @@ body:has(.ls-modal:not([hidden])) :is(#lsPhaseBanner,.ar-subtitle),body:has(#lsP
 .ls-menu #btnStepAboard{order:0;font-size:28px;font-weight:600}.ls-menu #btnTogether{order:1;font-size:20px;margin-bottom:12px}.ls-menu button:hover,.ls-menu button:focus-visible{color:${GOLD};border-color:${GOLD};background:none;outline:0}.ls-menu button:disabled{opacity:.5}
 .ls-panel{position:absolute;box-sizing:border-box;left:max(28px,6vw);top:50%;transform:translateY(-50%);height:auto;max-height:86vh;width:min(520px,calc(100vw - 56px));padding:20px 22px;overflow:hidden;gap:14px;${PLATE}}.ls-stage[data-page=title] .ls-panel{display:none}
 .ls-stage[data-page=disguises] .ls-panel{left:51%;width:min(470px,46vw)}
+.ls-stage[data-page=briefing] .ls-panel{width:min(680px,92vw)}
 .ls-panel>*{flex:none}.ls-panel>.ls-tab-pane{flex:0 1 auto;min-height:0;overflow:auto;padding-right:8px;margin-right:-8px;${BAR}}
 .ls-stage:is([data-page=overview],[data-page=trophies],[data-page=settings]) .ls-debt-card,#lsWeaponBadge{display:none}
 .ls-page-head{display:flex;align-items:center;justify-content:space-between}.ls-page-head h2{margin:0;${TITLE};font-size:28px}#btnPageBack{${SIDE};padding:7px 12px}#btnPageBack kbd{background:none;border:1px solid ${LINE};border-radius:4px;padding:1px 6px;margin-left:6px;font:600 12px/1.3 ${FONT};color:${GOLD}}
@@ -126,7 +127,7 @@ body:has(.ls-modal:not([hidden])) :is(#lsPhaseBanner,.ar-subtitle),body:has(#lsP
 
 const KEYS = [
   [['W', 'A', 'S', 'D'], 'Move'], [['Shift'], 'Run'], [['C'], 'Crouch'], [['Mouse'], 'Look round'], [['Q'], 'Look over the other shoulder'],
-  [['E'], 'Talk, take, open, hide, board'], [['Hold E'], 'More with a person: study, lift, accuse'],
+  [['E'], 'Talk, take, open, hide, board'], [['Hold E'], 'More with a person: study, lift, poison, accuse'],
   [['1', '2', '3'], 'Throw coins, quick change, snuff'], [['B'], 'Follow somebody'], [['Hold F'], 'Pick a lock'], [['A', 'D'], 'In turn, to struggle free'],
   [['J'], 'Notes'], [['M'], 'Deck plan'], [['V'], 'Mute'], [['H'], 'Hide the screen'],
 ];

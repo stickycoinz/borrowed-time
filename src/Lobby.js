@@ -13,6 +13,7 @@ const CSS = `
 #btLobby ol{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
 #btLobby li{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border:1px solid #ffffff1f;border-radius:6px;background:#ffffff08;font-size:15px}
 #btLobby li.me{border-color:#c9a35c}#btLobby li.empty{color:#8fa3aa}#btLobby li b{font-weight:600}
+#btLobby .bt-pts{margin-top:14px}#btLobby .bx:has(.bt-tree){width:min(860px,94vw)}#btLobby .bt-tree li{border:0}
 #btLobby .say{min-height:20px;margin-top:12px;color:#ffd890}#btLobby .bad{color:#ffb4a4}
 #btCount{position:fixed;left:50%;top:24vh;transform:translateX(-50%);z-index:241;padding:14px 26px;background:#0b1519e8;border:1px solid #c9a35c;color:#ffe2a6;font:600 20px Georgia,serif;text-align:center}#btCount[hidden]{display:none}`;
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
@@ -27,11 +28,11 @@ export class Lobby {
   }
   get open() { return !this.root.hidden; }
   button(id, text, cls, go) { const b = el('button', { id, className: cls, textContent: text, type: 'button' }); b.onclick = go; return b; }
-  hide() { this.root.hidden = true; }
+  hide() { this.root.hidden = true; this.tree = false; }
 
   /** Before there is a room. */
   door(say = '', bad = false, code = '') {
-    this.room = null; this.root.hidden = false;
+    this.room = null; this.tree = false; this.root.hidden = false;
     const name = el('input', { id: 'btName', maxLength: 18, value: this.act.name(), autocomplete: 'off' }), c = el('input', { id: 'btCode', maxLength: 6, value: code, autocomplete: 'off', spellcheck: false });
     c.oninput = () => { c.value = c.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
     const join = () => c.value && this.act.join(c.value, name.value); c.onkeydown = (e) => { if (e.key === 'Enter') join(); };
@@ -48,6 +49,9 @@ export class Lobby {
   /** r: { code, host, seats }, me: seat */
   show(r, me) {
     this.room = r; this.root.hidden = false;
+    if (this.tree) {   // your skills, over the list: whoever comes and goes meanwhile, it stays put
+      if (this.box.querySelector('#btTreeIn')) return; const inner = el('div', { id: 'btTreeIn' }); this.box.replaceChildren(el('h2', { textContent: 'Skills' }), inner, el('div', { className: 'row' }, this.button('btnTreeBack', 'Back to the lobby', 'ls-primary-btn', () => { this.tree = false; this.show(this.room, me); }))); this.act.skills(inner); document.getElementById('btnTreeBack').focus(); return;
+    }
     const mine = r.seats.find((s) => s.seat === me), hosting = r.host === me, link = (shell ? shell.page : (this.lan && /^(127\.|localhost$)/.test(location.hostname) ? (/^https:/.test(this.lan) ? this.lan : 'http://' + this.lan + (location.port ? ':' + location.port : '')) : location.origin) + location.pathname) + '?join=' + r.code, ready = r.seats.filter((s) => s.on && (s.ready || s.seat === r.host)).length;
     const list = el('ol', { id: 'btSeats' });
     for (let i = 0; i < 6; i++) {
@@ -58,6 +62,7 @@ export class Lobby {
     const focus = document.activeElement?.id;
     this.box.replaceChildren(el('h2', { textContent: 'Play together' }), el('p', { textContent: 'Tell the others this code, or send them the link.' }), el('div', { className: 'code', id: 'btCodeShown', textContent: r.code }), copy, list,
       el('div', { className: 'row' }, hosting ? this.button('btnStart', ready > 1 ? 'Set out with ' + ready + ' players' : 'Set out alone', 'ls-primary-btn', () => this.act.start()) : this.button('btnReady', mine?.ready ? 'Not ready after all' : 'Ready', 'ls-primary-btn', () => this.act.ready(!mine?.ready)),
+        ...(this.act.skills ? [this.button('btnSkills', 'Skills', 'ls-ghost-btn', () => { this.tree = true; this.show(this.room, me); })] : []),
         this.button('btnLeave', 'Leave', 'ls-ghost-btn', () => this.act.leave())),
       this.line = el('p', { className: 'say', textContent: hosting ? 'Anybody who is not ready stays behind.' : 'Your clothes are what the others will see. Change them before you join.' }));
     if (focus) document.getElementById(focus)?.focus();

@@ -72,6 +72,7 @@ import {phase,cover,dialogue,numberWord} from './HeistTalk.js?v=20261223-wheel1'
 import {rollTale,tell,overheard,boxLine,Casting,stockShip,unstockShip} from './Tale.js?v=20261223-wheel1';
 import {rollJobs,clearJobs,rumour,jobLine,cabinName,prizeName} from './Jobs.js?v=20261223-wheel1';
 import {Heat} from './Heat.js?v=20261223-wheel1';
+import {Skills} from './Skills.js?v=20261223-wheel1';
 import {Hiding} from './Hiding.js?v=20261223-wheel1';
 import { LockPick } from './LockPick.js?v=20261223-wheel1';
 import {Mingle} from './Mingle.js?v=20261223-wheel1';
@@ -203,6 +204,7 @@ export class LivingSlice {
     });
     this.hideout = new Title({ camera: this.camera, player: this.player, npcs: () => this.npcManager?.npcs || [] });   // the way in: the hall itself (Title.js)
     this.activeHideoutTab = 'title';
+    this.skills = new Skills(this);        // what you are good at
     this.goals = new Goals(this);          // your goal, what you know about people, achievements
     this._enterStaging();
   }
@@ -402,6 +404,7 @@ export class LivingSlice {
     const tale = this.run.tale, o = tale.opening, C = this.casting;
     C.release();
     C.shuffle(tale);
+    stage('parts');
 
     const place = (npc, x, z, heading, name, isStatic, routine) => {
       if (!npc) return null;
@@ -456,7 +459,7 @@ export class LivingSlice {
             <button id="btnStepAboard" type="button">Step aboard</button>
             <button type="button" data-tab="disguises">Wardrobe</button>
             <button type="button" data-tab="armory">Guns</button>
-            <button type="button" data-tab="briefing">Upgrades</button>
+            <button type="button" data-tab="briefing">Skills</button>
             <button type="button" data-tab="trophies">Trophies</button>
             <button type="button" data-tab="overview">How to play</button>
             <button type="button" id="btAgain" onclick="window.__opening?.play()">Watch the opening</button>
@@ -502,6 +505,8 @@ export class LivingSlice {
               <div id="lsToolsGrid" class="ls-tools-grid"></div>
             </div>
             <div class="ls-section" data-on="briefing">
+              <div id="lsSkills"></div>
+              <div class="ls-sec-title" style="margin-top:10px">Tools you can buy</div>
               <div id="lsUpgradesGrid" class="ls-upgrades-grid"></div>
             </div>
           </div>
@@ -1035,6 +1040,7 @@ export class LivingSlice {
 
     renderTailor(this, document.getElementById('lsTailor'));
 
+    this.skills?.render(document.getElementById('lsSkills'));
     // Upgrades
     this.dom.upgradesGrid.innerHTML = '';
     for (const u of STAGING_UPGRADES) {
@@ -1112,7 +1118,7 @@ export class LivingSlice {
 
   /** 'title' is the ship and the menu; the others open a page over it, the wardrobe beside you. */
   _setHideoutTab(tab) {
-    const names = { title: '', overview: 'How to play', briefing: 'Upgrades', disguises: 'Wardrobe', armory: 'Guns', trophies: 'Trophies', settings: 'Settings' };
+    const names = { title: '', overview: 'How to play', briefing: 'Skills', disguises: 'Wardrobe', armory: 'Guns', trophies: 'Trophies', settings: 'Settings' };
     const t = names[tab] != null ? tab : 'title', d = this.dom, from = this.activeHideoutTab;
     this.activeHideoutTab = t; d.stage.dataset.page = t; this.hideout?.show(t === 'disguises');
     for (const e of d.paneOverview.children) e.hidden = e.dataset.on !== t;
@@ -1812,7 +1818,11 @@ export class LivingSlice {
     this.pickpocket.angle = 0;
     this.pickpocket.speed = (hasGloves ? 1.85 : 2.55) * (isAsh ? 1.05 : 0.92);
     this.pickpocket.sweetWidth = ((hasGloves ? 0.88 : 0.62) + vipBonus) * (this.evening.step.worth(target) ? 0.8 : 1);
+    if (this.evening.step.wary(target)) {   // other players, and guests who watch their pockets
+      this.pickpocket.speed *= 1.25; this.pickpocket.sweetWidth *= this.skills.has('steady') ? 0.9 : 0.7;
+    }
     this.pickpocket.sweetStart = 0.8 + Math.random() * 2.6;
+    if (target.remote != null) this.match.pvp.reaching(target);
 
     this.dom.ppModal.querySelector('.ls-eyebrow').textContent = isAsh && !this.run.safeCracked ? 'Strongbox key' : 'Coat pocket';
     this.dom.ppTitle.textContent = isAsh && !this.run.safeCracked ? this.run.tale.owner : target.name;

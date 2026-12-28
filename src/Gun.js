@@ -33,7 +33,8 @@ export class Gun {
   get p() { return this.L.player; }
   get match() { const M = this.L.match; return M?.on ? M : null; }
   reset() { this.used = 0; this.killed.clear(); this.shown = null; this.armed = null; this.waiting = null; this.tally = null; this.sent = ''; this.cool = this.f = this.kick = 0; this.on = this.told = false; this.shots.length = 0; this.p.anim?.bt29?.pistol?.aim(0); for (const o of this.others.values()) o.n.bt29?.pistol?.aim(0); this.others.clear(); this.ui.className = ''; }
-  get shotsLeft() { return Math.max(0, this.spec.shots - this.used); }
+  get total() { return this.spec.shots + (this.L.skills?.has('spare') ? 1 : 0); }
+  get shotsLeft() { return Math.max(0, this.total - this.used); }
 
   /** Why it cannot come out now. */
   block() {
@@ -131,7 +132,7 @@ export class Gun {
   _judge(from, d) {
     const M = this.match, L = this.L, no = (why) => { this.refused++; this.why = why; if (from === M.me) this.heard(from, 'v.miss', {}); else M.net.ev('v.miss', {}, from); }, S = GUNS[d?.g], r = M.rivals.get(from), now = performance.now();
     if (!S || r && (r.dead || r.done || r.left)) return no('gone');
-    const log = (this.tally ||= new Map()).get(from) || []; if (from !== M.me && (log.length >= 5 || now - (log.at(-1) || -1e9) < 350)) return no('too many');
+    const log = (this.tally ||= new Map()).get(from) || []; if (from !== M.me && (log.length >= 7 || now - (log.at(-1) || -1e9) < 350)) return no('too many');
     const last = r?.n.buf.at(-1), by = from === M.me ? { deck: this.p.currentDeck, pos: this.p.position } : last && { deck: last.deck, pos: last }; if (!by) return no('where');
     let him, deck, y;
     if (d.s != null) { const p = this.p; if (d.s !== M.me || M.pvp.finished || M.pvp.dying || M.pvp.safe || L.mode !== 'live' || L.boarding || p.isHiding || p.activeStair || L.force?.mine) return no('cannot'); him = p.position; deck = p.currentDeck; }
