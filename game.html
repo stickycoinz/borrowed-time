@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Borrowed Time — Out of Sight</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 fill=%22%2309141b%22/><text x=%226%22 y=%2223%22 font-size=%2218%22 fill=%22%23ffdc56%22 font-family=%22Arial%22 font-weight=%22bold%22>BT</text></svg>" />
+  <link rel="stylesheet" href="./styles.css?v=20261223-wheel1" />
+</head>
+<body>
+<div id="peekShade" hidden></div>
+  <canvas id="viewport"></canvas>
+
+  <!-- The hall, still empty, until the ship is ready and its guests fade in -->
+  <div id="bootOverlay" class="boot-overlay">
+    <video id="btFilm" muted autoplay playsinline preload="auto" poster="./assets/film/opening.jpg" src="./assets/film/opening.mp4" aria-describedby="btFilmSays"></video>
+    <p id="btFilmSays" class="boot-says">Borrowed Time. 11:40 at night, 14 April 1912. The Titanic has struck ice. Nobody in the hall knows it yet. The last boat leaves in an hour. You know. You are a thief from 2074, sent back to pay off a debt. So take what you can. Nobody misses what goes down with her. But the hour was never yours. You borrowed it from people who have none left. Be in a boat before it runs out.</p>
+    <div id="btLoad" class="boot-load"><div id="bootStatus" class="boot-status" role="status">Getting the ship ready</div><div class="boot-bar"><i></i></div></div>
+    <button id="btSkip" class="boot-skip" hidden>Skip</button>
+  </div>
+  <script type="module" src="./src/Opening.js?v=20261223-wheel1"></script>
+
+  <section id="contract" hidden>
+<div id="portrait"><small>01 &nbsp; / &nbsp; SELECT OPERATIVE</small><div><button id="prevRig" aria-label="Previous character">‹</button><strong id="selectedRig"></strong><button id="nextRig" aria-label="Next character">›</button></div><span id="rigRank"></span></div>
+<article><small>THE NORTH ATLANTIC &nbsp; / &nbsp; PRIVATE MANIFEST</small>
+<h1 id="briefTitle">Borrowed Time</h1>
+<div id="choices">
+<div class="kicker">02 &nbsp; CONTRACT</div><div class="row17" id="jobs"></div><p id="instructions"></p>
+<div class="kicker">03 &nbsp; CONCEALED WEAPON</div><div class="row17" id="arms"></div><p id="armInfo"></p>
+<div class="kicker">04 &nbsp; SKILL TREE &nbsp; <b id="points"></b></div><div id="tree"></div>
+<p class="tips">K pickpocket key · P register · N follow guest · Z hide (bed/wardrobe) · X weapon<br>Y drag body · F lockpick / extract · G coin · R study · Space blend · E interact</p>
+</div><div id="profile"></div><div id="balance"></div>
+<button id="club04">Casino · Follow guests</button> <button id="cargo04" style="color:#ffe6ad;border-color:#c19a54">Cargo raid · 04</button> <button id="watch">2P · Open Watch</button> <button id="board">Begin raid</button><button id="storyOnly">Original voyage</button></article></section>
+  <!-- Minimal AR-Style HUD (H toggles complete visibility) -->
+  <div id="arHud" class="ar-hud">
+    <span hidden class="pin16" id="guestRing"></span><span hidden class="pin16" id="signalPin"></span><span hidden class="pin16" id="case0"></span><span hidden class="pin16" id="case1"></span><span hidden class="pin16" id="case2"></span><section id="kit17"><strong id="gun17"></strong><div id="cover17"></div></section><section id="ledger"><strong id="runLine"></strong><div id="emblem"></div><div id="readout"></div><i><span id="risk"></span></i></section>
+    <aside id="whisper" hidden><b></b><div></div></aside><aside id="dispatch" hidden><b>DISPATCH BOX &nbsp; / &nbsp; £950</b><div></div><section><i></i><em></em></section></aside><aside id="routeCard" hidden><small></small><strong></strong><div></div><i></i></aside><span id="routePin" hidden></span><section id="runFoot"><div id="runHint"></div><i><span id="grip"></span></i></section>
+    <!-- Top-Center Minimal Compass Strip -->
+    <div class="ar-compass">
+      <div id="compassTrack" class="compass-track"></div>
+      <div id="compassPip" class="compass-pip" hidden></div>
+      <div class="compass-caret"></div>
+    </div>
+
+    <!-- Top-Left Subtle Context & Objective Chip (dark scrim for readability) -->
+    <div class="ar-top-left">
+      <div class="ar-loc-row">
+        <span id="arDeckChip" class="ar-tag">DECK D</span>
+        <span id="arRoomChip" class="ar-room">Dining Saloon</span>
+        <span id="arExtractChip" class="ar-extract" hidden>EXT 03:00</span>
+      </div>
+      <div class="ar-obj-row">
+        <span class="ar-audio-dot"></span>
+        <span id="arObjChip" class="ar-obj">Gather a clue in the Dining Saloon [E]</span>
+      </div>
+    </div>
+
+    <!-- Top-Right Sound Unlock Pill (only visible while AudioContext is suspended/muted) -->
+    <button id="arSoundBadge" class="ar-sound-badge" hidden>🔇 Click for Sound</button>
+
+    <!-- World-Projected Contextual [E] Floating Pill -->
+    <div id="arPrompt" class="ar-prompt" hidden>
+      <kbd>E</kbd><span id="arPromptText">Interact</span>
+    </div>
+
+    <!-- Diegetic NPC Dialogue / Clue Subtitle Bar -->
+    <div id="arSubtitle" class="ar-subtitle" hidden>
+      <span id="arSubSpeaker" class="ar-sub-speaker">GUEST</span>
+      <span id="arSubLine" class="ar-sub-line"></span>
+    </div>
+
+    <!-- Discreet Suspicion Bar (only visible when >0) -->
+    <div id="arSuspicion" class="ar-suspicion" hidden>
+      <div id="arSuspicionFill" class="ar-suspicion-fill"></div>
+    </div>
+
+    <!-- Subtle Transient Toast -->
+    <div id="arToast" class="ar-toast" hidden></div>
+
+    <!-- Optional Performance Telemetry Strip (F3, hidden by default) -->
+    <div id="arPerfBar" class="ar-perf" hidden></div>
+
+    <!-- Lift Floor Selector (contextual when inside lift cab) -->
+    <div id="liftSelector" class="ar-lift-pop" hidden>
+      <div class="ar-pop-title">FORWARD LIFT · SELECT DECK</div>
+      <div id="liftButtons" class="ar-btn-row"></div>
+    </div>
+  </div>
+
+  <!-- Playable Blackjack AR Overlay (Deck A Palm Court / Smoking Room) -->
+  <div id="blackjackOverlay" class="ar-modal" hidden>
+    <div class="ar-bj-card">
+      <div class="ar-stripe small"></div>
+      <div class="ar-modal-head">
+        <span class="ar-modal-title">PALM COURT · HIGH-STAKES BLACKJACK</span>
+        <span id="bjBank" class="ar-bj-bank">BANKROLL: $250 · BET: $25</span>
+      </div>
+      <div class="ar-bj-row"><label>DEALER</label><div id="bjDealer" class="ar-bj-cards">—</div></div>
+      <div class="ar-bj-row"><label>YOUR HAND</label><div id="bjPlayer" class="ar-bj-cards">—</div></div>
+      <div id="bjStatus" class="ar-bj-status">Press Deal to play a hand.</div>
+      <div class="ar-btn-row">
+        <button id="btnBjDeal" class="ar-chip-btn active">Deal ($25)</button>
+        <button id="btnBjHit" class="ar-chip-btn">Hit</button>
+        <button id="btnBjStand" class="ar-chip-btn">Stand</button>
+        <button id="btnBjLeave" class="ar-chip-btn">Leave Table</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deck Map Overlay (M) -->
+  <div id="deckMapOverlay" class="ar-modal" hidden>
+    <div class="ar-map-card">
+      <div class="ar-modal-head">
+        <div>
+          <div class="ar-stripe small"></div>
+          <div id="deckMapTitle" class="ar-modal-title">DECK D PLAN</div>
+        </div>
+        <div id="deckMapTabs" class="ar-btn-row"></div>
+        <button id="btnMapClose" class="ar-chip-btn">✕</button>
+      </div>
+      <canvas id="deckMapCanvas" width="760" height="360"></canvas>
+      <div class="ar-map-legend">
+        <span><i class="leg-dot white"></i>You</span>
+        <span><i class="leg-dot gold"></i>Goal</span>
+        <span><i class="leg-dot cyan"></i>Stairs</span>
+        <span><i class="leg-dot coral"></i>Crew only</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Menu (Esc) -->
+  <div id="pauseOverlay" class="ar-modal" hidden>
+    <div class="ar-pause-card">
+      <div class="ar-stripe"></div>
+      <h2 class="ar-pause-title">Paused</h2>
+      <div class="ar-pause-grid">
+        <div class="ar-pause-col">
+          <button id="btnResume" class="ar-gold-btn">Resume<kbd>Esc</kbd></button>
+          <div class="ar-field">
+            <label>Character Rig (13 outfits)</label>
+            <select id="pauseRigSelect" class="ar-select"></select>
+          </div>
+          <div class="ar-field">
+            <label>NPC Population</label>
+            <div id="pauseNpcBtns" class="ar-btn-row"></div>
+          </div>
+          <div class="ar-field">
+            <label for="scoreVolume">Music</label><input class="ar-slider" id="scoreVolume" type="range" min="0" max="1" step="0.05" value=".5"><label>Everything</label>
+            <input id="pauseVolSlider" type="range" min="0" max="1" step="0.05" value="0.78" class="ar-slider" />
+          </div>
+          <div class="ar-btn-row">
+            <button id="btnPauseMute" class="ar-chip-btn">Mute</button>
+            <button id="btnPauseDev" class="ar-chip-btn">Dev Tools [F1]</button>
+          </div>
+        </div>
+        <div class="ar-pause-col ar-controls-list">
+          <div class="ar-field-title">Graphics</div>
+          <div id="pauseGraphics"></div>
+          <div class="ar-field-title">Controls</div>
+          <div class="ar-controls-living">
+            <div><kbd>WASD</kbd> Move &nbsp; <kbd>Shift</kbd> Sprint &nbsp; <kbd>Mouse</kbd> Look &nbsp; <kbd>Wheel</kbd> Zoom &nbsp; <kbd>Q</kbd> Shoulder</div>
+            <div><kbd>Tap E</kbd> Talk, take, open, hide, board</div>
+            <div><kbd>Hold E</kbd> People wheel: Talk · Study · Lift · Accuse</div>
+            <div><kbd>1</kbd> Coins (draw eyes away) &nbsp; <kbd>2</kbd> Quick change &nbsp; <kbd>3</kbd> Snuff (blind someone close)</div>
+            <div><kbd>A</kbd><kbd>D</kbd> In turn to struggle free when a steward grabs you</div>
+            <div>Hold <kbd>F</kbd> Pick the brig lock</div>
+            <div><kbd>Space</kbd> Lift / drop a tumbler &nbsp; <kbd>A</kbd><kbd>D</kbd> Turn the dial &nbsp; <kbd>1-3</kbd> Answer &nbsp; <kbd>Esc</kbd> Back</div>
+            <div><kbd>J</kbd> Heist notes &nbsp; <kbd>M</kbd> Map &nbsp; <kbd>V</kbd> Mute &nbsp; <kbd>H</kbd> Hide HUD</div>
+          </div>
+          <div class="ar-controls-classic">
+          <div><kbd>WASD</kbd> Move &nbsp; <kbd>Shift</kbd> Sprint &nbsp; <kbd>Space</kbd> Blend / Walk</div>
+          <div><kbd>Mouse</kbd> Look &nbsp; <kbd>Wheel</kbd> Zoom &nbsp; <kbd>Q</kbd> Shoulder &nbsp; <kbd>Alt</kbd> Free Look</div>
+          <div><kbd>E</kbd> Interact / Loot &nbsp; <kbd>F</kbd> Lockpick / Extract &nbsp; <kbd>R</kbd> Study</div>
+          <div><kbd>K</kbd> Pickpocket key &nbsp; <kbd>P</kbd> Passenger register &nbsp; <kbd>N</kbd> Follow guest</div>
+          <div><kbd>Z</kbd> Hide (bed/wardrobe) &nbsp; <kbd>X</kbd> Weapon</div>
+          <div><kbd>Y</kbd> Drag body / Divert patrol &nbsp; <kbd>G</kbd> Coin distraction</div>
+          <div><kbd>B</kbd> Follow party &nbsp; <kbd>L</kbd> Sit &nbsp; <kbd>T</kbd> Talk &nbsp; <kbd>J</kbd> Story log</div>
+          <div><kbd>M</kbd> Deck Map &nbsp; <kbd>V</kbd> Mute &nbsp; <kbd>H</kbd> Hide HUD &nbsp; <kbd>F1</kbd> Dev &nbsp; <kbd>F3</kbd> Perf</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dev Panel (F1 — hidden at spawn) -->
+  <aside id="devDrawer" class="ar-dev-drawer" hidden>
+    <div class="ar-modal-head">
+      <span class="ar-modal-title">DEV TOOLS</span>
+      <button id="btnDevClose" class="ar-chip-btn">✕</button>
+    </div>
+    <div class="ar-dev-sec">
+      <label>13 outfits Selector</label>
+      <div id="devRigGrid" class="ar-grid-2"></div>
+    </div>
+    <div class="ar-dev-sec">
+      <label>NPC Benchmark Population</label>
+      <div id="devNpcBtns" class="ar-btn-row"></div>
+    </div>
+    <div class="ar-dev-sec">
+      <label>Quick-Jump Locations</label>
+      <div id="devJumpGrid" class="ar-grid-2"></div>
+    </div>
+    <div class="ar-dev-sec">
+      <label>Runtime Toggles</label>
+      <div class="ar-grid-2">
+        <button id="btnDevShadows" class="ar-chip-btn">Shadows</button>
+        <button id="btnDevCeilings" class="ar-chip-btn">Ceilings</button>
+        <button id="btnDevColliders" class="ar-chip-btn">Colliders</button>
+        <button id="btnDevVaultKey" class="ar-chip-btn">Grant Vault Key</button>
+        <button id="btnDevBreak" class="ar-chip-btn">Break z=18.5</button>
+      </div>
+    </div>
+    <div class="ar-dev-note">Note: Crouch &amp; turn-lean use temporary procedural layers until authored clips arrive.</div>
+  </aside>
+
+  <script type="module" src="./src/main.js?v=20261223-wheel1"></script>
+</body>
+</html>

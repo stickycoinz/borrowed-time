@@ -1,0 +1,66 @@
+[
+  {
+    "deck": "Boat",
+    "title": "The Last Davit",
+    "description": "An urgent salt-dark passacaglia in D minor, 108 bpm. Cellos in moving eighths, lonely horn calls, divided strings climbing in sequence.",
+    "file": "Boat.mp3",
+    "generation_id": "rW6ZrePKd9qneFhLM4Mr",
+    "duration": 60
+  },
+  {
+    "deck": "A",
+    "title": "Palm Court",
+    "description": "Airy gilded salon waltz in F major, 138 bpm in three, delicate harp arpeggios and solo violin, a wistful English horn reply.",
+    "file": "A.mp3",
+    "generation_id": "1OzYvW3MrPQRXY9du0jC",
+    "duration": 60
+  },
+  {
+    "deck": "B",
+    "title": "Silver Service",
+    "description": "A sly light-footed chamber polka, 112 bpm in B flat. Clarinet and plucked violas trade two-bar phrases over springy piano bass.",
+    "file": "B.mp3",
+    "generation_id": "d5vv1hEfDgX4Aclo02X5",
+    "duration": 60
+  },
+  {
+    "deck": "C",
+    "title": "Behind the Latch",
+    "description": "Secretive classical nocturne in G minor, 86 bpm. Muted viola melody, bass clarinet answers, broken piano octaves, watchful rests.",
+    "file": "C.mp3",
+    "generation_id": "Sp29sHHMfLNR9DT2mJhQ",
+    "duration": 60
+  },
+  {
+    "deck": "D",
+    "title": "Dinner for Strangers",
+    "description": "A grand Edwardian Valse triste in D minor, 144 bpm in three. Lyrical violin sextet over a quietly propulsive salon piano and cello, an elegant deceptive cadence.",
+    "file": "D.mp3",
+    "generation_id": "VFw7Ekv2UWMocrUIiXM0",
+    "duration": 60
+  },
+  {
+    "deck": "E",
+    "title": "The Night Watch",
+    "description": "Brisk chamber scherzo in A minor, 120 bpm. Bassoon staccato, pizzicato cello, nervous spiccato violins in counterpoint.",
+    "file": "E.mp3",
+    "generation_id": "Iy1Oz8FQFJqR4UpCXFgy",
+    "duration": 60
+  },
+  {
+    "deck": "F",
+    "title": "A Third-Class Ticket",
+    "description": "Warm folk-inflected classical dance in 6/8, 96 dotted beats per minute in G minor. Fiddle, wooden flute, viola drone, softly pulsing bowed bass.",
+    "file": "F.mp3",
+    "generation_id": "MQMYGiD0lQOqkaatxMam",
+    "duration": 60
+  },
+  {
+    "deck": "Lower",
+    "title": "Gold Below",
+    "description": "Tense low string fugato in D minor, 126 bpm. Mechanical repeating double bass, sharply articulated cello canon, restrained timpani and dark bassoon.",
+    "file": "Lower.mp3",
+    "generation_id": "Ekes1v1bAliBJqk1Gf2C",
+    "duration": 60
+  }
+]

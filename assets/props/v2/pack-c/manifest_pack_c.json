@@ -1,0 +1,503 @@
+{
+  "version": "2.3.0",
+  "pack": "AAA Pack C \u2014 Social-Stealth Mingle Spots & City Street Variety",
+  "blender_version": "4.2.3 LTS",
+  "total_generators": 150,
+  "generators_passed": 150,
+  "generators_failed": 0,
+  "pack_c_glbs_total": 14,
+  "pack_c_glbs_passed": 14,
+  "pack_c_glbs_failed": 0,
+  "assets": [
+    {
+      "id": "aaa_phone_booth_mahogany",
+      "label": "Mahogany Telephone Booth (1.05m)",
+      "pack": "aaa-pack-c",
+      "category": "mingle_interior",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_phone_booth_mahogany.glb",
+      "dims_m": {
+        "w": 1.1,
+        "d": 1.294,
+        "h": 2.35
+      },
+      "min_z": 0.0,
+      "tris": 2932,
+      "size_kb": 1083.0,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 12
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_library_bookshelf_ladder",
+      "label": "Library Bookshelf & Rolling Ladder (3.2m)",
+      "pack": "aaa-pack-c",
+      "category": "mingle_interior",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_library_bookshelf_ladder.glb",
+      "dims_m": {
+        "w": 3.36,
+        "d": 1.211,
+        "h": 3.4
+      },
+      "min_z": 0.0,
+      "tris": 7928,
+      "size_kb": 1276.6,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 9
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_grandfather_clock",
+      "label": "Carved Grandfather Clock (2.32m)",
+      "pack": "aaa-pack-c",
+      "category": "mingle_interior",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_grandfather_clock.glb",
+      "dims_m": {
+        "w": 0.68,
+        "d": 0.42,
+        "h": 2.32
+      },
+      "min_z": 0.0,
+      "tris": 3498,
+      "size_kb": 895.8,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 5,
+        "images": 10
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_billiards_table",
+      "label": "Velvet Billiards Table & Cue Rack (2.6m)",
+      "pack": "aaa-pack-c",
+      "category": "mingle_interior",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_billiards_table.glb",
+      "dims_m": {
+        "w": 2.62,
+        "d": 1.35,
+        "h": 1.34
+      },
+      "min_z": 0.0,
+      "tris": 7356,
+      "size_kb": 1465.6,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 13,
+        "images": 15
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_potted_kentia_palm",
+      "label": "Lobby Potted Kentia Palm Urn (2.15m)",
+      "pack": "aaa-pack-c",
+      "category": "mingle_interior",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_potted_kentia_palm.glb",
+      "dims_m": {
+        "w": 1.324,
+        "d": 1.343,
+        "h": 2.113
+      },
+      "min_z": 0.0,
+      "tris": 4716,
+      "size_kb": 1012.2,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 12
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_marble_statue_pedestal",
+      "label": "Classical Marble Bust & Pedestal (1.95m)",
+      "pack": "aaa-pack-c",
+      "category": "mingle_interior",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_marble_statue_pedestal.glb",
+      "dims_m": {
+        "w": 0.72,
+        "d": 0.72,
+        "h": 1.943
+      },
+      "min_z": 0.0,
+      "tris": 4660,
+      "size_kb": 621.7,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 5,
+        "images": 8
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_vintage_gramophone",
+      "label": "Brass-Horn Cabinet Gramophone (1.42m)",
+      "pack": "aaa-pack-c",
+      "category": "mingle_interior",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_vintage_gramophone.glb",
+      "dims_m": {
+        "w": 0.67,
+        "d": 0.904,
+        "h": 1.512
+      },
+      "min_z": 0.0,
+      "tris": 2724,
+      "size_kb": 799.7,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 6,
+        "images": 9
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_cafe_patio_set",
+      "label": "Sidewalk Cafe Bistro & Umbrella (2.2m)",
+      "pack": "aaa-pack-c",
+      "category": "city_street",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_cafe_patio_set.glb",
+      "dims_m": {
+        "w": 2.164,
+        "d": 2.164,
+        "h": 2.465
+      },
+      "min_z": 0.0011,
+      "tris": 3144,
+      "size_kb": 1118.6,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 15
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_vintage_delivery_truck",
+      "label": "1930s Box Delivery Truck (5.2m)",
+      "pack": "aaa-pack-c",
+      "category": "city_street",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_vintage_delivery_truck.glb",
+      "dims_m": {
+        "w": 5.204,
+        "d": 2.18,
+        "h": 2.646
+      },
+      "min_z": 0.0043,
+      "tris": 4716,
+      "size_kb": 919.8,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 12,
+        "images": 10
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_period_trolley_tram",
+      "label": "1920s Historic Streetcar / Trolley (7.6m)",
+      "pack": "aaa-pack-c",
+      "category": "city_street",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_period_trolley_tram.glb",
+      "dims_m": {
+        "w": 7.641,
+        "d": 2.36,
+        "h": 3.388
+      },
+      "min_z": 0.0,
+      "tris": 4406,
+      "size_kb": 748.0,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 10,
+        "images": 7
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_police_call_box",
+      "label": "Historic Street Police Call Box (2.75m)",
+      "pack": "aaa-pack-c",
+      "category": "city_street",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_police_call_box.glb",
+      "dims_m": {
+        "w": 1.19,
+        "d": 1.19,
+        "h": 2.763
+      },
+      "min_z": 0.0,
+      "tris": 2596,
+      "size_kb": 528.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 7
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_street_furniture_set",
+      "label": "Park Bench, Hydrant & Trash Bin (2.6m)",
+      "pack": "aaa-pack-c",
+      "category": "city_street",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_street_furniture_set.glb",
+      "dims_m": {
+        "w": 2.669,
+        "d": 0.619,
+        "h": 1.043
+      },
+      "min_z": 0.0,
+      "tris": 3324,
+      "size_kb": 830.6,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 5,
+        "images": 9
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_velvet_chaise_lounge",
+      "label": "Tufted Velvet Chaise Lounge (1.85m)",
+      "pack": "aaa-pack-c",
+      "category": "mingle_interior",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_velvet_chaise_lounge.glb",
+      "dims_m": {
+        "w": 1.786,
+        "d": 0.768,
+        "h": 0.947
+      },
+      "min_z": 0.0,
+      "tris": 3588,
+      "size_kb": 752.0,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 5,
+        "images": 8
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_pack_c_mingle_street_showcase",
+      "label": "Complete Pack C Mingle & Street Showcase",
+      "pack": "aaa-pack-c",
+      "category": "mingle_street",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-c/aaa_pack_c_mingle_street_showcase.glb",
+      "dims_m": {
+        "w": 18.8,
+        "d": 8.0,
+        "h": 3.9
+      },
+      "min_z": 0.0,
+      "tris": 55756,
+      "size_kb": 7132.0,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 58,
+        "images": 46
+      },
+      "passed": true
+    }
+  ]
+}

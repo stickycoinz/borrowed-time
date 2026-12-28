@@ -1,0 +1,433 @@
+{
+  "version": "2.1.0",
+  "pack": "AAA Pack A \u2014 Walkable Layouts & Signature Anchor Pieces",
+  "blender_version": "4.2.3 LTS",
+  "total_generators": 122,
+  "generators_passed": 122,
+  "generators_failed": 0,
+  "pack_a_glbs_total": 12,
+  "pack_a_glbs_passed": 12,
+  "pack_a_glbs_failed": 0,
+  "assets": [
+    {
+      "id": "aaa_open_archway_4m",
+      "label": "Open Walk-Through Grand Archway (4m)",
+      "pack": "aaa-pack-a",
+      "category": "hotel_room",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_open_archway_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 0.588,
+        "h": 3.8
+      },
+      "min_z": 0.0,
+      "tris": 4604,
+      "size_kb": 1330.7,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 18
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_open_doorframe_4m",
+      "label": "Open Door Frame & Ajar Swing Door (4m)",
+      "pack": "aaa-pack-a",
+      "category": "hotel_room",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_open_doorframe_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 1.035,
+        "h": 3.8
+      },
+      "min_z": 0.0,
+      "tris": 4972,
+      "size_kb": 1338.5,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 7,
+        "images": 17
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_corner_inner_pillar",
+      "label": "90-Deg Architectural Corner Pillar",
+      "pack": "aaa-pack-a",
+      "category": "hotel_room",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_corner_inner_pillar.glb",
+      "dims_m": {
+        "w": 0.55,
+        "d": 0.55,
+        "h": 3.8
+      },
+      "min_z": 0.0,
+      "tris": 1860,
+      "size_kb": 799.8,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 7,
+        "images": 14
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_hallway_tjunction_4m",
+      "label": "Grand Hallway T-Junction & Cross-Vault",
+      "pack": "aaa-pack-a",
+      "category": "hotel_room",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_hallway_tjunction_4m.glb",
+      "dims_m": {
+        "w": 4.06,
+        "d": 4.185,
+        "h": 3.8
+      },
+      "min_z": 0.0,
+      "tris": 7784,
+      "size_kb": 2049.7,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 10,
+        "images": 26
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_brass_elevator_cage",
+      "label": "Ornate Brass-Cage Elevator / Lift",
+      "pack": "aaa-pack-a",
+      "category": "lobby",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_brass_elevator_cage.glb",
+      "dims_m": {
+        "w": 2.24,
+        "d": 2.312,
+        "h": 3.8
+      },
+      "min_z": 0.0,
+      "tris": 4772,
+      "size_kb": 1416.6,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 10,
+        "images": 24
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_reception_desk_curved",
+      "label": "Curved Reception Desk & Key Rack",
+      "pack": "aaa-pack-a",
+      "category": "lobby",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_reception_desk_curved.glb",
+      "dims_m": {
+        "w": 4.159,
+        "d": 1.908,
+        "h": 2.6
+      },
+      "min_z": 0.0,
+      "tris": 4372,
+      "size_kb": 1278.1,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 17
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_marble_fireplace",
+      "label": "Carved Marble Fireplace & Mirror",
+      "pack": "aaa-pack-a",
+      "category": "lobby",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_marble_fireplace.glb",
+      "dims_m": {
+        "w": 2.4,
+        "d": 0.9,
+        "h": 3.59
+      },
+      "min_z": 0.0,
+      "tris": 2944,
+      "size_kb": 1113.1,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 19
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_mirrored_backbar",
+      "label": "Grand Mirrored Back-Bar & Counter",
+      "pack": "aaa-pack-a",
+      "category": "nightclub",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_mirrored_backbar.glb",
+      "dims_m": {
+        "w": 4.2,
+        "d": 2.33,
+        "h": 3.528
+      },
+      "min_z": 0.0,
+      "tris": 12442,
+      "size_kb": 1694.3,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 12,
+        "images": 17
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_mezzanine_balcony_4m",
+      "label": "Upper Mezzanine Balcony (4m)",
+      "pack": "aaa-pack-a",
+      "category": "lobby",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_mezzanine_balcony_4m.glb",
+      "dims_m": {
+        "w": 4.04,
+        "d": 1.73,
+        "h": 3.913
+      },
+      "min_z": 0.0,
+      "tris": 6802,
+      "size_kb": 1497.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 7,
+        "images": 17
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_ship_open_bulkhead_4m",
+      "label": "Titanic Open Corridor Bulkhead (4m)",
+      "pack": "aaa-pack-a",
+      "category": "ship_room",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_ship_open_bulkhead_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 0.548,
+        "h": 3.2
+      },
+      "min_z": 0.0,
+      "tris": 4456,
+      "size_kb": 962.7,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 6,
+        "images": 13
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_city_alley_archway_6m",
+      "label": "City Brick Carriage Archway (6m)",
+      "pack": "aaa-pack-a",
+      "category": "city_street",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_city_alley_archway_6m.glb",
+      "dims_m": {
+        "w": 6.2,
+        "d": 3.88,
+        "h": 7.6
+      },
+      "min_z": 0.0,
+      "tris": 5354,
+      "size_kb": 1804.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 25
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_pack_a_lobby_showcase",
+      "label": "Pack A: Grand Lobby Anchor Showcase",
+      "pack": "aaa-pack-a",
+      "category": "lobby",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-a/aaa_pack_a_lobby_showcase.glb",
+      "dims_m": {
+        "w": 14.25,
+        "d": 10.005,
+        "h": 3.973
+      },
+      "min_z": 0.0,
+      "tris": 52148,
+      "size_kb": 6318.2,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 27,
+        "images": 44
+      },
+      "passed": true
+    }
+  ]
+}

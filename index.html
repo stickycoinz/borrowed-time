@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="A heist on the Titanic for up to six players. Steal what you can. Be gone before it runs out.">
+<title>Borrowed Time</title>
+<style>html,body{margin:0;height:100%;background:#02060c;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}noscript{color:#f3ead6;font:18px/1.5 "Segoe UI",sans-serif;display:block;padding:40px}</style>
+</head>
+<body>
+<noscript>Borrowed Time needs JavaScript.</noscript>
+<iframe id="game" title="Borrowed Time" allow="autoplay; fullscreen; gamepad; clipboard-write; pointer-lock" allowfullscreen></iframe>
+<script type="module">
+import './src/Link.mjs';
+// The game is in a frame so that it can start itself afresh between voyages while the match stays connected here.
+const f = document.getElementById('game');
+f.addEventListener('load', () => { const w = f.contentWindow; w.addEventListener('pagehide', () => window.BTLink.left()); w.focus(); });
+f.src = './game.html' + location.search;
+addEventListener('focus', () => f.contentWindow?.focus());
+</script>
+</body>
+</html>

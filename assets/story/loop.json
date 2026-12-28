@@ -1,0 +1,5263 @@
+{
+  "version": 4,
+  "titles": {
+    "nightcap": "One Glass",
+    "wax": "A Kindness to the Family",
+    "guest": "The Return Fare",
+    "register": "The Black Register",
+    "soup": "The Second Sitting",
+    "clock": "Nine Minutes of Music"
+  },
+  "starts": {
+    "nightcap": "bar",
+    "wax": "wax",
+    "guest": "guest",
+    "register": "register",
+    "soup": "soup",
+    "clock": "clock"
+  },
+  "cast": {
+    "host": [
+      "Celia Venn",
+      "Celia Venn, 34. Her fortune protected her from the consequences of hurting paid men at the works. Plans her first murder. When the ship sinks she stages a public rescue."
+    ],
+    "wine": [
+      "Frank Bell",
+      "Frank Bell wants a second witness for George, who cannot afford to lose his livelihood. The warning can cost him his berth."
+    ],
+    "guest": [
+      "Arthur Pike",
+      "Passenger in debt. Next mark or opportunistic rescuer. Wants to buy his way home. Will sell the proof."
+    ],
+    "porter": [
+      "Jo Rusk",
+      "Freight porter. Signed for the enclosure and an impossible passenger. Save the trapped first, then recover the duplicate receipt before inspection. Holds the emergency freight seal and verifies the night cashier’s wage slips at extraction."
+    ],
+    "seller": [
+      "Edwin Hales",
+      "Hales murders adults and sells their families new recordings made under duress. His pleasure is in being invited to sit with the bereaved. He has learned which words buy a place at the table. Twelve subscribers. Only the Reeds have made him family."
+    ],
+    "voice": [
+      "Nell Reed",
+      "Nell Reed. Left a family signal hidden in a dictated message before Hales killed her."
+    ],
+    "clerk": [
+      "Ada Reed",
+      "Ada intercepted an invoice addressed to her mother. She wants Nell’s uncut voice and fears what the truth will do to her mother."
+    ],
+    "victim": [
+      "May Finch",
+      "May Finch spotted a parcel addressed to her estranged son. She needs a witness who will remember her real last words."
+    ],
+    "florist": [
+      "Len Snow",
+      "Len delivers the parcels and keeps the receipts. Suspects extortion. Will trade his ledger for immunity."
+    ],
+    "stranger": [
+      "The Return Passenger",
+      "One vampire per voyage. Remembers thieves across loops. Hunts passengers under borrowed names. Wants to be extracted into the thieves’ future as stolen property."
+    ],
+    "diner": [
+      "Paul Lyle",
+      "Paul Lyle wants to hear his wife forgave him for missing her last night. Trusts anyone who remembers her habits."
+    ],
+    "pa": [
+      "Ship’s officer",
+      "Boat call"
+    ],
+    "player": [
+      "You",
+      "Current future thief, identified by persistent game ID. No fixed name, gender, family, appearance or role."
+    ],
+    "mother": [
+      "Mrs Reed",
+      "Nell and Ada’s mother. She saved to pay for a second message."
+    ],
+    "keeper": [
+      "Ruth Vale",
+      "Night cashier. Wants to keep one memory of her wife past the reset. She will sell a stranger to do it."
+    ],
+    "wife": [
+      "Elsie Vale",
+      "Former lift attendant. Hid a withdrawal protocol in the routines of three employees. Wants Ruth to release everyone."
+    ],
+    "brother": [
+      "George Bell",
+      "Glass cutter. Signed away his claim after losing the use of a hand. Wants his younger brother to stop protecting him."
+    ],
+    "tom": [
+      "Tom Finch",
+      "Adult son of May. Has paid Hales to locate her. Wants to be asked for help rather than forgiven."
+    ],
+    "rose": [
+      "Mabel Orr",
+      "Runs a boarding house for injured seamen with her husband’s death benefit. Wants one meal with him and no public resurrection."
+    ],
+    "will": [
+      "Will Orr",
+      "Officially missing in the mine flood. Lent his papers to Jacob and let a temporary exchange last years. Wants his friend buried under his own name."
+    ],
+    "kit": [
+      "Kit Ward",
+      "Jacob’s sister and infirmary orderly. Wants his name restored before burial and the compensation owed for his last accident at sea."
+    ],
+    "pip": [
+      "Pip Marsh",
+      "Concert pianist. Knows what made the sound during the recital. Fears losing his position."
+    ],
+    "val": [
+      "Viola Dent",
+      "Concert patron. Her husband blackmailed musicians. She ordered the doors kept shut to protect her debut."
+    ],
+    "lock": [
+      "Inez Park",
+      "Inez forced the doctor’s door in public. Her sister lost her job after refusing a bribe. Wants to get Lydia out before the watch sees the blood."
+    ],
+    "surgeon": [
+      "Dr Silas Dent",
+      "Voiced through a witness. Extorted young professionals by threatening to revoke their medical clearances."
+    ],
+    "sister": [
+      "Lydia Park",
+      "Former ship’s nurse. Wanted her clearance restored. Has just killed Dent in a struggle. Wants to surrender on her own terms."
+    ]
+  },
+  "bindings": {
+    "suite": "First Class · Venn suite",
+    "hold": "Lower hold · animal pen",
+    "store": "Bonded stores",
+    "booth": "Lower service landing · recording room"
+  },
+  "events": [
+    [
+      "nightcap",
+      "barContinuousMs > 30000",
+      "flirt",
+      "once per player, reserve host atomically"
+    ],
+    [
+      "nightcap",
+      "no approach by late sitting OR decline",
+      "watchHost",
+      "select free adult NPC, offer observation only"
+    ],
+    [
+      "nightcap",
+      "drank",
+      "confess",
+      "blackout after response or 6s default doorAttempt"
+    ],
+    [
+      "nightcap",
+      "captive && ship.sinking",
+      "cage",
+      "wake immediately on flood cue"
+    ],
+    [
+      "guest",
+      "loose && first supper",
+      "supper",
+      "seat borrowed identity"
+    ],
+    [
+      "guest",
+      "loose && supper + 45s",
+      "follow",
+      "if unchallenged isolate diner"
+    ],
+    [
+      "guest",
+      "loose && supper + 75s",
+      "hunt",
+      "if isolated kill diner then stalk lone player"
+    ],
+    [
+      "guest",
+      "fatal && first valid storage loot commit",
+      "crate",
+      "lock looter then fed, no prompt in play"
+    ],
+    [
+      "guest",
+      "sealed && first valid storage loot commit",
+      "still",
+      "normal loot"
+    ],
+    [
+      "wax",
+      "gallery open",
+      "wax",
+      "Nell greeting on loop"
+    ],
+    [
+      "wax",
+      "late sitting - 60s",
+      "door",
+      "May calls through service grille"
+    ],
+    [
+      "wax",
+      "late sitting unresolved",
+      "late",
+      "close booth"
+    ],
+    [
+      "register",
+      "unoccupied staff lift rings twice",
+      "empty",
+      "before first boat call"
+    ],
+    [
+      "register",
+      "first boat call with carbon at press",
+      "call",
+      "20 second window"
+    ],
+    [
+      "register",
+      "first boat call + 20s",
+      "close",
+      "expire pending claims only"
+    ],
+    [
+      "soup",
+      "second sitting",
+      "soup",
+      "reserve one place beside Mabel"
+    ],
+    [
+      "soup",
+      "burial unanswered",
+      "coldSoup",
+      "Kit attends alone"
+    ],
+    [
+      "clock",
+      "first interval",
+      "clock",
+      "lock the room until Inez arrives"
+    ],
+    [
+      "clock",
+      "unanswered second half",
+      "verdict",
+      "publish only in epilogue"
+    ]
+  ],
+  "items": {
+    "combAttempt": [
+      "Venn diamond comb",
+      0.08
+    ],
+    "waxLoot": [
+      "Private wax masters",
+      1.6
+    ],
+    "silverAttempt": [
+      "Silver portrait miniature",
+      0.23
+    ],
+    "watchAttempt": [
+      "Counterrunning watch",
+      0.12
+    ],
+    "blackDiamond": [
+      "The Black Dividend",
+      0.18
+    ],
+    "unionSeal": [
+      "Founders’ gold seal",
+      0.32
+    ],
+    "paidKey": [
+      "Night cashier’s perpetual key",
+      0.09
+    ]
+  },
+  "nodes": {
+    "bar": {
+      "id": "bar",
+      "thread": "nightcap",
+      "place": "Palm Court Bar",
+      "beat": "A chair is turned slightly towards the room. The woman beside it is watching the mirror.",
+      "turns": [],
+      "options": [
+        {
+          "text": "Stay at the bar for 30 seconds.",
+          "next": "bar30",
+          "effect": [],
+          "when": "",
+          "seconds": 30
+        },
+        {
+          "text": "Leave before the conversation starts.",
+          "next": "quiet",
+          "effect": [
+            "leftBar"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "bar30": {
+      "id": "bar30",
+      "thread": "nightcap",
+      "place": "Palm Court Bar",
+      "beat": "Thirty seconds. She catches your eye in the mirror. She waits for you to look again.",
+      "turns": [],
+      "options": [
+        {
+          "text": "Stay a moment longer.",
+          "next": "flirt",
+          "effect": [
+            "approached"
+          ],
+          "when": "",
+          "seconds": 1
+        },
+        {
+          "text": "Step away.",
+          "next": "quiet",
+          "effect": [
+            "leftBar"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "flirt": {
+      "id": "flirt",
+      "thread": "nightcap",
+      "place": "Palm Court Bar",
+      "beat": "She slides the empty chair out with the heel of her shoe.",
+      "turns": [
+        {
+          "who": "wine",
+          "line": "Another minute and I shall have to charge you rent.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "host",
+          "line": "I’ve just lost five pounds on you.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "wine",
+          "line": "I never took that bet.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "host",
+          "line": "You said I’d have to speak first.",
+          "delayBeforeMs": 480
+        }
+      ],
+      "options": [
+        {
+          "text": "“Give me a chance to win it back for you.”",
+          "next": "invite",
+          "effect": [
+            "flirted"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "“What were the odds?”",
+          "next": "odds",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "“I’d rather be alone.”",
+          "next": "decline",
+          "effect": [
+            "declined"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "odds": {
+      "id": "odds",
+      "thread": "nightcap",
+      "place": "Palm Court Bar",
+      "beat": "She glances at your coat.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "{coat}",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "host",
+          "line": "I like a person who can be persuaded to stay.",
+          "delayBeforeMs": 380
+        }
+      ],
+      "options": [
+        {
+          "text": "“Then persuade me.”",
+          "next": "invite",
+          "effect": [
+            "flirted"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "“You’ve got the wrong person.”",
+          "next": "decline",
+          "effect": [
+            "declined"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "invite": {
+      "id": "invite",
+      "thread": "nightcap",
+      "place": "Palm Court Bar",
+      "beat": "The bartender goes to clear her place. She puts a finger on the rim of the empty glass.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "Come back to my room for a nightcap. I’ve a much better view.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "wine",
+          "line": "Shall I send up two glasses?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "host",
+          "line": "One will do.",
+          "delayBeforeMs": 650
+        }
+      ],
+      "options": [
+        {
+          "text": "“Lead the way.”",
+          "next": "suite",
+          "effect": [
+            "accept"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "“Give me a minute.” Ask the bartender about her.",
+          "next": "warning",
+          "effect": [
+            "warned"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "“I’ll meet you there. Which room?” Tell a friend.",
+          "next": "witness",
+          "effect": [
+            "leftWord"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "“I think I’ll stay here.”",
+          "next": "decline",
+          "effect": [
+            "declined"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "warning": {
+      "id": "warning",
+      "thread": "nightcap",
+      "place": "Palm Court Bar",
+      "beat": "The bartender dries the same glass twice.",
+      "turns": [
+        {
+          "who": "wine",
+          "line": "Her father owned the glassworks. When she was little they used to let her break the bad ones.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "wine",
+          "line": "My brother made them. He said she’d ask for the good ones.",
+          "delayBeforeMs": 750
+        }
+      ],
+      "options": [
+        {
+          "text": "“If I’m gone too long, send someone.”",
+          "next": "witness",
+          "effect": [
+            "leftWord"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Follow her without leaving a message.",
+          "next": "suite",
+          "effect": [
+            "accept"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Take the public stairs away from her.",
+          "next": "decline",
+          "effect": [
+            "declined"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "witness": {
+      "id": "witness",
+      "thread": "nightcap",
+      "place": "Palm Court Bar",
+      "beat": "You leave the cabin number with someone who will remember it.",
+      "turns": [
+        {
+          "who": "wine",
+          "line": "If she comes down alone, I’ll go up. Don’t give me that look. I mean it.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "text": "Catch up with her.",
+          "next": "suite",
+          "effect": [
+            "accept"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Stay and see whom she asks next.",
+          "next": "watchHost",
+          "effect": [
+            "declined"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "suite": {
+      "id": "suite",
+      "thread": "nightcap",
+      "place": "{suite}",
+      "beat": "She unlocks the door herself. A framed launch photograph takes up the entire wall. The woman in the picture is sixteen, holding the scissors. Her surname is stamped on the silver, the glass and the radiator.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "My father bought the works for my mother. She wanted a little conservatory.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "host",
+          "line": "Here. To your five pounds.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "text": "Accept the nightcap.",
+          "next": "confess",
+          "effect": [
+            "drank"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "“I’ll wait until you pour yourself one.”",
+          "next": "refuse",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Read the open bill beside the door.",
+          "next": "bill",
+          "effect": [
+            "bill"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Leave before drinking.",
+          "next": "left",
+          "effect": [
+            "safe"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "bill": {
+      "id": "bill",
+      "thread": "nightcap",
+      "place": "{suite}",
+      "beat": "A private freight bill. One barred animal enclosure. One chair. No animal declared. The item beneath the bill is a diamond hair comb.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "I was told they’d put that away.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "text": "“Why is there a chair?”",
+          "next": "refuse",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Take the bill and step into the corridor.",
+          "next": "left",
+          "effect": [
+            "safe",
+            "evidenceHost"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Pocket the comb and accept the glass.",
+          "next": "confess",
+          "effect": [
+            "combAttempt",
+            "drank"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "refuse": {
+      "id": "refuse",
+      "thread": "nightcap",
+      "place": "{suite}",
+      "beat": "She puts her glass down, still empty. For the first time her voice sounds tired.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "It took me all evening to find somebody nobody knew.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "host",
+          "line": "I do wish you’d been kinder.",
+          "delayBeforeMs": 550
+        }
+      ],
+      "options": [
+        {
+          "text": "Back into the public corridor.",
+          "next": "left",
+          "effect": [
+            "safe"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "“There’s somebody waiting for me downstairs.”",
+          "next": "guardHost",
+          "effect": [
+            "reportedHost"
+          ],
+          "when": "leftWord",
+          "seconds": 0
+        },
+        {
+          "text": "Take a sip to end the argument.",
+          "next": "confess",
+          "effect": [
+            "drank"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "confess": {
+      "id": "confess",
+      "thread": "nightcap",
+      "place": "{suite}",
+      "beat": "The ship in the photograph doubles. Your hand misses the table. She moves your glass onto a coaster.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "I’ve paid men to hurt people. They always stop when I tell them to.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "host",
+          "line": "I want to know what I’ll do when it’s only me.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "player",
+          "line": "What did you put in that?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "host",
+          "line": "Enough to get you downstairs.",
+          "delayBeforeMs": 720
+        }
+      ],
+      "options": [
+        {
+          "text": "Reach for the door.",
+          "next": "black",
+          "effect": [
+            "doorAttempt"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Pull the bell cord.",
+          "next": "black",
+          "effect": [
+            "rang"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Knock the tray into the corridor.",
+          "next": "black",
+          "effect": [
+            "noise"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "black": {
+      "id": "black",
+      "thread": "nightcap",
+      "place": "{suite}",
+      "beat": "The door blurs. Darkness. A chair drags twice across the floor. As you lose consciousness you hear her correcting the porter. The chair faces the cage.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "I paid them double once to carry on after I rang the bell.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "host",
+          "line": "They still stopped.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "host",
+          "line": "I’ve brought my own chair this time.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "text": "When the ship starts sinking, open your eyes.",
+          "next": "cage",
+          "effect": [
+            "sink",
+            "cage"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "cage": {
+      "id": "cage",
+      "thread": "nightcap",
+      "place": "{hold}",
+      "beat": "Your cheek rests on wet iron. Inside the bars, a row of surgical instruments lies just beyond your reach. A blank death certificate bears your cabin number. Celia pulls her chair closer. The ship lists.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "I practised on a side of pork. Ridiculous, really. I’d ask it a question and wait.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "pa",
+          "line": "All hands to boat stations.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "host",
+          "line": "Oh, damn. I thought we’d have hours.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "text": "“Who’s going to open it if you drown?”",
+          "next": "deal",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Feel along the lower door in the dark.",
+          "next": "hatch",
+          "effect": [
+            "searched"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Answer the footsteps beyond the partition.",
+          "next": "rescued",
+          "effect": [
+            "free"
+          ],
+          "when": "leftWord",
+          "seconds": 0
+        },
+        {
+          "text": "Pull the loose bell wire and listen.",
+          "next": "bell",
+          "effect": [],
+          "when": "rang",
+          "seconds": 0
+        },
+        {
+          "text": "Call out when you hear someone ask about the broken tray.",
+          "next": "help",
+          "effect": [],
+          "when": "noise",
+          "seconds": 0
+        },
+        {
+          "text": "Wait for her to go.",
+          "next": "rising",
+          "effect": [
+            "rising"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "deal": {
+      "id": "deal",
+      "thread": "nightcap",
+      "place": "{hold}",
+      "beat": "The notebook slides across the deck. You can read the last question. “Will I want to do it again?”",
+      "turns": [
+        {
+          "who": "host",
+          "line": "Tell them I came down to rescue you. Say it now. I want to hear how it sounds.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "text": "“She came back for me. I owe her my life.”",
+          "next": "pact",
+          "effect": [
+            "free",
+            "pact"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "“I left your cabin number at the bar.”",
+          "next": "rescued",
+          "effect": [
+            "free"
+          ],
+          "when": "leftWord",
+          "seconds": 0
+        },
+        {
+          "text": "Let her go. Examine the lower hatch.",
+          "next": "hatch",
+          "effect": [
+            "searched"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "priceBell",
+          "text": "“How much did you pay the men from the glassworks?”",
+          "effect": [
+            "bargainBell"
+          ],
+          "when": "warned",
+          "seconds": 0
+        }
+      ]
+    },
+    "hatch": {
+      "id": "hatch",
+      "thread": "nightcap",
+      "place": "{hold}",
+      "beat": "The cage was bolted over a feed hatch. The plate rocks with each roll. Your bag catches against the opening.",
+      "turns": [],
+      "options": [
+        {
+          "text": "Leave the bag and squeeze through.",
+          "next": "escaped",
+          "effect": [
+            "free",
+            "dropBag"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Pass the bag through to a waiting ally.",
+          "next": "rescued",
+          "effect": [
+            "free"
+          ],
+          "when": "leftWord",
+          "seconds": 0
+        },
+        {
+          "text": "Keep the bag. Call for the duty steward.",
+          "next": "help",
+          "effect": [],
+          "when": "!rising",
+          "seconds": 0
+        },
+        {
+          "text": "Keep waiting as the water rises.",
+          "next": "lost",
+          "effect": [
+            "dead"
+          ],
+          "when": "rising",
+          "seconds": 0
+        }
+      ]
+    },
+    "bell": {
+      "id": "bell",
+      "thread": "nightcap",
+      "place": "{hold}",
+      "beat": "Two faint rings travel down the service line. Someone answers with three.",
+      "turns": [
+        {
+          "who": "porter",
+          "line": "I have the lower key. Keep talking. I can’t see which pen you’re in.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "text": "“Follow my voice. Here!”",
+          "next": "rescued",
+          "effect": [
+            "free"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "“She’s still here. Bring the watch.”",
+          "next": "guardHost",
+          "effect": [
+            "free",
+            "reportedHost"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "help": {
+      "id": "help",
+      "thread": "nightcap",
+      "place": "{hold}",
+      "beat": "A lamp appears behind the slats. A man in a soaked dinner jacket stops just beyond arm’s reach.",
+      "turns": [
+        {
+          "who": "guest",
+          "line": "I can get help, but you’ll have to give me something to show them. Something they’ll come back for.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "text": "Hand over one valuable as proof.",
+          "next": "rescued",
+          "effect": [
+            "free",
+            "giveOne"
+          ],
+          "when": "hasLoot",
+          "seconds": 0
+        },
+        {
+          "text": "“Read the name on the freight bill.”",
+          "next": "rescued",
+          "effect": [
+            "free"
+          ],
+          "when": "bill",
+          "seconds": 0
+        },
+        {
+          "text": "Risk the hatch.",
+          "next": "hatch",
+          "effect": [
+            "rising",
+            "searched"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "rising": {
+      "id": "rising",
+      "thread": "nightcap",
+      "place": "{hold}",
+      "beat": "The chair floats away. The open notebook settles against the bars.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "I’ve decided I’d rather live.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "text": "Try the lower hatch.",
+          "next": "hatch",
+          "effect": [
+            "searched"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Keep shouting until the light goes out.",
+          "next": "lost",
+          "effect": [
+            "dead"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "decline": {
+      "id": "decline",
+      "thread": "nightcap",
+      "place": "Palm Court Bar",
+      "beat": "She gives the chair a little push towards the next guest.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "Of course. It was lovely to have met you.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "host",
+          "line": "Excuse me. I’ve just lost five pounds on you.",
+          "delayBeforeMs": 1400
+        }
+      ],
+      "options": [
+        {
+          "text": "Warn the next guest.",
+          "next": "guardHost",
+          "effect": [
+            "reportedHost"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Follow at a distance.",
+          "next": "watchHost",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Leave the bar.",
+          "next": "quiet",
+          "effect": [
+            "leftBar"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "watchHost": {
+      "id": "watchHost",
+      "thread": "nightcap",
+      "place": "First Class corridor",
+      "beat": "A steward wheels a single chair out of the suite. The guest who went in has not come out.",
+      "turns": [
+        {
+          "who": "porter",
+          "line": "They’ve ordered a chair below. Who sits down in a cargo hold?",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "text": "Take the steward to the freight desk.",
+          "next": "guardHost",
+          "effect": [
+            "reportedHost",
+            "evidenceHost"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Follow the chair to the hold.",
+          "next": "npcRescue",
+          "effect": [
+            "savedGuest"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Leave with what you know.",
+          "next": "quiet",
+          "effect": [
+            "leftBar"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "npcRescue": {
+      "id": "npcRescue",
+      "thread": "nightcap",
+      "place": "{hold}",
+      "beat": "The cage is still dry. A hand reaches between the bars. You lift the outside catch and help the guest to their feet.",
+      "turns": [
+        {
+          "who": "guest",
+          "line": "Please. Before she gets back, tell me how long I’ve been here.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "left": {
+      "id": "left",
+      "thread": "nightcap",
+      "place": "First Class corridor",
+      "beat": "The door closes gently. You have the room number. The next guest has no warning.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "If you see the barman, tell him I won.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "quiet": {
+      "id": "quiet",
+      "thread": "nightcap",
+      "place": "Palm Court Bar",
+      "beat": "The band carries on. A little later someone orders one glass upstairs.",
+      "turns": [],
+      "options": []
+    },
+    "pact": {
+      "id": "pact",
+      "thread": "nightcap",
+      "place": "{hold}",
+      "beat": "The key turns. At the inquiry she will quote you word for word. The notebook is still floating within reach.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "Again, please. For the steward.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "text": "Reach for the notebook and recant.",
+          "next": "guardHost",
+          "effect": [
+            "recant",
+            "reportedHost",
+            "evidenceHost"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Repeat the lie for the steward.",
+          "next": "alibi",
+          "effect": [
+            "alibi"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "hearing",
+          "text": "Repeat the sentence exactly as she asked. Ask for a second witness.",
+          "effect": [
+            "statement"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "rescued": {
+      "id": "rescued",
+      "thread": "nightcap",
+      "place": "{hold}",
+      "beat": "The cage opens. Someone runs towards the boats with one shoe missing. Her notebook and the freight stencil can still identify her.",
+      "turns": [
+        {
+          "who": "porter",
+          "line": "Up the stairs. Don’t wait for me.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "hearing",
+          "text": "Stay long enough to give the watch your account.",
+          "effect": [
+            "statement"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "guardHost": {
+      "id": "guardHost",
+      "thread": "nightcap",
+      "place": "Service stairs",
+      "beat": "The watch takes a statement and sends two men to check the pen. Celia has left a glove on the stairs.",
+      "turns": [],
+      "options": []
+    },
+    "escaped": {
+      "id": "escaped",
+      "thread": "nightcap",
+      "place": "Service trunk",
+      "beat": "Free. Everything you were carrying is still on the other side. There may be time to go back.",
+      "turns": [],
+      "options": []
+    },
+    "lost": {
+      "id": "lost",
+      "thread": "nightcap",
+      "place": "{hold}",
+      "beat": "The lamp goes under. The return signal dies with you.",
+      "turns": [],
+      "options": []
+    },
+    "guest": {
+      "id": "guest",
+      "thread": "guest",
+      "place": "Cargo register",
+      "beat": "Rehearsal only. Choose the voyage state to read. In play the draw is hidden and fixed for the whole ship.",
+      "turns": [],
+      "options": [
+        {
+          "text": "He got out · 5%",
+          "next": "supper",
+          "effect": [
+            "loose"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "He stayed sealed · 94.99%",
+          "next": "still",
+          "effect": [
+            "sealed"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Fatal storage discovery · 0.01%",
+          "next": "crate",
+          "effect": [
+            "fatal"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "still": {
+      "id": "still",
+      "thread": "guest",
+      "place": "{store}",
+      "beat": "A customs strip crosses the lid. The inspector has signed it on both sides. In the manifest, the same hand has written \"one passenger, return\".",
+      "turns": [
+        {
+          "who": "porter",
+          "line": "It’s paid its fare for thirty years. Never once had a meal.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "text": "Search the shelves.",
+          "next": "normal",
+          "effect": [
+            "loot"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "text": "Compare the signatures under the lamp.",
+          "next": "hint",
+          "effect": [
+            "knowsSeal"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "normal": {
+      "id": "normal",
+      "thread": "guest",
+      "place": "{store}",
+      "beat": "Ordinary salvage. As you leave, the loose end of the customs strip stirs once.",
+      "turns": [],
+      "options": []
+    },
+    "hint": {
+      "id": "hint",
+      "thread": "guest",
+      "place": "{store}",
+      "beat": "One signature is on the underside of the paper. It was signed from inside. The seal holds for this crossing.",
+      "turns": [],
+      "options": []
+    },
+    "crate": {
+      "id": "crate",
+      "thread": "guest",
+      "place": "{store}",
+      "beat": "The first completed storage search brings up a brass ring instead of the usual loot. A lid rises with your hand.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "You came all this way for something that would keep.",
+          "delayBeforeMs": 550
+        }
+      ],
+      "options": [
+        {
+          "text": "Continue the fatal scene.",
+          "next": "fed",
+          "effect": [
+            "dead",
+            "consumed"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "fed": {
+      "id": "fed",
+      "thread": "guest",
+      "place": "{store}",
+      "beat": "He catches you before you can draw breath. He kills you and feeds in the dark. Then he folds your coat over the bare bones and shuts the lid from within. Outside, the search lamp is still swinging.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "Next time, try the silver.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "alibi": {
+      "id": "alibi",
+      "thread": "nightcap",
+      "place": "Boat stairs",
+      "beat": "The steward writes down your words. At the next landing she is helping a shivering stranger into her coat. In the pocket is the key.",
+      "turns": [],
+      "options": []
+    },
+    "wax": {
+      "id": "wax",
+      "thread": "wax",
+      "place": "Grand Gallery",
+      "beat": "A queue for the sixpenny recording booth. Ada holds a parcel tied with black cotton. Inside, a cylinder labelled in her dead sister’s hand. The label reads FOR MOTHER, WHEN THE HOUSE IS QUIET.",
+      "turns": [
+        {
+          "who": "voice",
+          "line": "Mum, I ate the whole pie. Even the little bird in the middle.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "mother",
+          "line": "She used to leave that bit for me.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "clerk",
+          "line": "This came on Tuesday. We buried Nell in March.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "seller",
+          "line": "Shall I leave you ladies alone for a minute, or would you like me to sit with you?",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "pie",
+          "text": "Ask Ada about the bird.",
+          "effect": [
+            "bird"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "price",
+          "text": "Read the invoice under the lid.",
+          "effect": [
+            "invoice"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "job",
+          "text": "Collect the outgoing parcels in uniform.",
+          "effect": [
+            "trusted"
+          ],
+          "when": "staff",
+          "seconds": 0
+        },
+        {
+          "next": "late",
+          "text": "Let him sit with them. Return after the late sitting.",
+          "effect": [
+            "abandoned"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "pie": {
+      "id": "pie",
+      "thread": "wax",
+      "place": "A quiet table",
+      "beat": "Ada produces a little china pie bird. Chipped beak, flour in the hollow. On the base Nell scratched “E. Vale. Ring twice and stand clear.”",
+      "turns": [
+        {
+          "who": "clerk",
+          "line": "It stands in the pie to let the steam out. When Dad came home drunk we’d put it in the window. It meant go round the back. Get help.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "clerk",
+          "line": "He made her say something sweet and she got that past him.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "mother",
+          "line": "Ada, will you put it on again? I can’t remember her voice unless it’s playing.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "price",
+          "text": "Look for the original recording on the invoice.",
+          "effect": [
+            "invoice"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "reverse",
+          "text": "Ask Len for the private master. Play beyond the marked stop.",
+          "effect": [
+            "heard"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "price": {
+      "id": "price",
+      "thread": "wax",
+      "place": "Flower stall",
+      "beat": "Len’s receipt book lists twelve bereaved families. Every month each pays for another minute. The last receipt is for a woman still serving dinner.",
+      "turns": [
+        {
+          "who": "florist",
+          "line": "I thought it was a swindle. I liked it better when I thought that.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "clerk",
+          "line": "May Finch. Look who’s paying for hers.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "florist",
+          "line": "Her boy. He’s been sending money for a year to find her. Hales kept every letter.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "reverse",
+          "text": "Trade Len protection for the uncut master.",
+          "effect": [
+            "heard",
+            "lenDeal"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "door",
+          "text": "Find May at the address on the receipt.",
+          "effect": [
+            "found"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "wrong",
+          "text": "Have the watch take Len away. Leave Hales with the family.",
+          "effect": [
+            "wrongMan"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "reverse": {
+      "id": "reverse",
+      "thread": "wax",
+      "place": "Behind the flower stall",
+      "beat": "After the last groove an unsold minute begins. A man unfolds a sheet of paper.",
+      "turns": [
+        {
+          "who": "seller",
+          "line": "Now the one for Christmas. Make it sound as though you’ve just come in from the cold.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "voice",
+          "line": "You said after Easter you’d let me go.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "seller",
+          "line": "Your mother’s only fifty-six, Nell. I need quite a few Christmases.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "voice",
+          "line": "Will you be there when she opens them?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "seller",
+          "line": "I carve.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "ada",
+          "text": "Give Ada the master.",
+          "effect": [
+            "backup",
+            "evidenceWax"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "offer",
+          "text": "Confront him away from the family.",
+          "effect": [
+            "alerted"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "door",
+          "text": "Follow the next order downstairs.",
+          "effect": [
+            "found"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "job": {
+      "id": "job",
+      "thread": "wax",
+      "place": "Service lift",
+      "beat": "The delivery book lists twelve subscribers. Only the Reed address has a seating plan. A cross marks his chair.",
+      "turns": [
+        {
+          "who": "seller",
+          "line": "{delivery}",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "seller",
+          "line": "Tell Mrs Reed I’ll have the end piece. She saves it for me.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "victim",
+          "line": "If you’re taking letters up, please take one from me. Under the door.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "letter",
+          "text": "Bend down for the letter.",
+          "effect": [
+            "letter"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "reverse",
+          "text": "Take the master marked PRIVATE to the florist.",
+          "effect": [
+            "heard"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "ada": {
+      "id": "ada",
+      "thread": "wax",
+      "place": "Stewards’ Passage",
+      "beat": "Ada keeps a hand on the railing until the trembling stops.",
+      "turns": [
+        {
+          "who": "clerk",
+          "line": "He came to the funeral. Mum couldn’t do up her coat. He did every button.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "clerk",
+          "line": "I’ll take the back stairs. Don’t you let him see me.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "door",
+          "text": "Approach the recording booth from the front.",
+          "effect": [
+            "found"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "offer",
+          "text": "Wear the collector’s badge and ask for a private sale.",
+          "effect": [
+            "alerted"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "offer": {
+      "id": "offer",
+      "thread": "wax",
+      "place": "Recording booth · anteroom",
+      "beat": "He shows you a photograph. Twelve places at a long table. His arm around Mrs Reed.",
+      "turns": [
+        {
+          "who": "seller",
+          "line": "I told her what Nell said when she died. I left out the part where she was asking me to stop.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "seller",
+          "line": "That woman took my face in both hands and thanked me for being there.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "seller",
+          "line": "Have you ever been loved like that by a complete stranger?",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "market",
+          "text": "“What would it cost to take your place?”",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "door",
+          "text": "“May’s boy knows she’s here.”",
+          "effect": [
+            "found"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "caught",
+          "text": "Pull the partition back. Ada has the watch listening.",
+          "effect": [
+            "maySafe",
+            "arrested",
+            "evidenceWax"
+          ],
+          "when": "backup",
+          "seconds": 0
+        }
+      ]
+    },
+    "market": {
+      "id": "market",
+      "thread": "wax",
+      "place": "Recording booth · anteroom",
+      "beat": "He turns a receipt round for you to sign. “I spoke with May Finch this evening. She left of her own accord.” He has kept the carbon.",
+      "turns": [
+        {
+          "who": "seller",
+          "line": "Your proper name, please. I’ll know if you’ve made it up.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "seller",
+          "line": "If I go to prison you’ll have to come and visit me. We’ll want to agree on things.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "partner",
+          "text": "Sign and stay beside him until May falls silent.",
+          "effect": [
+            "complicit",
+            "mayDead",
+            "waxLoot"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "door",
+          "text": "Put down the pen. Jam the door with the chair.",
+          "effect": [
+            "found"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "door": {
+      "id": "door",
+      "thread": "wax",
+      "place": "{booth}",
+      "beat": "A woman is speaking into a horn behind a locked partition. Each time she stops, Hales softly rings a little desk bell.",
+      "turns": [
+        {
+          "who": "victim",
+          "line": "Dear Tom. I forgive you for leaving me in that place.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "victim",
+          "line": "Dear Tom. I forgive you for leaving me in that place.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "victim",
+          "line": "There. That’s the one he wants. Now would somebody please take my letter?",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "letter",
+          "text": "Take the folded letter.",
+          "effect": [
+            "letter"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "save",
+          "text": "Get May out immediately. Let Hales run.",
+          "effect": [
+            "maySafe",
+            "killerLoose"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "caught",
+          "text": "Signal Ada to shut the back way and free May.",
+          "effect": [
+            "maySafe",
+            "arrested"
+          ],
+          "when": "backup",
+          "seconds": 0
+        },
+        {
+          "next": "partner",
+          "text": "Sign a false statement that May left alive. Take the case.",
+          "effect": [
+            "mayDead",
+            "waxLoot",
+            "complicit"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "letter": {
+      "id": "letter",
+      "thread": "wax",
+      "place": "{booth}",
+      "beat": "In pencil on the back of a menu. “I put Tom on the train myself. He was nine. He didn’t leave me anywhere. Please don’t let that be the thing he remembers.”",
+      "turns": [
+        {
+          "who": "victim",
+          "line": "He’s selling my boy forgiveness. What’s he done to the others?",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "save",
+          "text": "Get her clear before Hales returns.",
+          "effect": [
+            "maySafe",
+            "killerLoose"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "caught",
+          "text": "Use the bell to call him back to the waiting watch.",
+          "effect": [
+            "maySafe",
+            "arrested"
+          ],
+          "when": "backup",
+          "seconds": 0
+        },
+        {
+          "next": "sting",
+          "text": "Offer to read the next line for him.",
+          "effect": [
+            "bait"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "partner",
+          "text": "Sign the false release that Hales offers. Leave May locked inside.",
+          "effect": [
+            "mayDead",
+            "waxLoot",
+            "complicit"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "sting": {
+      "id": "sting",
+      "thread": "wax",
+      "place": "{booth}",
+      "beat": "You begin his script. Ada has brought two officers to the outer door. Hales comes in smiling until he sees the blackbird in her hand.",
+      "turns": [
+        {
+          "who": "clerk",
+          "line": "What did my sister say at the end?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "seller",
+          "line": "She asked for you. I told her you’d been and gone.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "clerk",
+          "line": "Why?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "seller",
+          "line": "She was holding on for you.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "caught",
+          "text": "Give the watch the recording and get May out.",
+          "effect": [
+            "maySafe",
+            "arrested",
+            "evidenceWax"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "revenge",
+          "text": "Free May. Leave Ada alone with him and the key.",
+          "effect": [
+            "maySafe",
+            "vengeance"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ],
+      "onEnter": [
+        "adaArrived"
+      ]
+    },
+    "caught": {
+      "id": "caught",
+      "thread": "wax",
+      "place": "Boat stairs",
+      "beat": "May is safe. The watch takes Hales. Mrs Reed arrives with a woollen scarf for him. She has no idea why her daughter is crying.",
+      "turns": [
+        {
+          "who": "mother",
+          "line": "He feels the cold terribly.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "truth",
+          "text": "Give her the complete cylinder.",
+          "effect": [
+            "truth"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "mercy",
+          "text": "Give her the greeting. Seal the rest as evidence.",
+          "effect": [
+            "secret"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "auction",
+          "text": "Keep the private masters and sell the greetings.",
+          "effect": [
+            "waxLoot"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "motherKnows",
+          "text": "“Mrs Reed, what do you think happened to Nell?”",
+          "effect": [
+            "askedMother"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "truth": {
+      "id": "truth",
+      "thread": "wax",
+      "place": "Boat stairs",
+      "beat": "Mrs Reed listens once. Then she sits at the recording horn and gives her full name, his address, and the names of every family he visited.",
+      "turns": [
+        {
+          "who": "mother",
+          "line": "I’ll do the knocking. They know me.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "mercy": {
+      "id": "mercy",
+      "thread": "wax",
+      "place": "Boat stairs",
+      "beat": "Ada keeps the original under seal. Every Christmas her mother will set a place for the gentleman who was there at the end.",
+      "turns": [
+        {
+          "who": "clerk",
+          "line": "You’ll have to tell me what to say when she asks why he doesn’t write.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "auction": {
+      "id": "auction",
+      "thread": "wax",
+      "place": "Purser’s counter",
+      "beat": "The buyer asks if you will honour the subscriptions. You recognise the handwriting on the first renewal.",
+      "turns": [
+        {
+          "who": "mother",
+          "line": "Please, just the bit where she laughs.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "revenge": {
+      "id": "revenge",
+      "thread": "wax",
+      "place": "Service lift",
+      "beat": "May goes up alone. Downstairs the bell rings until the spring breaks. Ada emerges wearing Nell’s coat. The watch now wants both of you.",
+      "turns": [
+        {
+          "who": "clerk",
+          "line": "I made him say she knew I was coming. I’ve got it here if you want to hear it.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "partner": {
+      "id": "partner",
+      "thread": "wax",
+      "place": "Dining Saloon",
+      "beat": "May is dead. Hales introduces you to Tom as the last person who sat with his mother. Tom gives you her wedding ring. He wants you to have something for your trouble.",
+      "turns": [
+        {
+          "who": "seller",
+          "line": "Go on. Tell him she wasn’t frightened.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "ring",
+          "text": "Give Tom the wedding ring back and tell him what you signed.",
+          "effect": [
+            "confessed"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ],
+      "onEnter": [
+        "perjury"
+      ]
+    },
+    "save": {
+      "id": "save",
+      "thread": "wax",
+      "place": "Boat stairs",
+      "beat": "May lives. Hales abandons his coat and takes the first place offered him among the mourners. May spots the family receiving him.",
+      "turns": [
+        {
+          "who": "victim",
+          "line": "Give me your arm. I can walk as far as their table.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "table",
+          "text": "Go with May. Let her do the talking.",
+          "effect": [
+            "escorted"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "wrong": {
+      "id": "wrong",
+      "thread": "wax",
+      "place": "Grand Gallery",
+      "beat": "Len is in custody when the bell downstairs stops. May’s first parcel goes out with the evening post.",
+      "turns": [
+        {
+          "who": "seller",
+          "line": "I’m afraid the flowers will have to wait.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "mayDead",
+        "killerLoose"
+      ]
+    },
+    "late": {
+      "id": "late",
+      "thread": "wax",
+      "place": "Dining Saloon",
+      "beat": "May is dead. At dinner Mrs Reed introduces Hales to Tom. She asks him to do for the boy what he did for her. He has already had a chair brought over.",
+      "turns": [
+        {
+          "who": "seller",
+          "line": "What did she call you when it was just the two of you?",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "mayDead",
+        "killerLoose"
+      ]
+    },
+    "follow": {
+      "id": "follow",
+      "thread": "guest",
+      "place": "Aft Promenade",
+      "beat": "The diner beside you takes his arm. In the window you see the diner lean against nothing.",
+      "turns": [
+        {
+          "who": "diner",
+          "line": "He knows my wife’s name.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "stranger",
+          "line": "Paul, I was there when your wife died. I can tell you what she said about you.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "diner",
+          "line": "I’d give anything.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "interrupt",
+          "text": "“Paul, ask him which side of the bed she slept on.”",
+          "effect": [
+            "challenged"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "hunt",
+          "text": "Watch what he does with Paul.",
+          "effect": [
+            "dinerDead"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "trap",
+          "text": "“I can get you into the future. You’ll need your case.”",
+          "effect": [
+            "lure",
+            "dinerSafe"
+          ],
+          "when": "seen",
+          "seconds": 0
+        }
+      ]
+    },
+    "interrupt": {
+      "id": "interrupt",
+      "thread": "guest",
+      "place": "Aft Promenade",
+      "beat": "He answers correctly. Paul takes a grateful step towards him.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "The left, until the winter she needed the window open. Then the right.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "diner",
+          "line": "How could you possibly know that?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "stranger",
+          "line": "I was very hungry that winter.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "crowd",
+          "text": "Break the glass and bring the whole dining room running.",
+          "effect": [
+            "dinerSafe",
+            "witnesses"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "hunt",
+          "text": "Let Paul hear the rest.",
+          "effect": [
+            "dinerDead"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "register": {
+      "id": "register",
+      "thread": "register",
+      "place": "Grand Gallery · before the first boat call",
+      "beat": "An unattended staff lift opens. A brass plaque reads “For lost wages ring twice.” A woman in uniform stands perfectly still. Her lips move before the bell sounds.",
+      "turns": [
+        {
+          "who": "wife",
+          "line": "Going down?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "wife",
+          "line": "Going down?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "wife",
+          "line": "Going down?",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "empty",
+          "text": "Ring twice and step aside. Let the car make the trip empty.",
+          "effect": [
+            "emptyRide"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "ordinary",
+          "text": "Get in and ask for the lower deck.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "ordinary",
+          "text": "Ring once and hold the gate.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "ordinary": {
+      "id": "ordinary",
+      "thread": "register",
+      "place": "Lower landing",
+      "beat": "She calls the floors in order. A service card slips out of the gate. “Lost wages. Two calls. No passenger. Stand clear.”",
+      "turns": [
+        {
+          "who": "wife",
+          "line": "If you’re in here I have to do my job.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "empty",
+          "text": "Step out. Ring twice and wait outside.",
+          "effect": [
+            "emptyRide"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "close",
+          "text": "Leave her to her work.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "empty": {
+      "id": "empty",
+      "thread": "register",
+      "place": "Grand Gallery",
+      "beat": "The car comes back empty. A blackbird has been stamped into the dust where she stood. Behind the grille a voice begins the usual question. The last word never comes.",
+      "turns": [
+        {
+          "who": "wife",
+          "line": "Going…",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "wife",
+          "line": "Oh. I’ve got a little time.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "wife",
+          "line": "My wife works nights. Tell her I remember the little burn on her wrist. Don’t tell her my name.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "cash",
+          "text": "Take the blackbird transfer to the night window. Mention the burn.",
+          "effect": [
+            "transfer"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "erase",
+          "text": "Call through the grille for Elsie Vale.",
+          "effect": [
+            "named"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "erase": {
+      "id": "erase",
+      "thread": "register",
+      "place": "Grand Gallery",
+      "beat": "The instant she hears her name her posture straightens. The lift starts again. She has forgotten which hand belongs on the lever.",
+      "turns": [
+        {
+          "who": "wife",
+          "line": "Going down?",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "cash": {
+      "id": "cash",
+      "thread": "register",
+      "place": "Purser’s Office · night window",
+      "beat": "Ruth covers a white scar with her cuff. There are hundreds of wage envelopes in the bin. Every one is addressed to her.",
+      "turns": [
+        {
+          "who": "keeper",
+          "line": "She caught my wrist taking a pan out of the oven. That was in a house we’ve never been allowed to visit.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "keeper",
+          "line": "They gave us the memory so we’d look married when people came through the lobby.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "keeper",
+          "line": "You can laugh. It’s my favourite day.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "pay",
+          "text": "“She got a few seconds away from the lift. How do I get her more?”",
+          "effect": [
+            "asked"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "soldOut",
+          "text": "“How much is it worth to keep her name out of my report?”",
+          "effect": [
+            "bribe"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "soldOut": {
+      "id": "soldOut",
+      "thread": "register",
+      "place": "Night window",
+      "beat": "Ruth slips you a gold seal. Then she rings the lift and says the name herself. Better an obedient wife than one the company can question.",
+      "turns": [
+        {
+          "who": "keeper",
+          "line": "She won’t remember being afraid of you.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "unionSeal",
+        "resetElsie"
+      ]
+    },
+    "pay": {
+      "id": "pay",
+      "thread": "register",
+      "place": "Night window",
+      "beat": "She passes a blue wage slip through the grille. “Relief clerk. {lift} service lift. Drawer {drawer}. Return change to payroll.” On the back a flame, a bell and an ink bottle. The payroll map marks the {vault} with a blackbird.",
+      "turns": [
+        {
+          "who": "keeper",
+          "line": "Every time somebody dies here the company has to pay the body for its trouble. You’d be surprised how much some of us are owed.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "keeper",
+          "line": "Put on a staff coat. Go down the side marked on the slip. Leave the money where it is.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "lower",
+          "text": "Take a spare relief coat and ride the {lift} lift.",
+          "effect": [
+            "uniform"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "lower",
+          "text": "Show your uniform and take the {lift} lift.",
+          "effect": [
+            "uniform"
+          ],
+          "when": "staff",
+          "seconds": 0
+        },
+        {
+          "next": "alarm",
+          "text": "Take the main staircase past the pay guard.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "alarm": {
+      "id": "alarm",
+      "thread": "register",
+      "place": "Main staircase",
+      "beat": "The guard punches a hole in the slip and sends you back upstairs. Ruth can issue one replacement if nobody saw you steal.",
+      "turns": [
+        {
+          "who": "keeper",
+          "line": "Use the staff lift this time.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "lower",
+          "text": "Take the replacement and use the {lift} service lift in uniform.",
+          "effect": [
+            "uniform",
+            "reissued"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "close",
+          "text": "Walk away.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "lower": {
+      "id": "lower",
+      "thread": "register",
+      "place": "Lower payroll · {lift} landing",
+      "beat": "Drawer {drawer} holds a stack of gold and three unpaid timecards. The coin tray carries a fine wire to a bell. A note reads “CHALK THE BACKS. LEAVE OUR PAY.”",
+      "turns": [],
+      "options": [
+        {
+          "next": "cards",
+          "text": "Rub chalk over the backs of all three timecards.",
+          "effect": [
+            "rubbings"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "seized",
+          "text": "Take the coins.",
+          "effect": [
+            "stole"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "cards": {
+      "id": "cards",
+      "thread": "register",
+      "place": "Lower payroll",
+      "beat": "The writing comes up white. Galley • flame • {cook} nights. Lift • bell • {bell} nights. Purser • ink • {ink} nights. Under the tray is a punched strip marked “Feed at the service piano, pedals idle.”",
+      "turns": [
+        {
+          "who": "wife",
+          "line": "If you can hear me through the pipe, knock once. I can’t tell when I’m on my own.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "piano",
+          "text": "Knock once. Feed the strip with both pedals up.",
+          "effect": [
+            "knocked"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "alone",
+          "text": "Say nothing. Feed the strip with both pedals up.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "seized",
+          "text": "Play the strip aloud for the guests.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "alone": {
+      "id": "alone",
+      "thread": "register",
+      "place": "Service piano",
+      "beat": "Three shapes appear in the roll window. {order}. A second strip, narrower, catches under the spool. You have nobody at the other end to release it. The payroll map points to the {vault}.",
+      "turns": [],
+      "options": [
+        {
+          "next": "lock",
+          "text": "Copy the order. Take the passage to the {vault}.",
+          "effect": [
+            "orderKnown"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "piano",
+          "text": "Go back to the pipe, knock once and feed the strip again.",
+          "effect": [
+            "knocked"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "piano": {
+      "id": "piano",
+      "thread": "register",
+      "place": "Service piano",
+      "beat": "The roll shows {order}. One knock answers. A narrow strip falls out, bearing a mirror image of the press. The upper sheet shows a single face. Beneath the book are hundreds of tiny faces on a blank sheet. A ship’s horn is drawn beside them.",
+      "turns": [
+        {
+          "who": "wife",
+          "line": "Ruth’s going to tell you there’s only space for one. Ask her what happened to the people who made space for me.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "wife",
+          "line": "The last one who signed got home with empty pockets. I got a day upstairs.",
+          "delayBeforeMs": 700
+        }
+      ],
+      "options": [
+        {
+          "next": "lock",
+          "text": "Conceal the strip. Go to the {vault}.",
+          "effect": [
+            "orderKnown",
+            "carbon"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "confide",
+          "text": "Show Ruth the strip before you go.",
+          "effect": [
+            "warnedRuth"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "confide": {
+      "id": "confide",
+      "thread": "register",
+      "place": "Night window",
+      "beat": "Ruth kisses the handwriting. Then she puts the little strip in the lamp flame.",
+      "turns": [
+        {
+          "who": "keeper",
+          "line": "She was always generous with other people’s marriages.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "lock",
+          "text": "Go to the {vault} with the order you memorised.",
+          "effect": [
+            "orderKnown"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "lock": {
+      "id": "lock",
+      "thread": "register",
+      "place": "{vault}",
+      "beat": "The safe has three wheels. The little pictures around the rim match the wage cards. The dial gives you two tries before the audit bell. Read the unpaid nights in piano order.",
+      "turns": [],
+      "options": [
+        {
+          "next": "vault",
+          "text": "Enter the three digits.",
+          "effect": [
+            "opened"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "retry",
+          "text": "Incorrect entry.",
+          "effect": [
+            "miss"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ],
+      "input": {
+        "kind": "digits",
+        "length": 3,
+        "compare": "voyage.code",
+        "matchIndex": 0,
+        "missIndex": 1
+      }
+    },
+    "retry": {
+      "id": "retry",
+      "thread": "register",
+      "place": "{vault}",
+      "beat": "One attempt left. The numbers are unpaid nights. The piano puts the jobs in order. Your rubbings read flame {cook}, bell {bell}, ink {ink}. The window read {order}.",
+      "turns": [],
+      "options": [
+        {
+          "next": "vault",
+          "text": "Enter the corrected digits.",
+          "effect": [
+            "opened"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "seized",
+          "text": "Incorrect entry.",
+          "effect": [
+            "lockout"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ],
+      "input": {
+        "kind": "digits",
+        "length": 3,
+        "compare": "voyage.code",
+        "matchIndex": 0,
+        "missIndex": 1
+      }
+    },
+    "vault": {
+      "id": "vault",
+      "thread": "register",
+      "place": "{vault}",
+      "beat": "The safe opens onto an office. A black diamond pins a ledger open. Under every name there is a row of little death certificates, signed in the same hand. One page has been worn transparent by a thumb.",
+      "turns": [
+        {
+          "who": "keeper",
+          "line": "Four hundred and eleven times I’ve got her as far as the boats. At the rail she asks if I’m going down.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "keeper",
+          "line": "Once, just once, she called me darling. I let the boat leave without us so I could hear it again.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "debt",
+          "text": "Read the names crossed out under Elsie’s.",
+          "effect": [
+            "readDebt"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "greed",
+          "text": "Pull the black diamond free now.",
+          "effect": [
+            "blackDiamond"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "sign",
+          "text": "Sign over your cargo allowance to free Elsie. Lose this haul.",
+          "effect": [
+            "sacrifice"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "debt": {
+      "id": "debt",
+      "thread": "register",
+      "place": "Inside the safe",
+      "beat": "Four hundred and eleven people. Beside each entry is a different hand begging to be remembered. The earliest one reads “I am Ruth Vale. If I ask you to do this again, stop me.” A company stamp shows one face on a signed sheet. Its printed motto reads “One signature, one cargo claim.”",
+      "turns": [
+        {
+          "who": "keeper",
+          "line": "The first woman on that page was her wife. I’m what the company put at the window afterwards.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "keeper",
+          "line": "I thought if I kept enough of her memories she’d never notice the difference.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "call",
+          "text": "Wait beside the press for the first boat call.",
+          "effect": [
+            "waited"
+          ],
+          "when": "carbon",
+          "seconds": 0
+        },
+        {
+          "next": "sign",
+          "text": "Sign away your haul for one more crossing together.",
+          "effect": [
+            "sacrifice"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "greed",
+          "text": "Take the diamond while she’s talking.",
+          "effect": [
+            "blackDiamond"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "release",
+          "text": "Close the book and tell Elsie the truth.",
+          "effect": [
+            "toldElsie"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "call": {
+      "id": "call",
+      "thread": "register",
+      "place": "Inside the safe · first boat call",
+      "beat": "The horn sounds. The top form bears your passenger number. Below it lies a blank carbon sheet. The press will take one impression. The upturned backing plate reads “Claims without a named substitute fall to the company.”",
+      "turns": [
+        {
+          "who": "pa",
+          "line": "All hands to boat stations.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "keeper",
+          "line": "Please. If she remembers the first one, what am I supposed to be?",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "blank",
+          "text": "Put the strip beneath the ledger. Stamp the blank.",
+          "effect": [
+            "unpaid"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "sign",
+          "text": "Stamp your own number and surrender this haul.",
+          "effect": [
+            "sacrifice"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "release",
+          "text": "Let the call pass without stamping.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "blank": {
+      "id": "blank",
+      "thread": "register",
+      "place": "Inside the safe",
+      "beat": "The press registers every unpaid death as a claim against the company. A drawer opens. A diamond, a key, and a packet of letters. Elsie gets out of the lift. Ruth holds the door for her.",
+      "turns": [
+        {
+          "who": "wife",
+          "line": "Do you remember what we had in the pan?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "keeper",
+          "line": "Marmalade. You took the sugar too far.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "wife",
+          "line": "It was onions. I don’t think you and I have ever cooked anything together.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "breakfast",
+          "text": "Step back. Let them speak to each other.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "escape": {
+      "id": "escape",
+      "thread": "register",
+      "place": "Aft Promenade",
+      "beat": "Elsie takes a table by the window. Ruth walks past it. The extraction clerk has your form and a stack of unpaid travel vouchers.",
+      "turns": [
+        {
+          "who": "porter",
+          "line": "Anything belonging to the company?",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "win",
+          "text": "Declare unpaid wages. Show the blue slip and extract.",
+          "effect": [
+            "banked"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "seized",
+          "text": "Claim the diamond as personal jewellery.",
+          "effect": [
+            "confiscated"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "win": {
+      "id": "win",
+      "thread": "register",
+      "place": "Beyond the rail",
+      "beat": "The key and diamond clear inspection. Through the porthole you see an orderly unlace a woman’s travelling boots. Inside the key’s bow is a photograph of two women in a kitchen. On the reverse, in small print, “Furnished interiors. Couple No. 8.”",
+      "turns": [
+        {
+          "who": "porter",
+          "line": "Shall I put the fare down as refused, then?",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "crewStranded"
+      ]
+    },
+    "letters": {
+      "id": "letters",
+      "thread": "register",
+      "place": "Aft Promenade",
+      "beat": "The crew’s travel vouchers clear. The cashier’s key passes inspection. A woman in travelling boots joins Elsie for breakfast. At the night window Ruth starts to call the lift, then takes the stairs.",
+      "turns": [
+        {
+          "who": "wife",
+          "line": "Would you mind moving your cup? I can’t see the sea.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "banked",
+        "bothFree",
+        "farePaid"
+      ]
+    },
+    "sign": {
+      "id": "sign",
+      "thread": "register",
+      "place": "Grand Gallery · next crossing",
+      "beat": "Your return tag clears. The space for cargo now belongs to Elsie. She steps out of the lift. Your haul drops to the deck as the recall begins.",
+      "turns": [
+        {
+          "who": "keeper",
+          "line": "You’ll get back to your own time. Your things will have to stay here.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "forfeitCargo",
+        "elsieReleased"
+      ]
+    },
+    "greed": {
+      "id": "greed",
+      "thread": "register",
+      "place": "Boat stairs",
+      "beat": "The stone is real. A single new line appears under Elsie’s name. The night cashier has charged your withdrawal to the woman in the lift. She no longer remembers the burn.",
+      "turns": [
+        {
+          "who": "wife",
+          "line": "What floor, please?",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "resetElsie"
+      ]
+    },
+    "release": {
+      "id": "release",
+      "thread": "register",
+      "place": "Lift landing",
+      "beat": "Elsie reads the ledger and asks Ruth to stand with her in the car. The gate closes. They ride the whole way down in silence. You have time left to reach the boats.",
+      "turns": [],
+      "options": []
+    },
+    "seized": {
+      "id": "seized",
+      "thread": "register",
+      "place": "Pay guard’s desk",
+      "beat": "The guard closes the wage account for this crossing. The press goes cold. The public exit remains open.",
+      "turns": [],
+      "options": [],
+      "onEnter": [
+        "forfeit"
+      ]
+    },
+    "close": {
+      "id": "close",
+      "thread": "register",
+      "place": "Grand Gallery",
+      "beat": "The night window closes. The cashier slips another envelope under the grille. The lift goes down.",
+      "turns": [],
+      "options": []
+    },
+    "priceBell": {
+      "id": "priceBell",
+      "thread": "nightcap",
+      "place": "Animal pen",
+      "beat": "She turns the book around. A list of payments. Beside the smallest sum is a laborious signature. George Bell.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "George used to go home with his fingers wrapped and tell his brother he’d had an accident at the works.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "player",
+          "line": "He was the one you hurt?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "host",
+          "line": "Well, yes. You thought they were all on the same side of the table?",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "hearing",
+          "text": "Promise the alibi. Take the book when she opens the cage.",
+          "effect": [
+            "free",
+            "pact",
+            "evidenceHost",
+            "statement"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "hatch",
+          "text": "Memorise the name and reach for the feed hatch.",
+          "effect": [
+            "searched"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "hearing": {
+      "id": "hearing",
+      "thread": "nightcap",
+      "place": "Boat station · a queue of wet passengers",
+      "beat": "Celia is already handing out blankets. Frank Bell has brought his brother. George’s right glove is sewn flat at the knuckles.",
+      "turns": [
+        {
+          "who": "host",
+          "line": "You saw me open the cage. Would you tell this officer why I was there?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "wine",
+          "line": "George. You said if I got somebody else you’d tell them.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "brother",
+          "line": "I said if you got somebody else I’d listen.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "words",
+          "text": "“She came back for me.” Wait for the officer to write it down.",
+          "effect": [
+            "exactWords"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "testify",
+          "text": "Give George the book and let him decide.",
+          "effect": [
+            "gaveBook"
+          ],
+          "when": "evidenceHost",
+          "seconds": 0
+        },
+        {
+          "next": "silence",
+          "text": "Accept a blanket. Let Frank believe you lost your nerve.",
+          "effect": [
+            "alibi"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "words": {
+      "id": "words",
+      "thread": "nightcap",
+      "place": "Boat station",
+      "beat": "The officer repeats the sentence to make sure he has it right. Celia nods.",
+      "turns": [
+        {
+          "who": "player",
+          "line": "Ask her who put me there the first time.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "host",
+          "line": "I found you by chance.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "brother",
+          "line": "Which pen?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "host",
+          "line": "Four. I got the key from the rack.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "brother",
+          "line": "There’s no rack. And I painted over those numbers on Thursday.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "testify",
+          "text": "Ask George how she knew. Stay beside him.",
+          "effect": [
+            "reportedHost"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "silence",
+          "text": "Take the place she offers you in the boat.",
+          "effect": [
+            "alibi"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "testify": {
+      "id": "testify",
+      "thread": "nightcap",
+      "place": "Boat station",
+      "beat": "George had painted the numbers inside the doors at Celia’s request. You could read them only from the chair. The officer asks Celia where she got the key. Before she can reply, George offers his good hand.",
+      "turns": [
+        {
+          "who": "brother",
+          "line": "I’d like you to see me sign this. Last time they said I couldn’t write.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "detainedHost",
+        "georgeWitness"
+      ]
+    },
+    "silence": {
+      "id": "silence",
+      "thread": "nightcap",
+      "place": "Boat station",
+      "beat": "George takes the blanket off your shoulders. You think he means to strike you. He turns the wet side out and puts it back.",
+      "turns": [
+        {
+          "who": "brother",
+          "line": "You’re cold. You’ll think differently when you’re warm.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "motherKnows": {
+      "id": "motherKnows",
+      "thread": "wax",
+      "place": "Boat stairs",
+      "beat": "Mrs Reed picks a long brown thread from the scarf. It is the same colour as Nell’s hair.",
+      "turns": [
+        {
+          "who": "mother",
+          "line": "On the Easter one you can hear the church clock strike six. At Christmas it strikes six and the same dog starts up halfway through.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "clerk",
+          "line": "You knew?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "mother",
+          "line": "I knew he’d cut them up. I thought she’d left us. That was a very nice thing to think, Ada. I’d been looking forward to being cross with her.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "listenTogether",
+          "text": "Sit with her while she chooses what to hear.",
+          "effect": [
+            "familyChoice"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "truth",
+          "text": "Hand over the master and find her a quiet room.",
+          "effect": [
+            "truth"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "listenTogether": {
+      "id": "listenTogether",
+      "thread": "wax",
+      "place": "Boat stairs",
+      "beat": "She skips the plea. She plays the sound of her daughter moving a chair up to the horn. A little grunt, a squeak, another grunt. Three times.",
+      "turns": [
+        {
+          "who": "mother",
+          "line": "She’d tuck one foot up underneath her. Even in restaurants.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "mother",
+          "line": "Right. Who else is paying him?",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "familyWitness",
+        "evidenceWax"
+      ]
+    },
+    "table": {
+      "id": "table",
+      "thread": "wax",
+      "place": "Dining Saloon",
+      "beat": "Tom is buttering a roll. The moment he sees May his knife goes on working until the roll breaks in half. Hales starts to rise.",
+      "turns": [
+        {
+          "who": "victim",
+          "line": "Tom, would you go and get my coat? It’s in the little room behind that man.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "tom",
+          "line": "Mum, I’m sorry.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "victim",
+          "line": "What for? You haven’t even gone yet.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "coat",
+          "text": "Go with Tom. Leave May in full view of the dining room.",
+          "effect": [
+            "proofCoat"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "watchMay",
+          "text": "Stay beside her and block Hales’s exit.",
+          "effect": [
+            "watched"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "coat": {
+      "id": "coat",
+      "thread": "wax",
+      "place": "Recording booth",
+      "beat": "Inside the coat is a stack of unopened letters from Tom. His mother had taken them back while Hales was changing the wax. He is gone when you return.",
+      "turns": [
+        {
+          "who": "tom",
+          "line": "Do you want me to read them to you?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "victim",
+          "line": "In a minute. Eat that first. You’ve put nearly half a pound of butter on it.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "lettersHome",
+        "killerLoose"
+      ]
+    },
+    "watchMay": {
+      "id": "watchMay",
+      "thread": "wax",
+      "place": "Dining Saloon",
+      "beat": "May sits on the hem of his coat. When he tries to stand, the seam comes apart down the back. Twenty passengers look up. She gives the waiter her order.",
+      "turns": [
+        {
+          "who": "victim",
+          "line": "Two teas. And would you ask the officer over there to come and have one too?",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "arrested",
+        "mayWitness",
+        "cancelFlight"
+      ]
+    },
+    "ring": {
+      "id": "ring",
+      "thread": "wax",
+      "place": "Dining Saloon",
+      "beat": "Tom closes your fingers around the ring. He calls the watch and asks you to repeat your statement in front of them.",
+      "turns": [
+        {
+          "who": "tom",
+          "line": "Keep it. They’ll want to know why you had it.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "wantedPlayer",
+        "evidenceWax"
+      ]
+    },
+    "breakfast": {
+      "id": "breakfast",
+      "thread": "register",
+      "place": "Inside the safe",
+      "beat": "Ruth holds out the key to the little house. Elsie looks at the teeth, runs a thumb down them and gives it back.",
+      "turns": [
+        {
+          "who": "keeper",
+          "line": "I can learn to do it the way she did.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "wife",
+          "line": "I don’t want another wife this evening. I’d like to have my breakfast somewhere I can see out.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "keeper",
+          "line": "I know a place.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "wife",
+          "line": "I said I’d like to have my breakfast.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "claim",
+          "text": "Ask whose wages paid for the diamond.",
+          "effect": [
+            "ledgerRead"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "letters",
+          "text": "Leave the stone with the letters. Take the cashier’s key.",
+          "effect": [
+            "paidKey",
+            "families",
+            "bothFree"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "claim": {
+      "id": "claim",
+      "thread": "register",
+      "place": "Inside the safe",
+      "beat": "Ruth draws one line down a column. Night wages for the infirmary crew. The company has already divided the diamond into shares on paper. There is no other money in the drawer.",
+      "turns": [
+        {
+          "who": "keeper",
+          "line": "The woman in the first bed downstairs is waiting for a fare home. If you take that, tell her before she gets dressed.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "escape",
+          "text": "Take both prizes. Hold the door for the women.",
+          "effect": [
+            "paidKey",
+            "blackDiamond",
+            "bothFree",
+            "wagesTaken"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "letters",
+          "text": "Send the stone to the crew. Take only the key.",
+          "effect": [
+            "paidKey",
+            "families",
+            "bothFree"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "soup": {
+      "id": "soup",
+      "thread": "soup",
+      "place": "Dining Saloon · second sitting",
+      "beat": "The woman opposite you salts her soup. Then she reaches across and salts the bowl at the empty place beside her. A waiter brings a man over. She drops the spoon.",
+      "turns": [
+        {
+          "who": "rose",
+          "line": "Will you sit here between us, please?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "will",
+          "line": "Hello, Mab.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "rose",
+          "line": "I had a lovely funeral for you.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "bread",
+          "text": "Stay seated. Pass the bread.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "porterTalk",
+          "text": "Take the waiter aside and ask who paid for the meal.",
+          "effect": [
+            "sawKit"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "serviceSoup",
+          "text": "Clear the empty bowl and listen behind the screen.",
+          "effect": [
+            "staffEar"
+          ],
+          "when": "staff",
+          "seconds": 0
+        },
+        {
+          "next": "coldSoup",
+          "text": "Give them their privacy.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "bread": {
+      "id": "bread",
+      "thread": "soup",
+      "place": "Table twelve",
+      "beat": "For a minute they eat. Each time she lifts her spoon he pushes the bread a little closer. Eventually she puts her hand over his.",
+      "turns": [
+        {
+          "who": "rose",
+          "line": "How long?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "will",
+          "line": "I got as far as the front gate in August.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "rose",
+          "line": "Which August?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "will",
+          "line": "The one you painted it blue.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "gate",
+          "text": "“What did you see at the gate?”",
+          "effect": [
+            "gate"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "porterTalk",
+          "text": "Leave them and check the booking.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "toast",
+          "text": "Call the room to order. Toast the return of Will Orr.",
+          "effect": [
+            "publicName"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "gate": {
+      "id": "gate",
+      "thread": "soup",
+      "place": "Table twelve",
+      "beat": "She has gone very red. A brass key hangs from her neck, worn smooth on one side.",
+      "turns": [
+        {
+          "who": "will",
+          "line": "There were six pairs of sea boots on the step. I thought you’d taken up with somebody.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "rose",
+          "line": "Six of them?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "will",
+          "line": "Well. By the time I’d worked that out it was dark.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "house",
+          "text": "Ask about the boots.",
+          "effect": [
+            "house"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "why",
+          "text": "“Why come back tonight?”",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "house": {
+      "id": "house",
+      "thread": "soup",
+      "place": "Table twelve",
+      "beat": "She bought a house with the money from the mine. Six injured men live there. A seventh sleeps in the front parlour when his lungs are bad.",
+      "turns": [
+        {
+          "who": "rose",
+          "line": "The company sends a fellow round twice a year. He looks for a man’s razor. I make him a cup of tea and fetch him seven.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "will",
+          "line": "I brought my razor. Silly thing to bring to dinner.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "why",
+          "text": "Wait for him to take it out.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "quietMeal",
+          "text": "Offer to escort him off the ship under his borrowed name.",
+          "effect": [
+            "hidden"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "serviceSoup": {
+      "id": "serviceSoup",
+      "thread": "soup",
+      "place": "Behind the screen",
+      "beat": "The man has tried to pay with a little silver shaving set. The orderly takes it off him and puts it back in his breast pocket.",
+      "turns": [
+        {
+          "who": "kit",
+          "line": "That’s my brother’s. I lent it to you to show her.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "razor",
+          "text": "Ask Kit what was engraved on it.",
+          "effect": [
+            "proofJacob"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "bread",
+          "text": "Take off the apron and join the table.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "porterTalk": {
+      "id": "porterTalk",
+      "thread": "soup",
+      "place": "Pantry",
+      "beat": "An infirmary orderly has paid for three meals out of her own wages. Hers is going cold in the pantry.",
+      "turns": [
+        {
+          "who": "kit",
+          "line": "I wanted a witness. If he changes his mind when he sees her, I need somebody else to know.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "kit",
+          "line": "Two men came out of that mine alive, years ago. They’ve been sailing under each other’s names ever since. My brother Jacob died in the ship’s infirmary on Tuesday. They’ve put Will’s name on him.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "razor",
+          "text": "“How do you know?”",
+          "effect": [
+            "proofJacob"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "why",
+          "text": "Take her back to the table.",
+          "effect": [
+            "kitHere"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "razor": {
+      "id": "razor",
+      "thread": "soup",
+      "place": "Infirmary",
+      "beat": "Kit takes the silver shaving set from Will. The cup has a false bottom. Inside is a photograph of her and Jacob as children with their front teeth blacked out.",
+      "turns": [
+        {
+          "who": "kit",
+          "line": "We thought we’d grow another set when we were thirty. He was very put out when he didn’t.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "why",
+          "text": "Bring the photograph to Mabel. Ask about the other razor beside his soup.",
+          "effect": [
+            "photoJacob"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "exchange",
+          "text": "Ask Kit to claim her brother without naming the survivor.",
+          "effect": [
+            "claimOnly"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "why": {
+      "id": "why",
+      "thread": "soup",
+      "place": "Table twelve",
+      "beat": "Will lays his own razor beside his soup. On his wrist there is still a pale band where he wore Jacob’s identity disc. He tells her how the mine hospital swapped their papers, years ago. Jacob died this Tuesday, aboard ship, still carrying Will’s.",
+      "turns": [
+        {
+          "who": "will",
+          "line": "Jacob got me out. His creditors were waiting at the hospital. He asked for a week with my papers. I gave him one.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "rose",
+          "line": "And when you heard they’d paid me for a dead husband?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "will",
+          "line": "I went to the house. There were six pairs of boots on the step. You’d got things just about straight.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "rose",
+          "line": "You might have knocked.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "exchange",
+          "text": "Ask Kit what she needs from the witness.",
+          "effect": [
+            "claimOnly"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "toast",
+          "text": "Stand beside Will when he gives his name.",
+          "effect": [
+            "publicName"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "quietMeal",
+          "text": "Delay the correction until landfall.",
+          "effect": [
+            "delayed"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "exchange": {
+      "id": "exchange",
+      "thread": "soup",
+      "place": "Infirmary",
+      "beat": "Kit’s brother Jacob died aboard under Will’s name. A relative can correct the burial roll. But a compensation claim will expose the exchange of identities. Mabel used Will’s death benefit to house seven injured men.",
+      "turns": [
+        {
+          "who": "kit",
+          "line": "I want Jacob’s proper name on the bag when they put him over. I want the money too. Why do I have to be sweet about this?",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "burial",
+          "text": "Show the photograph. Witness only the burial, leaving compensation unsettled.",
+          "effect": [
+            "burialOnly"
+          ],
+          "when": "proofJacob",
+          "seconds": 0
+        },
+        {
+          "next": "toast",
+          "text": "Back her full claim. Bring Will to the purser.",
+          "effect": [
+            "publicName"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "quietMeal",
+          "text": "Ask her to wait until everyone gets home.",
+          "effect": [
+            "delayed"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "burial": {
+      "id": "burial",
+      "thread": "soup",
+      "place": "After deck",
+      "beat": "The sack goes over with Jacob’s name sewn into the canvas. Mabel gives Kit a room in her boarding house for injured men. Kit takes the key without promising anything.",
+      "turns": [
+        {
+          "who": "kit",
+          "line": "I’ll have to tell them eventually.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "rose",
+          "line": "I know. He likes his tea very strong. The one in the parlour.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "houseGrace",
+        "jacobNamed"
+      ]
+    },
+    "toast": {
+      "id": "toast",
+      "thread": "soup",
+      "place": "Purser’s Office",
+      "beat": "Kit identifies her brother Jacob, who died aboard under Will’s papers. Will signs. The mine’s agent freezes Mabel’s account pending an inquiry into the death benefit. She takes seven folded tickets out of her purse and asks which can still be refunded.",
+      "turns": [
+        {
+          "who": "will",
+          "line": "Can I come home?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "rose",
+          "line": "You can carry those.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "houseFrozen",
+        "jacobNamed"
+      ]
+    },
+    "quietMeal": {
+      "id": "quietMeal",
+      "thread": "soup",
+      "place": "Dining Saloon",
+      "beat": "Will finishes his soup. Kit stands in the doorway with a needle and a length of black cotton. She will have to unpick every letter herself.",
+      "turns": [
+        {
+          "who": "rose",
+          "line": "I thought I’d be glad to see him. I was. For a minute.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "houseOpen",
+        "kitAlone"
+      ]
+    },
+    "coldSoup": {
+      "id": "coldSoup",
+      "thread": "soup",
+      "place": "After deck",
+      "beat": "The burial goes ahead under Will’s name. Below, Mabel and Will have ordered pudding. The waitress brings two spoons and, after a moment, a third.",
+      "turns": [],
+      "options": [],
+      "onEnter": [
+        "kitAlone",
+        "falseBurial"
+      ]
+    },
+    "clock": {
+      "id": "clock",
+      "thread": "clock",
+      "place": "Concert saloon · interval",
+      "beat": "A waltz ends with what sounds like a gunshot behind a locked door. The locksmith forces it. Dr Dent lies dead at his desk. His wife has just played for eighty witnesses. No one has examined the wound yet.",
+      "turns": [
+        {
+          "who": "val",
+          "line": "Somebody tell me how long I’ve got.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "lock",
+          "line": "For what?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "val",
+          "line": "Until I have to go back on.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "bolt",
+          "text": "Examine the lock with Inez.",
+          "effect": [
+            "bolt"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "bench",
+          "text": "Ask the accompanist to play the last bars again.",
+          "effect": [
+            "music"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "wifeClock",
+          "text": "Ask Viola why she wants to go back on.",
+          "effect": [
+            "metViola"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "verdict",
+          "text": "Leave the watch to question the locksmith.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "bolt": {
+      "id": "bolt",
+      "thread": "clock",
+      "place": "Doctor’s consulting room",
+      "beat": "A thumb bolt on the inside. The locksmith points to the splintered jamb where she forced it. A smear of blood begins on the corridor side of the door. Inside, a key lies under the doctor’s hand.",
+      "turns": [
+        {
+          "who": "lock",
+          "line": "That little key’s for the piano. He kept it when he didn’t like how she’d played.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "lock",
+          "line": "You can search me if it helps. I made a spare.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "bench",
+          "text": "Take the piano key to the accompanist.",
+          "effect": [
+            "music"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "trail",
+          "text": "Trace the blood back along the carpet.",
+          "effect": [
+            "blood"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "verdict",
+          "text": "Turn over the locksmith and her duplicate.",
+          "effect": [
+            "accusedLock"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "bench": {
+      "id": "bench",
+      "thread": "clock",
+      "place": "At the piano",
+      "beat": "Pip plays the last chord. A report like a pistol goes off under the platform. Several people duck. He lifts the loose board and shows you a split timber clapping against the floor as the pedal rises.",
+      "turns": [
+        {
+          "who": "pip",
+          "line": "It did that at rehearsal. Dent told me to keep the pedal down till the applause started.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "player",
+          "line": "Why didn’t you?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "pip",
+          "line": "I heard somebody underneath.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "below",
+          "text": "Lift the stage skirt and call down.",
+          "effect": [
+            "under"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "wifeClock",
+          "text": "Ask Viola how long the waltz really lasted.",
+          "effect": [
+            "metViola"
+          ],
+          "when": "!metViola",
+          "seconds": 0
+        },
+        {
+          "next": "trail",
+          "text": "Look for blood outside the doctor’s door.",
+          "effect": [
+            "blood"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "wifeClock": {
+      "id": "wifeClock",
+      "thread": "clock",
+      "place": "Dressing room",
+      "beat": "Viola is pulling pins from her hair with both hands. They fall wherever they please.",
+      "turns": [
+        {
+          "who": "val",
+          "line": "He took the lid key away for six months once. I used to practise on the table. I can do the whole second half on a table.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "player",
+          "line": "How long was the first half?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "val",
+          "line": "Nine minutes. We played the waltz twice. He was meant to come in and turn the page.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "bench",
+          "text": "Ask Pip to demonstrate the final chord.",
+          "effect": [
+            "music",
+            "metViola"
+          ],
+          "when": "!music",
+          "seconds": 0
+        },
+        {
+          "next": "trail",
+          "text": "Reconstruct the walk from the dressing room.",
+          "effect": [
+            "blood"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "repeat",
+          "text": "Ask why she played it twice.",
+          "effect": [
+            "duration"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ],
+      "onEnter": [
+        "metViola"
+      ]
+    },
+    "repeat": {
+      "id": "repeat",
+      "thread": "clock",
+      "place": "Dressing room",
+      "beat": "She smooths the edge of the score. The turn is marked in her husband’s hand. The ushers are about to seat everyone for the second half.",
+      "turns": [
+        {
+          "who": "val",
+          "line": "A woman shouted for a doctor before the first repeat. Half the room turned round. I told the ushers to keep the doors shut.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "val",
+          "line": "You’re going to ask if I knew who it was for. I’ve been sitting here trying to work out what I can say.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "trail",
+          "text": "Find the woman who shouted.",
+          "effect": [
+            "blood"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "below",
+          "text": "Ask Pip who was under the stage.",
+          "effect": [
+            "under"
+          ],
+          "when": "music",
+          "seconds": 0
+        }
+      ]
+    },
+    "trail": {
+      "id": "trail",
+      "thread": "clock",
+      "place": "Passage to the platform",
+      "beat": "The trail ends at a broken glass medicine cabinet. No bullet hole. A torn white cuff caught on the latch has a laundry mark. Under the platform someone is counting breaths.",
+      "turns": [
+        {
+          "who": "lock",
+          "line": "That’s my sister’s cuff. Lydia was a nurse here. If you’re going to tell them, let me get her out first.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "below",
+          "text": "Give Inez a minute. Slide the lamp under the stage.",
+          "effect": [
+            "under"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "verdict",
+          "text": "Report the cuff without waiting for Lydia.",
+          "effect": [
+            "accusedSister"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "below": {
+      "id": "below",
+      "thread": "clock",
+      "place": "Under the platform",
+      "beat": "Lydia is kneeling beside an unconscious page with a swollen tongue. She points to a tin in her pocket. There are bloody cuts across both her palms.",
+      "turns": [
+        {
+          "who": "sister",
+          "line": "Get the ship’s surgeon. Say it’s the boy from the kitchens. Tell him what was in the cake.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "pip",
+          "line": "I heard her knocking. I thought if I let the board go they’d have to stop.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "surgeonCall",
+          "text": "Break up the concert and bring the relief surgeon.",
+          "effect": [
+            "boyHelp"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "account",
+          "text": "Send Inez for the surgeon. Stay with Lydia.",
+          "effect": [
+            "boyHelp"
+          ],
+          "when": "blood",
+          "seconds": 0
+        },
+        {
+          "next": "verdict",
+          "text": "Take Lydia straight to the watch. Leave the boy.",
+          "effect": [
+            "boyLeft"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "surgeonCall": {
+      "id": "surgeonCall",
+      "thread": "clock",
+      "place": "Concert saloon",
+      "beat": "The second half has started. An usher bars the way. Viola sees the boy’s shoes sticking out under the curtain. For the first time she stops playing in the middle of a phrase.",
+      "turns": [
+        {
+          "who": "val",
+          "line": "If you put your hand on that door again I’ll break every finger on it.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "account",
+          "text": "Stay until the relief surgeon takes over.",
+          "effect": [
+            "boyHelp"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "partial",
+          "text": "Escort the boy to the infirmary. Let the watch decide the case.",
+          "effect": [
+            "escortBoy"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "account": {
+      "id": "account",
+      "thread": "clock",
+      "place": "Under the platform",
+      "beat": "The boy’s breathing settles. Lydia has been holding her hands above her head to keep the blood off his shirt. Now there is nowhere to put them.",
+      "turns": [
+        {
+          "who": "sister",
+          "line": "Dent wanted another payment for my clearance. I said I’d tell his wife. He got hold of me and I put him through the cabinet.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "sister",
+          "line": "He walked back to his room. I thought he’d gone for a needle for the boy. Then I heard him slide that bolt.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "lock",
+          "line": "How long did he have?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "sister",
+          "line": "All the way through that bloody waltz. Twice.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "demonstrate",
+          "text": "Have Pip reproduce the report before the witnesses.",
+          "effect": [
+            "recreated"
+          ],
+          "when": "music",
+          "seconds": 0
+        },
+        {
+          "next": "private",
+          "text": "Take her account to the watch privately.",
+          "effect": [
+            "statementLydia"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "cover",
+          "text": "Let Inez take her sister away in a spare coat.",
+          "effect": [
+            "hideLydia"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "demonstrate": {
+      "id": "demonstrate",
+      "thread": "clock",
+      "place": "Concert saloon",
+      "beat": "The same bang. Eighty people turn to the same door. The relief surgeon confirms that Dent bled to death from a wound under his arm. He could still walk after the glass cut him. Lydia offers both wrists.",
+      "turns": [
+        {
+          "who": "val",
+          "line": "Tell them about the doors.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "pip",
+          "line": "I was going to leave that bit out for you.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "val",
+          "line": "Yes. That’s why I’m asking.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "full",
+          "text": "Give the full nine minutes, including Viola’s order.",
+          "effect": [
+            "publicInquiry"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "private",
+          "text": "Keep the concert out of it. Submit Lydia’s account alone.",
+          "effect": [
+            "statementLydia"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "full": {
+      "id": "full",
+      "thread": "clock",
+      "place": "Empty concert saloon",
+      "beat": "Lydia faces an inquiry into the death. The page lives. Viola gives the watch her husband’s book of illicit fees and names the ushers she instructed. Then she sits down again.",
+      "turns": [
+        {
+          "who": "pip",
+          "line": "Shall I turn for you?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "val",
+          "line": "I’ve known it by heart for years.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "boySafe",
+        "feesExposed",
+        "lydiaHeard"
+      ]
+    },
+    "private": {
+      "id": "private",
+      "thread": "clock",
+      "place": "Infirmary",
+      "beat": "The page lives. The inquiry records a struggle and a delayed death. Nobody asks why the doors stayed closed. Outside, the same usher stands in front of them.",
+      "turns": [],
+      "options": [],
+      "onEnter": [
+        "boySafe",
+        "lydiaHeard"
+      ]
+    },
+    "cover": {
+      "id": "cover",
+      "thread": "clock",
+      "place": "Crew landing",
+      "beat": "Inez leads Lydia out. The boy lives. The watch detains Pip after an usher reports that he deliberately made the sound that cleared the room.",
+      "turns": [
+        {
+          "who": "pip",
+          "line": "I suppose she got away, then.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [],
+      "onEnter": [
+        "boySafe",
+        "pipHeld"
+      ]
+    },
+    "partial": {
+      "id": "partial",
+      "thread": "clock",
+      "place": "Infirmary",
+      "beat": "The page survives. At the inquiry every witness swears to a shot. The watch spends the rest of the crossing looking for a gun.",
+      "turns": [],
+      "options": [],
+      "onEnter": [
+        "boySafe",
+        "unresolvedDent"
+      ]
+    },
+    "verdict": {
+      "id": "verdict",
+      "thread": "clock",
+      "place": "The next edition ashore",
+      "beat": "The headline reads MYSTERY OF THE SEALED ROOM. On the same page is a short account of the death of a kitchen page during the concert. The two items have different bylines.",
+      "turns": [],
+      "options": [],
+      "onEnter": [
+        "boyLost",
+        "unresolvedDent"
+      ]
+    },
+    "supper": {
+      "id": "supper",
+      "thread": "guest",
+      "place": "Dining Saloon · 14 April 1912",
+      "beat": "A man in a missing passenger’s dinner jacket sets a spare cup at your table. Under it lies a return tag with the same serial as yours.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "{recognition}",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "stranger",
+          "line": "{crewLine}",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "stranger",
+          "line": "{memory}",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "proof",
+          "text": "“You know who I am under this disguise?”",
+          "effect": [
+            "seen"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "ledgerV",
+          "text": "“What else do you know about me?”",
+          "effect": [
+            "seen"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "follow",
+          "text": "Follow him when he takes Paul outside.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "team",
+          "text": "Signal the other thieves without speaking.",
+          "effect": [
+            "seen"
+          ],
+          "when": "multi",
+          "seconds": 0
+        },
+        {
+          "next": "seal",
+          "text": "Check the shipping mark on his cup.",
+          "effect": [
+            "knowsSeal"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "proof": {
+      "id": "proof",
+      "thread": "guest",
+      "place": "Dining Saloon",
+      "beat": "He turns over the tag. On its back is a date centuries after the sinking.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "You can change your face, your coat, even the shape of the hand holding that cup. You keep the same return address.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "player",
+          "line": "Where did you get that?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "stranger",
+          "line": "A thief offered it for a place in a lifeboat. The date intrigued me. I gave him my seat. I can swim.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "gameV",
+          "text": "“How did you find out it was a game?”",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "ledgerV",
+          "text": "“And what do I usually steal?”",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "dealV",
+          "text": "“You want a trip forward.”",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "gameV": {
+      "id": "gameV",
+      "thread": "guest",
+      "place": "Smoking Room",
+      "beat": "He lays six identical watches on the felt. Each has the same dent and the same maker’s number.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "I used to think time was repeating. Then I watched a man drop this watch, step out of the game and come back wearing a different face to pick it up.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "stranger",
+          "line": "The man could leave. His three-dimensional shell stayed here, standing in the rain. The watch kept running.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "stranger",
+          "line": "I spent the next crossing teaching myself to be an object.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "dealV",
+          "text": "“Why an object?”",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "trap",
+          "text": "“Show me how you fit inside the case.”",
+          "effect": [
+            "lure"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "follow",
+          "text": "See who he hunts when you refuse.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "ledgerV": {
+      "id": "ledgerV",
+      "thread": "guest",
+      "place": "Smoking Room",
+      "beat": "A separate page for every thief. He keeps his finger over the other entries.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "{lootLine}",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "stranger",
+          "line": "{crimeLine}",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "stranger",
+          "line": "{deathLine}",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "dealV",
+          "text": "“You keep accounts like a pawnbroker.”",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "reckoning",
+          "text": "“You left something out.”",
+          "effect": [],
+          "when": "history",
+          "seconds": 0
+        },
+        {
+          "next": "team",
+          "text": "Ask the others to compare their entries.",
+          "effect": [],
+          "when": "multi",
+          "seconds": 0
+        },
+        {
+          "next": "hunt",
+          "text": "Walk away from him.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "reckoning": {
+      "id": "reckoning",
+      "thread": "guest",
+      "place": "Smoking Room",
+      "beat": "He draws a thin line under your entry.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "{relationLine}",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "stranger",
+          "line": "What do you imagine I do with the hours between your visits?",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "follow",
+          "text": "Follow him to the promenade.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "dealV",
+          "text": "“How much for my page?”",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "seal",
+          "text": "Find the hold where he spends those hours.",
+          "effect": [
+            "knowsSeal"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "team": {
+      "id": "team",
+      "thread": "guest",
+      "place": "Dining Saloon",
+      "beat": "He sets a saucer over the tag so the other diners cannot see it.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "{crewLine}",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "stranger",
+          "line": "I only need one of you to say yes. If I ask you in private, how long before you begin to suspect one another?",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "dealV",
+          "text": "Insist he make the offer in front of everyone.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "sold",
+          "text": "Give him another thief’s route in exchange for his watch.",
+          "effect": [
+            "betray",
+            "watchAttempt"
+          ],
+          "when": "multi",
+          "seconds": 0
+        },
+        {
+          "next": "seal",
+          "text": "Send a warning and inspect his case.",
+          "effect": [
+            "warnTeam",
+            "knowsSeal"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "dealV": {
+      "id": "dealV",
+      "thread": "guest",
+      "place": "Freight landing",
+      "beat": "The tag on his case describes a silver funerary mask. He fits it to his face. The little brass scale under the case registers the weight of the silver alone.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "Your machine takes home anything you can steal. I have spent years finding out how little of me counts as a man.",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "player",
+          "line": "And when I get home?",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "stranger",
+          "line": "I should like to see a sunrise that nobody has seen before.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "cargoV",
+          "text": "Pack the mask in your own haul.",
+          "effect": [
+            "carryMask"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "trap",
+          "text": "“Lie down. I need to weigh the whole case.”",
+          "effect": [
+            "lure"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "challenge",
+          "text": "“How many people will you kill when you get there?”",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "sold",
+          "text": "Trade another thief’s route for the watch.",
+          "effect": [
+            "betray",
+            "watchAttempt"
+          ],
+          "when": "multi",
+          "seconds": 0
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge",
+      "thread": "guest",
+      "place": "Freight landing",
+      "beat": "He removes the mask. On the back of it someone has scratched a line for every crossing. The marks overlap.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "How many people have you watched die here?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "player",
+          "line": "They come back.",
+          "delayBeforeMs": 420
+        },
+        {
+          "who": "stranger",
+          "line": "So that’s the part that makes it all right. I’ve often wondered.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "cargoV",
+          "text": "Take him with you.",
+          "effect": [
+            "carryMask"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "hunt",
+          "text": "Drop the mask and run.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "trap",
+          "text": "Lead him to the case.",
+          "effect": [
+            "lure"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "cargoV": {
+      "id": "cargoV",
+      "thread": "guest",
+      "place": "Return point",
+      "beat": "At the return point beside his open case, the receiver accepts the silver. A second pulse appears inside your cargo outline. You have time to put the mask down.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "Where you come from, does a person have to invite me in?",
+          "delayBeforeMs": 0
+        },
+        {
+          "who": "stranger",
+          "line": "I’d like you to say it anyway.",
+          "delayBeforeMs": 420
+        }
+      ],
+      "options": [
+        {
+          "next": "futureV",
+          "text": "“Come in.” Complete your own extraction.",
+          "effect": [
+            "smuggled"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "bound",
+          "text": "Drop the mask into his case and close the freight seal.",
+          "effect": [
+            "bound"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "crowd",
+          "text": "Abandon the cargo and run into the crowd.",
+          "effect": [
+            "witnesses"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "futureV": {
+      "id": "futureV",
+      "thread": "guest",
+      "place": "Your own century · receiving bay",
+      "beat": "A technician holds your mask up to the light. Behind the glass, the chair at the visitor’s desk turns very slowly. The technician touches the side of her neck. The arrivals board adds one passenger.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "What a very long night.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "seal": {
+      "id": "seal",
+      "thread": "guest",
+      "place": "{store}",
+      "beat": "A silver miniature shows the passenger aboard three different liners. The torn halves of his customs seal still fit. A blackbird on the back points to the staff lift.",
+      "turns": [
+        {
+          "who": "porter",
+          "line": "He wanted to know if we inspect every piece of silver on the way out.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "trap",
+          "text": "Use your return tag to lure him back into the case.",
+          "effect": [
+            "lure"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "dealV",
+          "text": "Offer to take the silver into the future.",
+          "effect": [],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "hunt",
+          "text": "Pocket the miniature.",
+          "effect": [
+            "silverAttempt"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "trap": {
+      "id": "trap",
+      "thread": "guest",
+      "place": "{store}",
+      "beat": "He folds himself into the velvet lining. Jo has the gate ready. A hand appears at the edge of the lid, palm up.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "You’ve had a great many chances to be somebody else. I should very much like one.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "bound",
+          "text": "Close the seal.",
+          "effect": [
+            "bound"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "taken",
+          "text": "Take his hand.",
+          "effect": [
+            "dead"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "cargoV",
+          "text": "Lift the mask from its lining.",
+          "effect": [
+            "carryMask"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "bound": {
+      "id": "bound",
+      "thread": "guest",
+      "place": "{store}",
+      "beat": "The impression of a thumb rises through the hot wax from inside. The voice becomes faint.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "I shall remember which of you closed it.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "hunt": {
+      "id": "hunt",
+      "thread": "guest",
+      "place": "Service passage",
+      "beat": "A lamp goes out behind you. Your return tag catches on a button. A hand reaches past your shoulder to untangle it.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "{pursuit}",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": [
+        {
+          "next": "crowd",
+          "text": "Push through the doors into the crowded saloon.",
+          "effect": [
+            "witnesses"
+          ],
+          "when": "",
+          "seconds": 0
+        },
+        {
+          "next": "trap",
+          "text": "Double back to the marked freight gate.",
+          "effect": [
+            "lure"
+          ],
+          "when": "knowsSeal",
+          "seconds": 0
+        },
+        {
+          "next": "taken",
+          "text": "Hide alone in the linen room.",
+          "effect": [
+            "dead"
+          ],
+          "when": "",
+          "seconds": 0
+        }
+      ]
+    },
+    "crowd": {
+      "id": "crowd",
+      "thread": "guest",
+      "place": "Grand Gallery",
+      "beat": "He drops your arm and smiles at the approaching passengers. His eyes move to the next lapel, looking for another tag.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "Good hunting.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "sold": {
+      "id": "sold",
+      "thread": "guest",
+      "place": "Boat stairs",
+      "beat": "The other thief gets a warning in time to change course. His watch is in your pocket. A single drop of blood rolls beneath its glass.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "If they ask, tell them I guessed.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    },
+    "taken": {
+      "id": "taken",
+      "thread": "guest",
+      "place": "Linen room",
+      "beat": "He drinks until the return signal fails. Before the screen goes dark he uses your sleeve to polish the tag.",
+      "turns": [
+        {
+          "who": "stranger",
+          "line": "I’ll keep it for you.",
+          "delayBeforeMs": 0
+        }
+      ],
+      "options": []
+    }
+  },
+  "variants": {
+    "coat": [
+      "staff",
+      "Against the uniform. I thought you’d be off duty by now.",
+      "Even money. I thought you’d be waiting for somebody."
+    ],
+    "delivery": [
+      "chair",
+      "There’s a chair going down for Miss Venn. Put the parcels beside it.",
+      "Leave the parcels on the bottom landing."
+    ],
+    "pursuit": [
+      "dinerDead",
+      "Paul asked whether it hurt her. I let him find out.",
+      "I can wait by the boats. How much time can you afford to spend in here?"
+    ]
+  },
+  "voyages": [
+    {
+      "lift": "port",
+      "drawer": "C",
+      "cook": 7,
+      "bell": 2,
+      "ink": 4,
+      "order": "bell, ink, flame",
+      "vault": "aft strongroom",
+      "code": "247"
+    },
+    {
+      "lift": "starboard",
+      "drawer": "A",
+      "cook": 3,
+      "bell": 8,
+      "ink": 1,
+      "order": "flame, bell, ink",
+      "vault": "forward strongroom",
+      "code": "381"
+    },
+    {
+      "lift": "port",
+      "drawer": "F",
+      "cook": 6,
+      "bell": 5,
+      "ink": 9,
+      "order": "ink, flame, bell",
+      "vault": "forward strongroom",
+      "code": "965"
+    }
+  ],
+  "premise": "Each player is a separate thief from the future. They loop back to the Titanic to steal, using an avatar of their choice. The vampire remembers individual thieves and understands the game.",
+  "dynamicFields": [
+    "recognition",
+    "crewLine",
+    "memory",
+    "lootLine",
+    "crimeLine",
+    "deathLine",
+    "relationLine"
+  ]
+}

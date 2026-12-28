@@ -1,0 +1,97 @@
+{
+  "flow": "5NLURI5UcxzpCPsMyhSl",
+  "cues": [
+    {
+      "name": "dining",
+      "prompt": "First class dining saloon. Naturalistic location recording of many adults talking over dinner, British English conversational babble, overlapping men and women exchanging remarks and gentle laughter, nearby cutlery and distant glasses. Warm wood-paneled acoustics, continuous crowd, no featured speaker, no music.",
+      "id": "FuIDzjPNQlu5VcBI7qbl",
+      "lines": [
+        [
+          5,
+          "Did you try the duck?"
+        ],
+        [
+          6,
+          "Twice. Don't tell the steward."
+        ],
+        [
+          0,
+          "I thought you said you hated sea voyages."
+        ],
+        [
+          4,
+          "I do. It's the dinners I like."
+        ]
+      ]
+    },
+    {
+      "name": "casino",
+      "prompt": "Private gaming club. Layered adult human voices talking English around card tables, low male banter, a woman laughs, overlapping bets called, scattered restrained cheers, chips and card shuffles close by. Intimate carpeted room. No slot machines, no music, no narration.",
+      "id": "k7deyIoU4ncLaPwi9U5Z",
+      "lines": [
+        [
+          2,
+          "Another five on black."
+        ],
+        [
+          3,
+          "You said that was your last bet."
+        ],
+        [
+          5,
+          "Would you cut the cards, please?"
+        ],
+        [
+          6,
+          "Go on, then. One more hand."
+        ]
+      ]
+    },
+    {
+      "name": "alarm",
+      "prompt": "The order to evacuate. Dozens of frightened adults talking over one another in an ocean liner hall, breathless cries, shouted English warnings, worried calls for family, rushing footsteps and intermittent screams, urgent crowd walla. No siren, no music.",
+      "id": "Irp6DhdKCr1HN9hvZt6m",
+      "lines": [
+        [
+          10,
+          "Life belts on! Up the stairs, please!"
+        ],
+        [
+          7,
+          "Has anyone seen my husband?"
+        ],
+        [
+          1,
+          "Leave the bags! Keep moving!"
+        ],
+        [
+          8,
+          "This way! Give her some room!"
+        ]
+      ]
+    },
+    {
+      "name": "panic",
+      "prompt": "Panic on a sinking ship. A dense moving crowd of adult men and women screaming in waves, shouting for help, crying out over running feet, hoarse distant crew calls, panicked overlapping human voices. Realistic open-air perspective. No soundtrack or musical tones.",
+      "id": "8mEhn2gexE2yRE88FdED",
+      "lines": [
+        [
+          7,
+          "Please! Wait for me!"
+        ],
+        [
+          10,
+          "Stand back from the rail!"
+        ],
+        [
+          6,
+          "There's water coming up the stairs!"
+        ],
+        [
+          0,
+          "Help! Over here!"
+        ]
+      ]
+    }
+  ]
+}

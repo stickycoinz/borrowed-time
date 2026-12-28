@@ -1,0 +1,503 @@
+{
+  "version": "2.4.0",
+  "pack": "AAA Pack D \u2014 Hero Loot, Jewelry, Safes & Tabletop Clutter",
+  "blender_version": "4.2.3 LTS",
+  "total_generators": 164,
+  "generators_passed": 164,
+  "generators_failed": 0,
+  "pack_d_glbs_total": 14,
+  "pack_d_glbs_passed": 14,
+  "pack_d_glbs_failed": 0,
+  "assets": [
+    {
+      "id": "aaa_museum_glass_vitrine",
+      "label": "Museum Glass Display Vitrine (1.88m)",
+      "pack": "aaa-pack-d",
+      "category": "hero_loot",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_museum_glass_vitrine.glb",
+      "dims_m": {
+        "w": 0.92,
+        "d": 0.92,
+        "h": 1.875
+      },
+      "min_z": 0.0,
+      "tris": 2974,
+      "size_kb": 1280.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 10,
+        "images": 18
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_jewelry_bust_suite",
+      "label": "Tiered Velvet Jewelry Bust Suite (3 Busts)",
+      "pack": "aaa-pack-d",
+      "category": "hero_loot",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_jewelry_bust_suite.glb",
+      "dims_m": {
+        "w": 1.06,
+        "d": 0.42,
+        "h": 0.597
+      },
+      "min_z": 0.0,
+      "tris": 6818,
+      "size_kb": 801.7,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 10,
+        "images": 6
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_faberge_egg_stand",
+      "label": "Imperial Faberge Egg on Tripod Stand (0.44m)",
+      "pack": "aaa-pack-d",
+      "category": "hero_loot",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_faberge_egg_stand.glb",
+      "dims_m": {
+        "w": 0.29,
+        "d": 0.29,
+        "h": 0.445
+      },
+      "min_z": 0.0,
+      "tris": 4814,
+      "size_kb": 978.0,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 12
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_framed_oil_paintings",
+      "label": "Carved-Frame Oil Paintings on Easels (Pair)",
+      "pack": "aaa-pack-d",
+      "category": "hero_loot",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_framed_oil_paintings.glb",
+      "dims_m": {
+        "w": 1.784,
+        "d": 0.766,
+        "h": 1.629
+      },
+      "min_z": -0.0046,
+      "tris": 1636,
+      "size_kb": 859.6,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 6,
+        "images": 11
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_vault_safe_aaa",
+      "label": "AAA Cast-Iron Vault Safe w/ Bullion & Cash",
+      "pack": "aaa-pack-d",
+      "category": "hero_loot",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_vault_safe_aaa.glb",
+      "dims_m": {
+        "w": 1.401,
+        "d": 1.733,
+        "h": 1.351
+      },
+      "min_z": 0.0009,
+      "tris": 6174,
+      "size_kb": 669.0,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 10,
+        "images": 4
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_wall_safe_painting",
+      "label": "Concealed Wall Safe Behind Oil Painting",
+      "pack": "aaa-pack-d",
+      "category": "hero_loot",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_wall_safe_painting.glb",
+      "dims_m": {
+        "w": 1.42,
+        "d": 0.866,
+        "h": 1.86
+      },
+      "min_z": 0.0,
+      "tris": 626,
+      "size_kb": 1227.6,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 12,
+        "images": 17
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_champagne_bucket_service",
+      "label": "Silver Champagne Ice Bucket & Flutes (0.94m)",
+      "pack": "aaa-pack-d",
+      "category": "tabletop_clutter",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_champagne_bucket_service.glb",
+      "dims_m": {
+        "w": 0.555,
+        "d": 0.376,
+        "h": 1.003
+      },
+      "min_z": 0.0,
+      "tris": 4074,
+      "size_kb": 392.4,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 3
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_crystal_decanter_tray",
+      "label": "Crystal Whiskey Decanter & Tumbler Tray",
+      "pack": "aaa-pack-d",
+      "category": "tabletop_clutter",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_crystal_decanter_tray.glb",
+      "dims_m": {
+        "w": 0.604,
+        "d": 0.37,
+        "h": 0.29
+      },
+      "min_z": 0.0,
+      "tris": 1836,
+      "size_kb": 494.5,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 6,
+        "images": 6
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_antique_cash_register",
+      "label": "Antique Brass National Cash Register",
+      "pack": "aaa-pack-d",
+      "category": "tabletop_clutter",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_antique_cash_register.glb",
+      "dims_m": {
+        "w": 0.602,
+        "d": 0.578,
+        "h": 0.61
+      },
+      "min_z": 0.0,
+      "tris": 3214,
+      "size_kb": 749.3,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 10
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_brass_rotary_phone_desk",
+      "label": "Brass Rotary Phone & Inkwell Desk Blotter",
+      "pack": "aaa-pack-d",
+      "category": "tabletop_clutter",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_brass_rotary_phone_desk.glb",
+      "dims_m": {
+        "w": 0.68,
+        "d": 0.44,
+        "h": 0.219
+      },
+      "min_z": 0.0,
+      "tris": 1614,
+      "size_kb": 556.6,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 7
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_vintage_typewriter_desk",
+      "label": "1920s Typewriter, Bell & Ledger Stack",
+      "pack": "aaa-pack-d",
+      "category": "tabletop_clutter",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_vintage_typewriter_desk.glb",
+      "dims_m": {
+        "w": 0.669,
+        "d": 0.374,
+        "h": 0.372
+      },
+      "min_z": 0.0,
+      "tris": 3926,
+      "size_kb": 567.2,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 4
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_tabletop_clutter_library",
+      "label": "Library Desk Clutter & Banker Lamp",
+      "pack": "aaa-pack-d",
+      "category": "tabletop_clutter",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_tabletop_clutter_library.glb",
+      "dims_m": {
+        "w": 0.659,
+        "d": 0.341,
+        "h": 0.434
+      },
+      "min_z": 0.0,
+      "tris": 1988,
+      "size_kb": 510.0,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 11,
+        "images": 6
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_cigar_humidor_poker_set",
+      "label": "Cigar Humidor, Ashtray & Poker Chip Set",
+      "pack": "aaa-pack-d",
+      "category": "tabletop_clutter",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_cigar_humidor_poker_set.glb",
+      "dims_m": {
+        "w": 0.651,
+        "d": 0.336,
+        "h": 0.3
+      },
+      "min_z": 0.0,
+      "tris": 3272,
+      "size_kb": 723.4,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 13,
+        "images": 8
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_pack_d_loot_clutter_showcase",
+      "label": "Complete Pack D Loot & Clutter Showcase",
+      "pack": "aaa-pack-d",
+      "category": "hero_loot",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-d/aaa_pack_d_loot_clutter_showcase.glb",
+      "dims_m": {
+        "w": 9.2,
+        "d": 5.0,
+        "h": 3.2
+      },
+      "min_z": 0.0,
+      "tris": 43722,
+      "size_kb": 5323.1,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 62,
+        "images": 32
+      },
+      "passed": true
+    }
+  ]
+}

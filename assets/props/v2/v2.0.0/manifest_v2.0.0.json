@@ -1,0 +1,964 @@
+{
+  "version": "2.0.0",
+  "blender_version": "5.2.3 LTS",
+  "total_generators": 110,
+  "generators_passed": 110,
+  "generators_failed": 0,
+  "aaa_glbs_total": 28,
+  "aaa_glbs_passed": 28,
+  "aaa_glbs_failed": 0,
+  "assets": [
+    {
+      "id": "aaa_hotel_wall_wainscot_4m",
+      "label": "AAA Hotel Wall: Wainscot 4m",
+      "biome": "aaa-hotels",
+      "category": "hotel",
+      "pivot": "WALL",
+      "glb": "aaa-hotels/aaa_hotel_wall_wainscot_4m.glb",
+      "dims_m": {
+        "w": 4.04,
+        "d": 0.394,
+        "h": 3.8
+      },
+      "tris": 1974,
+      "size_kb": 838.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 6,
+        "images": 14
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_hotel_wall_window_4m",
+      "label": "AAA Hotel Wall: Arched Window 4m",
+      "biome": "aaa-hotels",
+      "category": "hotel",
+      "pivot": "WALL",
+      "glb": "aaa-hotels/aaa_hotel_wall_window_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 0.32,
+        "h": 3.8
+      },
+      "tris": 2158,
+      "size_kb": 1274.5,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 7,
+        "images": 18
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_hotel_wall_door_4m",
+      "label": "AAA Hotel Wall: Grand Door 4m",
+      "biome": "aaa-hotels",
+      "category": "hotel",
+      "pivot": "WALL",
+      "glb": "aaa-hotels/aaa_hotel_wall_door_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 0.315,
+        "h": 3.8
+      },
+      "tris": 1638,
+      "size_kb": 1047.8,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 6,
+        "images": 17
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_hotel_floor_parquet_4m",
+      "label": "AAA Hotel Floor: Parquet & Marble 4m",
+      "biome": "aaa-hotels",
+      "category": "hotel",
+      "pivot": "FLOOR",
+      "glb": "aaa-hotels/aaa_hotel_floor_parquet_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 4.0,
+        "h": 0.083
+      },
+      "tris": 108,
+      "size_kb": 438.0,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 3,
+        "images": 8
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_hotel_ceiling_coffered_4m",
+      "label": "AAA Hotel Ceiling: Coffered + Chandelier",
+      "biome": "aaa-hotels",
+      "category": "hotel",
+      "pivot": "FLOOR",
+      "glb": "aaa-hotels/aaa_hotel_ceiling_coffered_4m.glb",
+      "dims_m": {
+        "w": 4.02,
+        "d": 4.02,
+        "h": 1.06
+      },
+      "tris": 2160,
+      "size_kb": 382.8,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 4,
+        "images": 8
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_hotel_lobby_column",
+      "label": "AAA Hotel Lobby Fluted Column (3.8m)",
+      "biome": "aaa-hotels",
+      "category": "hotel",
+      "pivot": "FLOOR",
+      "glb": "aaa-hotels/aaa_hotel_lobby_column.glb",
+      "dims_m": {
+        "w": 0.72,
+        "d": 0.72,
+        "h": 3.8
+      },
+      "tris": 1696,
+      "size_kb": 433.2,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 4,
+        "images": 8
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_hotel_grand_staircase",
+      "label": "AAA Hotel Grand Staircase (4m)",
+      "biome": "aaa-hotels",
+      "category": "hotel",
+      "pivot": "FLOOR",
+      "glb": "aaa-hotels/aaa_hotel_grand_staircase.glb",
+      "dims_m": {
+        "w": 4.2,
+        "d": 3.73,
+        "h": 2.945
+      },
+      "tris": 7148,
+      "size_kb": 1089.0,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 6,
+        "images": 11
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_hotel_room_assembly",
+      "label": "AAA Grand Hotel Suite (Full Room)",
+      "biome": "aaa-hotels",
+      "category": "hotel",
+      "pivot": "FLOOR",
+      "glb": "aaa-hotels/aaa_hotel_room_assembly.glb",
+      "dims_m": {
+        "w": 4.106,
+        "d": 4.04,
+        "h": 3.88
+      },
+      "tris": 16692,
+      "size_kb": 3498.5,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 15,
+        "images": 36
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_chesterfield_chair",
+      "label": "AAA Tufted Chesterfield Armchair",
+      "biome": "aaa-hotels",
+      "category": "hotel",
+      "pivot": "FLOOR",
+      "glb": "aaa-hotels/aaa_chesterfield_chair.glb",
+      "dims_m": {
+        "w": 1.206,
+        "d": 0.875,
+        "h": 0.973
+      },
+      "tris": 3216,
+      "size_kb": 720.3,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 3,
+        "images": 8
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_stanchion_v2",
+      "label": "AAA Continuous-Rope Stanchion Pair",
+      "biome": "aaa-hotels",
+      "category": "hotel",
+      "pivot": "FLOOR",
+      "glb": "aaa-hotels/aaa_stanchion_v2.glb",
+      "dims_m": {
+        "w": 1.77,
+        "d": 0.327,
+        "h": 1.045
+      },
+      "tris": 1828,
+      "size_kb": 366.5,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 3,
+        "images": 5
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_ship_bulkhead_porthole_4m",
+      "label": "AAA Ship Bulkhead: Brass Porthole 4m",
+      "biome": "aaa-ships",
+      "category": "ship",
+      "pivot": "WALL",
+      "glb": "aaa-ships/aaa_ship_bulkhead_porthole_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 0.333,
+        "h": 3.2
+      },
+      "tris": 2610,
+      "size_kb": 669.0,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 6,
+        "images": 11
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_ship_bulkhead_door_4m",
+      "label": "AAA Ship Bulkhead: Stateroom Door 4m",
+      "biome": "aaa-ships",
+      "category": "ship",
+      "pivot": "WALL",
+      "glb": "aaa-ships/aaa_ship_bulkhead_door_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 0.328,
+        "h": 3.2
+      },
+      "tris": 1410,
+      "size_kb": 476.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 5,
+        "images": 10
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_ship_promenade_deck_4m",
+      "label": "AAA Ship Promenade Teak Deck 4m",
+      "biome": "aaa-ships",
+      "category": "ship",
+      "pivot": "FLOOR",
+      "glb": "aaa-ships/aaa_ship_promenade_deck_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 4.0,
+        "h": 1.132
+      },
+      "tris": 720,
+      "size_kb": 644.5,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 5,
+        "images": 10
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_ship_grand_skylight_4m",
+      "label": "AAA Ship Grand Skylight Dome 4m",
+      "biome": "aaa-ships",
+      "category": "ship",
+      "pivot": "FLOOR",
+      "glb": "aaa-ships/aaa_ship_grand_skylight_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 4.0,
+        "h": 1.096
+      },
+      "tris": 2144,
+      "size_kb": 730.5,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 5,
+        "images": 14
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_ship_smoking_lounge_wall_4m",
+      "label": "AAA Ship Smoking Lounge Wall 4m",
+      "biome": "aaa-ships",
+      "category": "ship",
+      "pivot": "WALL",
+      "glb": "aaa-ships/aaa_ship_smoking_lounge_wall_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 0.9,
+        "h": 3.2
+      },
+      "tris": 1400,
+      "size_kb": 1001.6,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 6,
+        "images": 14
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_ship_engine_bulkhead_4m",
+      "label": "AAA Ship Engine Watertight Bulkhead 4m",
+      "biome": "aaa-ships",
+      "category": "ship",
+      "pivot": "WALL",
+      "glb": "aaa-ships/aaa_ship_engine_bulkhead_4m.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 0.405,
+        "h": 3.2
+      },
+      "tris": 1944,
+      "size_kb": 735.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 6,
+        "images": 13
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_ship_engine_catwalk_4m",
+      "label": "AAA Ship Engine Iron Catwalk 4m",
+      "biome": "aaa-ships",
+      "category": "ship",
+      "pivot": "FLOOR",
+      "glb": "aaa-ships/aaa_ship_engine_catwalk_4m.glb",
+      "dims_m": {
+        "w": 4.047,
+        "d": 1.82,
+        "h": 2.115
+      },
+      "tris": 1568,
+      "size_kb": 608.4,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 5,
+        "images": 11
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_ship_lounge_assembly",
+      "label": "AAA Titanic First-Class Lounge (Full Room)",
+      "biome": "aaa-ships",
+      "category": "ship",
+      "pivot": "FLOOR",
+      "glb": "aaa-ships/aaa_ship_lounge_assembly.glb",
+      "dims_m": {
+        "w": 4.0,
+        "d": 4.0,
+        "h": 4.364
+      },
+      "tris": 13210,
+      "size_kb": 3146.3,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 16,
+        "images": 35
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_ship_brass_telegraph",
+      "label": "AAA 1912 Bridge Brass Telegraph",
+      "biome": "aaa-ships",
+      "category": "ship",
+      "pivot": "FLOOR",
+      "glb": "aaa-ships/aaa_ship_brass_telegraph.glb",
+      "dims_m": {
+        "w": 0.474,
+        "d": 0.498,
+        "h": 1.467
+      },
+      "tris": 2060,
+      "size_kb": 633.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 4,
+        "images": 7
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_city_hotel_facade_6m",
+      "label": "AAA City Hotel Facade 6m (Fixed Marquee)",
+      "biome": "aaa-city",
+      "category": "city",
+      "pivot": "FLOOR",
+      "glb": "aaa-city/aaa_city_hotel_facade_6m.glb",
+      "dims_m": {
+        "w": 6.0,
+        "d": 3.6,
+        "h": 7.62
+      },
+      "tris": 5440,
+      "size_kb": 2048.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 12,
+        "images": 30
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_city_storefront_6m",
+      "label": "AAA City Storefront + Awning 6m",
+      "biome": "aaa-city",
+      "category": "city",
+      "pivot": "FLOOR",
+      "glb": "aaa-city/aaa_city_storefront_6m.glb",
+      "dims_m": {
+        "w": 6.0,
+        "d": 3.6,
+        "h": 7.62
+      },
+      "tris": 1696,
+      "size_kb": 1554.5,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 11,
+        "images": 27
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_city_alley_wall_6m",
+      "label": "AAA City Back-Alley & Loading Dock 6m",
+      "biome": "aaa-city",
+      "category": "city",
+      "pivot": "FLOOR",
+      "glb": "aaa-city/aaa_city_alley_wall_6m.glb",
+      "dims_m": {
+        "w": 6.0,
+        "d": 3.2,
+        "h": 7.48
+      },
+      "tris": 1444,
+      "size_kb": 1453.5,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 24
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_city_street_tile_6m",
+      "label": "AAA City Cobblestone Street Tile 6m",
+      "biome": "aaa-city",
+      "category": "city",
+      "pivot": "FLOOR",
+      "glb": "aaa-city/aaa_city_street_tile_6m.glb",
+      "dims_m": {
+        "w": 6.0,
+        "d": 6.0,
+        "h": 0.19
+      },
+      "tris": 392,
+      "size_kb": 790.7,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 5,
+        "images": 12
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_city_iron_fence_4m",
+      "label": "AAA City Wrought-Iron Plaza Fence 4m",
+      "biome": "aaa-city",
+      "category": "city",
+      "pivot": "FLOOR",
+      "glb": "aaa-city/aaa_city_iron_fence_4m.glb",
+      "dims_m": {
+        "w": 4.12,
+        "d": 0.48,
+        "h": 2.04
+      },
+      "tris": 4064,
+      "size_kb": 824.4,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 4,
+        "images": 10
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_city_streetlamp",
+      "label": "AAA Ornate Cast-Iron Streetlamp (3.76m)",
+      "biome": "aaa-city",
+      "category": "city",
+      "pivot": "FLOOR",
+      "glb": "aaa-city/aaa_city_streetlamp.glb",
+      "dims_m": {
+        "w": 0.756,
+        "d": 0.48,
+        "h": 3.78
+      },
+      "tris": 980,
+      "size_kb": 298.8,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 3,
+        "images": 8
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_city_newsstand",
+      "label": "AAA Period Corner Newsstand Kiosk",
+      "biome": "aaa-city",
+      "category": "city",
+      "pivot": "FLOOR",
+      "glb": "aaa-city/aaa_city_newsstand.glb",
+      "dims_m": {
+        "w": 2.52,
+        "d": 1.5,
+        "h": 2.46
+      },
+      "tris": 568,
+      "size_kb": 962.7,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 7,
+        "images": 18
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_city_vintage_sedan",
+      "label": "AAA 1930s Heist Getaway Sedan (4.6m)",
+      "biome": "aaa-city",
+      "category": "city",
+      "pivot": "FLOOR",
+      "glb": "aaa-city/aaa_city_vintage_sedan.glb",
+      "dims_m": {
+        "w": 4.66,
+        "d": 1.986,
+        "h": 1.58
+      },
+      "tris": 4384,
+      "size_kb": 595.1,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 7
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_city_street_assembly",
+      "label": "AAA Small-City Street (12m Showcase)",
+      "biome": "aaa-city",
+      "category": "city",
+      "pivot": "FLOOR",
+      "glb": "aaa-city/aaa_city_street_assembly.glb",
+      "dims_m": {
+        "w": 12.06,
+        "d": 7.5,
+        "h": 7.62
+      },
+      "tris": 19876,
+      "size_kb": 3953.7,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 27,
+        "images": 44
+      },
+      "passed": true
+    }
+  ]
+}

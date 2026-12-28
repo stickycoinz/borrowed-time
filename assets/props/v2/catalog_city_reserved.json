@@ -1,0 +1,188 @@
+{
+  "note": "City & street exterior assets reserved for future city/hotel exterior levels. Strictly excluded from Titanic interior placement.",
+  "count": 14,
+  "assets": [
+    {
+      "pack": "v2.0.0",
+      "id": "aaa_city_hotel_facade_6m",
+      "label": "AAA City Hotel Facade 6m (Fixed Marquee)",
+      "category": "city",
+      "dims_m": {
+        "w": 6,
+        "d": 3.6,
+        "h": 7.62
+      },
+      "glb": "aaa-city/aaa_city_hotel_facade_6m.glb",
+      "size_kb": 2048.9
+    },
+    {
+      "pack": "v2.0.0",
+      "id": "aaa_city_storefront_6m",
+      "label": "AAA City Storefront + Awning 6m",
+      "category": "city",
+      "dims_m": {
+        "w": 6,
+        "d": 3.6,
+        "h": 7.62
+      },
+      "glb": "aaa-city/aaa_city_storefront_6m.glb",
+      "size_kb": 1554.5
+    },
+    {
+      "pack": "v2.0.0",
+      "id": "aaa_city_alley_wall_6m",
+      "label": "AAA City Back-Alley & Loading Dock 6m",
+      "category": "city",
+      "dims_m": {
+        "w": 6,
+        "d": 3.2,
+        "h": 7.48
+      },
+      "glb": "aaa-city/aaa_city_alley_wall_6m.glb",
+      "size_kb": 1453.5
+    },
+    {
+      "pack": "v2.0.0",
+      "id": "aaa_city_street_tile_6m",
+      "label": "AAA City Cobblestone Street Tile 6m",
+      "category": "city",
+      "dims_m": {
+        "w": 6,
+        "d": 6,
+        "h": 0.19
+      },
+      "glb": "aaa-city/aaa_city_street_tile_6m.glb",
+      "size_kb": 790.7
+    },
+    {
+      "pack": "v2.0.0",
+      "id": "aaa_city_iron_fence_4m",
+      "label": "AAA City Wrought-Iron Plaza Fence 4m",
+      "category": "city",
+      "dims_m": {
+        "w": 4.12,
+        "d": 0.48,
+        "h": 2.04
+      },
+      "glb": "aaa-city/aaa_city_iron_fence_4m.glb",
+      "size_kb": 824.4
+    },
+    {
+      "pack": "v2.0.0",
+      "id": "aaa_city_streetlamp",
+      "label": "AAA Ornate Cast-Iron Streetlamp (3.76m)",
+      "category": "city",
+      "dims_m": {
+        "w": 0.756,
+        "d": 0.48,
+        "h": 3.78
+      },
+      "glb": "aaa-city/aaa_city_streetlamp.glb",
+      "size_kb": 298.8
+    },
+    {
+      "pack": "v2.0.0",
+      "id": "aaa_city_newsstand",
+      "label": "AAA Period Corner Newsstand Kiosk",
+      "category": "city",
+      "dims_m": {
+        "w": 2.52,
+        "d": 1.5,
+        "h": 2.46
+      },
+      "glb": "aaa-city/aaa_city_newsstand.glb",
+      "size_kb": 962.7
+    },
+    {
+      "pack": "v2.0.0",
+      "id": "aaa_city_vintage_sedan",
+      "label": "AAA 1930s Heist Getaway Sedan (4.6m)",
+      "category": "city",
+      "dims_m": {
+        "w": 4.66,
+        "d": 1.986,
+        "h": 1.58
+      },
+      "glb": "aaa-city/aaa_city_vintage_sedan.glb",
+      "size_kb": 595.1
+    },
+    {
+      "pack": "pack-a",
+      "id": "aaa_city_alley_archway_6m",
+      "label": "City Brick Carriage Archway (6m)",
+      "category": "city_street",
+      "dims_m": {
+        "w": 6.2,
+        "d": 3.88,
+        "h": 7.6
+      },
+      "glb": "aaa-pack-a/aaa_city_alley_archway_6m.glb",
+      "size_kb": 1804.9
+    },
+    {
+      "pack": "pack-c",
+      "id": "aaa_cafe_patio_set",
+      "label": "Sidewalk Cafe Bistro & Umbrella (2.2m)",
+      "category": "city_street",
+      "dims_m": {
+        "w": 2.164,
+        "d": 2.164,
+        "h": 2.465
+      },
+      "glb": "aaa-pack-c/aaa_cafe_patio_set.glb",
+      "size_kb": 1118.6
+    },
+    {
+      "pack": "pack-c",
+      "id": "aaa_vintage_delivery_truck",
+      "label": "1930s Box Delivery Truck (5.2m)",
+      "category": "city_street",
+      "dims_m": {
+        "w": 5.204,
+        "d": 2.18,
+        "h": 2.646
+      },
+      "glb": "aaa-pack-c/aaa_vintage_delivery_truck.glb",
+      "size_kb": 919.8
+    },
+    {
+      "pack": "pack-c",
+      "id": "aaa_period_trolley_tram",
+      "label": "1920s Historic Streetcar / Trolley (7.6m)",
+      "category": "city_street",
+      "dims_m": {
+        "w": 7.641,
+        "d": 2.36,
+        "h": 3.388
+      },
+      "glb": "aaa-pack-c/aaa_period_trolley_tram.glb",
+      "size_kb": 748
+    },
+    {
+      "pack": "pack-c",
+      "id": "aaa_police_call_box",
+      "label": "Historic Street Police Call Box (2.75m)",
+      "category": "city_street",
+      "dims_m": {
+        "w": 1.19,
+        "d": 1.19,
+        "h": 2.763
+      },
+      "glb": "aaa-pack-c/aaa_police_call_box.glb",
+      "size_kb": 528.9
+    },
+    {
+      "pack": "pack-c",
+      "id": "aaa_street_furniture_set",
+      "label": "Park Bench, Hydrant & Trash Bin (2.6m)",
+      "category": "city_street",
+      "dims_m": {
+        "w": 2.669,
+        "d": 0.619,
+        "h": 1.043
+      },
+      "glb": "aaa-pack-c/aaa_street_furniture_set.glb",
+      "size_kb": 830.6
+    }
+  ]
+}

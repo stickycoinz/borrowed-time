@@ -1,0 +1,503 @@
+{
+  "version": "2.2.0",
+  "pack": "AAA Pack B \u2014 Distinct Room Set-Pieces (Dining/Ballroom, Kitchen, Boiler & Cargo)",
+  "blender_version": "4.2.3 LTS",
+  "total_generators": 136,
+  "generators_passed": 136,
+  "generators_failed": 0,
+  "pack_b_glbs_total": 14,
+  "pack_b_glbs_passed": 14,
+  "pack_b_glbs_failed": 0,
+  "assets": [
+    {
+      "id": "aaa_banquet_table_draped",
+      "label": "Grand Draped Banquet Table (1.8m)",
+      "pack": "aaa-pack-b",
+      "category": "dining_ballroom",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_banquet_table_draped.glb",
+      "dims_m": {
+        "w": 1.968,
+        "d": 1.968,
+        "h": 1.441
+      },
+      "min_z": 0.0,
+      "tris": 8890,
+      "size_kb": 1257.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 11
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_dining_chair_velvet",
+      "label": "Velvet Ballroom Dining Chair",
+      "pack": "aaa-pack-b",
+      "category": "dining_ballroom",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_dining_chair_velvet.glb",
+      "dims_m": {
+        "w": 0.46,
+        "d": 0.545,
+        "h": 0.997
+      },
+      "min_z": 0.0,
+      "tris": 3292,
+      "size_kb": 730.8,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 4,
+        "images": 8
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_grand_piano",
+      "label": "Concert Grand Piano & Bench",
+      "pack": "aaa-pack-b",
+      "category": "dining_ballroom",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_grand_piano.glb",
+      "dims_m": {
+        "w": 1.537,
+        "d": 2.91,
+        "h": 1.798
+      },
+      "min_z": 0.0,
+      "tris": 3646,
+      "size_kb": 1167.6,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 13
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_jazz_stage_proscenium",
+      "label": "Jazz Stage & Proscenium Arch (6m)",
+      "pack": "aaa-pack-b",
+      "category": "dining_ballroom",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_jazz_stage_proscenium.glb",
+      "dims_m": {
+        "w": 6.12,
+        "d": 3.568,
+        "h": 3.92
+      },
+      "min_z": 0.0,
+      "tris": 6404,
+      "size_kb": 1758.3,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 10,
+        "images": 18
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_silver_serving_trolley",
+      "label": "Silver Room-Service Trolley",
+      "pack": "aaa-pack-b",
+      "category": "dining_ballroom",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_silver_serving_trolley.glb",
+      "dims_m": {
+        "w": 0.942,
+        "d": 0.54,
+        "h": 0.921
+      },
+      "min_z": 0.0017,
+      "tris": 5462,
+      "size_kb": 951.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 9
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_commercial_stove_range",
+      "label": "Cast-Iron Commercial Range & Hood",
+      "pack": "aaa-pack-b",
+      "category": "kitchen_backhouse",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_commercial_stove_range.glb",
+      "dims_m": {
+        "w": 2.48,
+        "d": 1.146,
+        "h": 2.4
+      },
+      "min_z": 0.0,
+      "tris": 6242,
+      "size_kb": 766.1,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 8
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_copper_pot_rack",
+      "label": "Hanging Copper Pot Rack",
+      "pack": "aaa-pack-b",
+      "category": "kitchen_backhouse",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_copper_pot_rack.glb",
+      "dims_m": {
+        "w": 1.8,
+        "d": 0.699,
+        "h": 2.342
+      },
+      "min_z": 0.0,
+      "tris": 3432,
+      "size_kb": 581.7,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 4,
+        "images": 6
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_butcher_block_table",
+      "label": "End-Grain Butcher Block Table",
+      "pack": "aaa-pack-b",
+      "category": "kitchen_backhouse",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_butcher_block_table.glb",
+      "dims_m": {
+        "w": 1.845,
+        "d": 0.88,
+        "h": 1.04
+      },
+      "min_z": 0.0,
+      "tris": 2244,
+      "size_kb": 768.5,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 7,
+        "images": 9
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_pantry_shelving_rack",
+      "label": "Stocked Timber Pantry Shelving",
+      "pack": "aaa-pack-b",
+      "category": "kitchen_backhouse",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_pantry_shelving_rack.glb",
+      "dims_m": {
+        "w": 2.004,
+        "d": 0.647,
+        "h": 2.3
+      },
+      "min_z": 0.0,
+      "tris": 5988,
+      "size_kb": 996.5,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 11,
+        "images": 9
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_dumbwaiter_shaft",
+      "label": "Brass & Mahogany Dumbwaiter Shaft",
+      "pack": "aaa-pack-b",
+      "category": "kitchen_backhouse",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_dumbwaiter_shaft.glb",
+      "dims_m": {
+        "w": 1.27,
+        "d": 1.142,
+        "h": 2.8
+      },
+      "min_z": 0.0,
+      "tris": 1516,
+      "size_kb": 659.9,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 9
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_boiler_furnace",
+      "label": "Riveted Boiler Furnace & Firebox",
+      "pack": "aaa-pack-b",
+      "category": "boiler_cargo",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_boiler_furnace.glb",
+      "dims_m": {
+        "w": 3.194,
+        "d": 2.778,
+        "h": 3.208
+      },
+      "min_z": 0.0,
+      "tris": 8746,
+      "size_kb": 1164.6,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 9,
+        "images": 12
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_steam_turbine_manifold",
+      "label": "Steam Flywheel Turbine & Manifold",
+      "pack": "aaa-pack-b",
+      "category": "boiler_cargo",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_steam_turbine_manifold.glb",
+      "dims_m": {
+        "w": 2.694,
+        "d": 1.44,
+        "h": 2.215
+      },
+      "min_z": 0.0,
+      "tris": 6668,
+      "size_kb": 882.3,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 10
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_cargo_crates_trunks",
+      "label": "Stenciled Cargo Crates & Trunks",
+      "pack": "aaa-pack-b",
+      "category": "boiler_cargo",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_cargo_crates_trunks.glb",
+      "dims_m": {
+        "w": 2.552,
+        "d": 1.671,
+        "h": 1.685
+      },
+      "min_z": 0.0,
+      "tris": 3440,
+      "size_kb": 1080.4,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 8,
+        "images": 13
+      },
+      "passed": true
+    },
+    {
+      "id": "aaa_pack_b_setpieces_showcase",
+      "label": "Pack B: Multi-Room Set-Pieces Showcase",
+      "pack": "aaa-pack-b",
+      "category": "dining_ballroom",
+      "pivot": "FLOOR",
+      "glb": "aaa-pack-b/aaa_pack_b_setpieces_showcase.glb",
+      "dims_m": {
+        "w": 17.5,
+        "d": 7.66,
+        "h": 3.98
+      },
+      "min_z": 0.0,
+      "tris": 69370,
+      "size_kb": 7223.1,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heading": 0.0,
+      "validation": {
+        "valid_gltf2": true,
+        "has_draco": false,
+        "has_lights": false,
+        "has_cameras": false,
+        "has_occlusion": true,
+        "has_uv0": true,
+        "has_uv1": true,
+        "has_normal": true,
+        "materials": 42,
+        "images": 42
+      },
+      "passed": true
+    }
+  ]
+}
