@@ -308,11 +308,15 @@ export class PropSwap {
   }
   // A dressing piece's collider goes in with its model (never a collider without something drawn).
   _dressCollider(d) {
-    if (d.collide && this.collision?.addSolid) this.collision.addSolid({
+    if (d.solid) return;
+    if (d.collide && this.collision?.addSolid) d.solid = this.collision.addSolid({
       id: 'col.dress.' + d.key + '.' + d.room, type: 'solid', room: d.room, deck: d.deck,
       center: [(d.box.x0 + d.box.x1) / 2, d.y + d.h / 2, (d.box.z0 + d.box.z1) / 2],
       size: [d.box.x1 - d.box.x0, d.h, d.box.z1 - d.box.z0] });
   }
+
+  /** Every deck's, now. A match is dealt by where people can stand, so that must not depend on which decks a page has drawn so far. */
+  solids() { for (const d of this.dress || []) if (this.models.has(d.key)) this._dressCollider(d); }
 
   // Add the fitted models to a chunk once its boxes have been built; rooms = the chunk's rooms (for set dressing).
   mount(group, rooms = []) {

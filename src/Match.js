@@ -102,6 +102,7 @@ export class Match {
     if (this.phase === 'dealing' || this.on) return;
     this.phase = 'dealing'; this.deal = deal; this.lobby.hide(); this.lobby.counting('Coming aboard');
     try {
+      await this.L.shipLoader.propSwapReady; this.L.shipLoader.propSwap?.solids?.();
       await this.dress(deal.seats.map((s) => s.look));
       for (const s of deal.seats) if (s.seat !== this.me) await this._body(s);
       this.L.hideout?.setActive?.(false);
