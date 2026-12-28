@@ -13,7 +13,7 @@ export const DARES = {
   cards: { title: 'Win at the tables', pay: 250, say: 'Come away from a table with more than you sat down with', done: (L) => L.run.casinoNet > 0 },
   detective: { title: 'Name the detective', pay: 350, say: 'Find out which guest is the detective', done: (L) => (L.run.unmasked || 0) > 0 },
   clean: { title: 'Three without a sound', pay: 300, say: 'Three thefts in a row that nobody sees', done: (L) => L.style.book.streak >= 3 },
-  quarrel: { title: 'Hear them out', pay: 250, say: 'Hear two people quarrel, then follow them and hear the rest', done: (L, E) => ['quarrel', 'nine', 'fare'].some((s) => E.words?.some((w) => E.heard.has(s + ':' + w)) && SECOND[s].some((k) => E.heard.has(k) )) },
+  quarrel: { title: 'Hear them out', pay: 250, say: 'Hear two people quarrel, then follow them and hear the rest', done: (L, E) => ['quarrel', 'nine', 'fare'].some((s) => E.words?.some((w) => E.heard.has(s + ':' + w)) && SECOND[s].some((k) => E.heard.has(k) )) || E.on.some((S) => S.secrets && E.words.some((w) => E.heard.has(S.id + ':' + w)) && [...E.heard].some((k) => (k.startsWith(S.id + ':') || k.startsWith(S.id + '|')) && !E.words.includes(k.slice(S.id.length + 1)))) },
 };
 // What is said at the second place, once they think they are alone.
 const SECOND = {

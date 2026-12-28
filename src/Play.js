@@ -124,7 +124,7 @@ export class Play {
     b.quaternion.multiply(TILT.setFromEuler(new T.Euler(by, 0, by * 0.3))); (p.nodQ ||= new T.Quaternion()).copy(b.quaternion);
   }
 
-  rest(...keys) { for (const key of keys) if (!this.gone(key)) { const p = this.people[key], full = REST.every((s) => this.E.used.has('' + s)) && this.E.open?.length; p.free = true; this.go(key, full ? [...this.E.place(), 0] : this.E.spot(REST)); } }
+  rest(...keys) { for (const key of keys) if (!this.gone(key) && !this.people[key].boarding) { const p = this.people[key], full = REST.every((s) => this.E.used.has('' + s)) && this.E.open?.length; p.free = true; this.go(key, full ? [...this.E.place(), 0] : this.E.spot(REST)); } }
   _boats() {
     for (const p of Object.values(this.people)) {
       if (!p.boat || this.gone(p.key)) continue;

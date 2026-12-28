@@ -15,6 +15,9 @@ import { Quarrel } from './Play.js?v=20261223-wheel1';
 import { Nightcap } from './Nightcap.js?v=20261223-wheel1';
 import { NineMinutes, HALLS } from './NineMinutes.js?v=20261223-wheel1';
 import { SideQuests } from './SideQuests.js?v=20261223-wheel1';
+import { Kindness, Register, SecondSitting } from './Kindness.js?v=20261223-wheel1';
+import { LongGame, RoomLedger, ForgersTable, SeatForSale } from './Tables.js?v=20261223-wheel1';
+import { Hartleys, Understudy, IceWarning, DeadWeight, Stowaway } from './Papers.js?v=20261223-wheel1';
 import { ReturnFare, QUIET } from './ReturnFare.js?v=20261223-wheel1';
 
 const HEAR = 7.5, DRAWN = 4, KEEP = 3, MEMORY = 'bt.evening.v1';
@@ -34,6 +37,18 @@ const POOL = [
   { id: 'nightcap', S: Nightcap, timed: true, early: [38, 48], twist: ['you', 'kill', 'switch', 'stops'], place: ['cage', 'suite', 'boat'] },
   { id: 'nine', S: NineMinutes, timed: true, twist: ['sister', 'wife', 'pip', 'sham'], place: HALLS.map((h) => h.room) },
   { id: 'fare', S: ReturnFare, timed: true, twist: ['true', 'other', 'fraud', 'paul'], quiet: QUIET },
+  { id: 'wax', S: Kindness, timed: true, twist: ['sells', 'ada', 'mother', 'tom'] },
+  { id: 'register', S: Register, timed: true, twist: ['forgets', 'first', 'auditor', 'free'], place: ['B', 'C', 'D'] },
+  { id: 'soup', S: SecondSitting, timed: true, twist: ['home', 'sorry', 'kit', 'jacob'] },
+  { id: 'long', S: LongGame, timed: true, twist: ['fleeced', 'watched', 'double', 'ruined'], place: ['A', 'B', 'C', 'D'] },
+  { id: 'ledger', S: RoomLedger, timed: true, twist: ['sold', 'copied', 'caught', 'sea'], place: ['A', 'B', 'C', 'D'] },
+  { id: 'forger', S: ForgersTable, timed: true, twist: ['sold', 'real', 'police', 'ink'], place: ['A', 'B', 'C', 'D'] },
+  { id: 'seat', S: SeatForSale, timed: true, twist: ['rich', 'widow', 'fake', 'fight'], place: ['A', 'B', 'C', 'D'] },
+  { id: 'hartley', S: Hartleys, timed: true, twist: ['both', 'poison', 'hired', 'stranger'], place: ['A', 'B', 'C', 'D'] },
+  { id: 'study', S: Understudy, timed: true, twist: ['swap', 'push', 'paste', 'sick'], place: ['A', 'B', 'C', 'D'] },
+  { id: 'ice', S: IceWarning, timed: true, twist: ['hushed', 'printed', 'priced', 'silence'], place: ['A', 'B', 'C', 'D'] },
+  { id: 'weight', S: DeadWeight, timed: true, twist: ['plates', 'sold', 'widow', 'shovel'], place: ['A', 'B', 'C', 'D'] },
+  { id: 'stow', S: Stowaway, timed: true, twist: ['away', 'taken', 'heir', 'knife'] },
 ];
 const WORDS = [
   ['You told me it would be finished tonight.', 'And you told me nobody else knew.', 'Not here. People are listening.'],
@@ -72,7 +87,7 @@ export class Evening {
     const deal = (id, what, list) => { const old = past[0]?.[id]?.[what], fresh = list.filter((v) => key(v) !== old), a = fresh.length ? fresh : list; return a[Math.floor(roll() * a.length)]; };
     // Of the pool, those not seen lately come first.
     const seen = (id) => past.slice(0, KEEP).filter((e) => e[id]).length;
-    const drawn = shuffle(POOL).sort((a, b) => seen(a.id) - seen(b.id)).slice(0, DRAWN), times = shuffle(Object.keys(WHEN)), rec = {};
+    const drawn = only ? POOL.filter((d) => only[d.id]) : shuffle(POOL).sort((a, b) => seen(a.id) - seen(b.id)).slice(0, DRAWN), times = shuffle(Object.keys(WHEN)), rec = {};
     this.words = WORDS[Math.floor(roll() * WORDS.length)]; this.open = shuffle(OPEN);
     for (const d of drawn) {
       const shape = { later: d.later && deal(d.id, 'later', d.later), twist: d.twist && deal(d.id, 'twist', d.twist), place: d.place && deal(d.id, 'place', d.place), quiet: d.quiet && deal(d.id, 'quiet', d.quiet) };

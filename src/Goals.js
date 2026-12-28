@@ -27,20 +27,38 @@ export const GOALS = {
   pike: { title: 'Keep him breathing', pay: 1400, say: 'Somebody means to kill Arthur Pike tonight. See that he lives.', can: (g) => g.story('nightcap')?.shape.twist === 'kill', look: (g) => alive(g, 'nightcap', 'pike', (s) => ['done', 'freed'].includes(s.stage)) },
   dent: { title: 'The doctor lives', pay: 1400, say: 'Dr Dent will not see morning unless somebody helps him.', can: (g) => ['sister', 'wife', 'pip'].includes(g.story('nine')?.shape.twist), look: (g) => alive(g, 'nine', 'dent', (s) => s.stage === 'saved') },
   paul: { title: 'Not alone with him', pay: 1400, say: 'Paul Lyle will go somewhere quiet with the wrong man. Stop it.', can: (g) => g.story('fare')?.shape.twist === 'true', look: (g) => alive(g, 'fare', 'paul', (s) => !['before', 'table', 'walk', 'quiet'].includes(s.stage)) },
+  may: { title: 'The woman behind the door', pay: 1500, say: 'Somebody aboard is shut in a cabin that is not hers. See that she walks out of it.', can: (g) => !!g.story('wax'), look: (g) => alive(g, 'wax', 'may', (s) => s.stage === 'free' || s.freed || !!s.people.may.free) },
+  merriam: { title: 'He wrote it down', pay: 1400, say: 'Jack Merriam knows how many warnings there were. Somebody would rather he did not. See that he lives.', can: (g) => g.story('ice')?.shape.twist === 'silence', look: (g) => alive(g, 'ice', 'jack', (s) => ['press', 'done'].includes(s.stage)) },
+  rook: { title: 'The leading lady', pay: 1400, say: 'Vivian Rook has an understudy who has waited long enough. See that she opens in New York.', can: (g) => g.story('study')?.shape.twist === 'push', look: (g) => alive(g, 'study', 'vivian', (s) => ['spoiled', 'done'].includes(s.stage)) },
+  hartley: { title: 'One of his wives', pay: 1400, say: 'Rupert Hartley has married too often. See that he lives to regret it.', can: (g) => g.story('hartley')?.shape.twist === 'poison', look: (g) => alive(g, 'hartley', 'rupert', (s) => s.stage === 'done') },
   spy: { title: 'Three secrets', pay: 1200, say: 'Overhear three things that somebody aboard would pay to keep quiet.', can: () => true, look: (g) => ({ done: g.tonight.size > 2, line: Math.min(3, g.tonight.size) + ' of 3' }) },
   red: { title: 'The Red Room', pay: 1300, say: 'There is a room aboard with a password. Find the word, and get in.', can: (g) => !!g.L.oneGlass.celia, look: (g) => ({ done: g.L.oneGlass.has.has('red'), line: g.L.oneGlass.knowsWord ? 'you have the word' : '' }) },
   detective: { title: 'Two warrant cards', pay: 1300, say: 'They have detectives aboard. Name two of them.', can: () => true, look: (g) => { const n = g.L.run.unmasked || 0; return { done: n > 1, line: n + ' of 2' }; } },
 };
+// Any of these will do. { id: twist }: not when the story has that twist, because it is worth nothing then.
+function prizes(title, pay, say, ...ids) { return { title, pay, say, look: (g) => ({ done: ids.some((i) => typeof i === 'string' ? got(g, i) : Object.entries(i).some(([id, not]) => got(g, id) && !g.E.on.some((s) => s.shape?.twist === not))) }) }; }
 // What a story offers instead, once you know somebody in it.
 const SWAPS = {
   share: { title: 'All three', pay: 2600, say: 'Take the stone, the wages and the photograph.', look: (g) => { const n = got(g, 'stone', 'wages', 'photo'); return { done: n > 2, line: n + ' of 3' }; } },
   nightcap: { title: 'What her evening is worth', pay: 1900, say: 'Leave with something from Celia Venn’s evening: her comb, a pocketbook or a bank draft.', look: (g) => ({ done: g.L.oneGlass.has.has('comb') && !thing(g, 'comb') || got(g, 'comb', 'book', 'draft') > 0 }) },
   nine: { title: 'What the doctor was hiding', pay: 1900, say: 'Leave with whatever is behind the doctor’s trouble.', look: (g) => ({ done: got(g, 'ledger', 'takings', 'case') > 0 && !!g.story('nine')?.things.some((x) => ['ledger', 'takings', 'case'].includes(x.id) && (x.holder === 'you' || g.sold(x))) }) },
+  wax: prizes('What the family paid', 1900, 'Leave with the recording, or with the money it was sold for.', 'voice', 'savings', 'fare'),
+  register: prizes('The black register', 2100, 'Take the register that somebody’s whole life is written in.', 'register'),
+  soup: prizes('Paid for a dead man', 2000, 'Take the insurance money, or the papers that say who is really dead.', 'policy', 'papers'),
+  long: prizes('The twelfth hand', 2000, 'Leave with the stake from the last hand of the game.', 'roll', 'bank'),
+  ledger: prizes('Every name in the book', 2000, 'Take the ledger of the room with the password.', 'names'),
+  forger: prizes('Better than the real thing', 2000, 'Take the railway bonds, whoever ends up with them.', 'bonds'),
+  seat: prizes('One place in the boats', 1900, 'Take the signed boat card, or the gold that was to pay for it.', 'card', 'gold'),
+  hartley: prizes('What he settled on her', 2000, 'Take Rupert Hartley’s marriage settlement.', 'settle'),
+  study: prizes('The leading lady’s stones', 2100, 'Leave with the emeralds. The real ones.', { emeralds: 'paste' }, 'stones'),
+  ice: prizes('Do not send up', 1900, 'Take the message that nobody was meant to read.', 'wire'),
+  weight: prizes('Heavier than it should be', 2100, 'Take what was in the coffin, or what it fetched.', 'silver', 'notes'),
+  stow: prizes('The empty cabin', 1900, 'Take what somebody aboard has, or is offering, on the stowaway’s account.', 'signet', 'pay', 'bounty'),
   fare: { title: 'His silver watch', pay: 2000, say: 'Take the silver watch from the Return Passenger, or from whoever ends up with it.', look: (g) => ({ done: got(g, 'watch') > 0 }) },
 };
 
 // ---------------------------------------------------------------- dirt
-const V = (k) => 'nightcap|' + k, K = (k) => 'clock|' + k;
+const V = (k) => 'nightcap|' + k, K = (k) => 'clock|' + k, W = (k) => 'wax|' + k, R = (k) => 'register|' + k, S = (k) => 'soup|' + k;
 // heard: any one of these. in: [story, part], who they are on another night. pays, sells: to them, to Silas Tully. gives: the favour.
 export const DIRT = [
   { id: 'viola', who: 'Viola Dent', what: 'kept the doors shut while her husband died', in: ['nine', 'viola'], pays: 650, gives: 'key', heard: [K('repeat.turn.0|val|')] },
@@ -57,6 +75,21 @@ export const DIRT = [
   { id: 'palmer', who: 'Sybil Palmer', what: 'sells photographs people would rather not see', in: ['share', 'palmer'], pays: 450, gives: 'key', heard: ['transfer.B.0|seller|'] },
   { id: 'amory', who: 'George Amory', what: 'has been lying to his mother in writing', in: ['quarrel', 'a', 'George Amory'], pays: 300, gives: 'key', heard: ['quarrel:Then tell your mother yourself. I will not write that letter again.', 'quarrel:It was a hat, George. All this over a hat.'] },
   { id: 'finch', who: 'Walter Finch', what: 'cannot pay what he lost', in: ['quarrel', 'a', 'Walter Finch'], pays: 300, gives: 'seat', heard: ['quarrel:It was a horse, Walter. It was only ever a horse.', 'quarrel:I have said I will pay. It was a game of cards.'] },
+  { id: 'hales', who: 'Edwin Hales', what: 'sells the voices of dead girls to their mothers', in: ['wax', 'hales'], pays: 800, gives: 'key', heard: [W('door.turn.0|victim|'), W('door.turn.2|victim|'), W('sting.turn.1|seller|')] },
+  { id: 'ada', who: 'Ada Reed', what: 'made a man say it before he died', in: ['wax', 'ada'], pays: 600, gives: 'seat', heard: [W('revenge.turn.0|clerk|')] },
+  { id: 'ruth', who: 'Ruth Vale', what: 'kept another woman’s wife for herself', in: ['register', 'ruth'], pays: 600, gives: 'key', heard: [R('debt.turn.0|keeper|'), R('vault.turn.1|keeper|')] },
+  { id: 'will', who: 'Will Orr', what: 'let another man be buried under his name', in: ['soup', 'will'], pays: 600, gives: 'seat', heard: [S('why.turn.0|will|'), 'soup:He talked about you for eleven days, down there. I thought I should come and see.'] },
+  { id: 'mabel', who: 'Mabel Orr', what: 'spent the money for a husband who came to dinner', in: ['soup', 'mabel'], pays: 500, gives: 'key', heard: [S('soup.turn.2|rose|')] },
+  { id: 'dalby', who: 'Rex Dalby', what: 'let them win eleven times', in: ['long', 'rex'], pays: 550, gives: 'word', heard: ['long:That is why he will put down everything on the twelfth.', 'long:They always thank me.'] },
+  { id: 'tarrant', who: 'Sir Alfred Tarrant', what: 'has a page of his own in the Red Room’s book', in: ['ledger', 'tarrant'], pays: 800, gives: 'word', heard: ['ledger:Mine is on one page. I will pay you for one page.'] },
+  { id: 'lindt', who: 'Ambrose Lindt', what: 'made the railway bonds himself', in: ['forger', 'lindt'], pays: 700, gives: 'seat', heard: ['forger:They need another hour. The ink has to look as though it has been worried about.'] },
+  { id: 'stroud', who: 'Leonard Stroud', what: 'sold places in the boats', in: ['seat', 'stroud'], pays: 650, gives: 'seat', heard: ['seat:One place, on a card, with my name on it. They will not turn it away.', 'seat:One place. There is a man who will give me fifteen hundred for it.'] },
+  { id: 'rupert', who: 'Rupert Hartley', what: 'has a wife too many', in: ['hartley', 'rupert'], pays: 650, gives: 'key', heard: ['hartley:There must be a great many Hartleys.', 'hartley:Nine. Does he still do his buttons from the bottom?'] },
+  { id: 'nan', who: 'Nan Tolley', what: 'was never Vivian Rook', in: ['study', 'nan'], pays: 750, gives: 'seat', heard: ['study:They never noticed which one of us was tired.', 'study:It goes better with a pause there.'] },
+  { id: 'grieve', who: 'Basil Grieve', what: 'insured emeralds that were glass', in: ['study', 'basil'], pays: 700, gives: 'key', heard: ['study:They have been insured, Vivian. It comes to the same thing, if something happens to you.'] },
+  { id: 'hollis', who: 'Gordon Hollis', what: 'has an ice warning nobody was shown', in: ['ice', 'hollis'], pays: 900, gives: 'seat', heard: ['ice:Then there were four.', 'ice:Yes. I had thought of that.'] },
+  { id: 'fenn', who: 'Josiah Fenn', what: 'buried a bank’s silver with a stranger', in: ['weight', 'fenn'], pays: 700, gives: 'key', heard: ['weight:Grief is heavy. Leave it alone until we are ashore.', 'weight:Cherbourg. You were at lunch.'] },
+  { id: 'pell', who: 'Martha Pell', what: 'has a man in a cabin that is down as empty', in: ['stow', 'pell'], pays: 400, gives: 'key', heard: ['stow:Eat it while it is hot. It is the captain’s.', 'stow:I have a large appetite, and nobody to impress.'] },
   { id: 'coombes', who: 'Ruth Coombes', what: 'writes to a man who is not her husband', in: ['side', 'coombes'], pays: 400, gives: 'key', heard: ['side:letter'] },
 ].map((d) => ({ ...d, sells: Math.round(d.pays * 0.6 / 10) * 10 }));
 const FAVOUR = { key: ['There is a cabin I want to get into.', '[A CABIN KEY]'], word: ['There is a room with a password.', '[THE RED ROOM’S WORD]'], seat: ['Have a word with the officer at the boats.', '[A SEAT AT HALF PRICE]'] };
