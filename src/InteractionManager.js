@@ -256,7 +256,8 @@ export class InteractionManager {
       if(!(item.marker?.kind==='loot'&&item.marker.room===player.currentRoom?.id&&this.shipLoader.cabins?.has(item.marker.room))&&this.collisionWorld.sight(deck,{x:p.x,y:p.y+1.36,z:p.z},{x:worldPos[0],y:p.y+1.36,z:worldPos[2]},.015,item.portal)<.999)return
       if(dot<-.25&&len>1.05&&!item.marker?.jewel&&!(item.portal&&this.raid&&cabinDoor(this.raid,item.portal)&&len<1.8))return
       const door=item.kind==='door'
-      const score=dist-dot*.85-(item.portal&&this.raid&&cabinDoor(this.raid,item.portal)&&player.currentRoom?.kind!=='cabins'&&dist<1.85&&!this.doorStates.get(item.portal.id)?4:0)-(item.marker?.jewel?(item.marker.kindId===4?4:5):0)-(door&&player.currentRoom?.kind!=='cabins'&&dist<1.05&&!this.doorStates.get(item.portal.id)?2.8:0)-(item.spot?(this.living.heat?.chase?9:dot>.75?4.5:0):0)+(door&&this.doorStates.get(item.portal.id)&&dot<.1?1:0)
+      // Of two doors facing each other across a passage, the one you are looking at: the nearer used to win from behind your back.
+      const score=dist-dot*.85-(item.portal&&this.raid&&cabinDoor(this.raid,item.portal)&&player.currentRoom?.kind!=='cabins'&&dist<1.85&&dot>-.1&&!this.doorStates.get(item.portal.id)?4:0)-(item.marker?.jewel?(item.marker.kindId===4?4:5):0)-(door&&player.currentRoom?.kind!=='cabins'&&dist<1.05&&dot>-.1&&!this.doorStates.get(item.portal.id)?2.8:0)+(door&&dot<-.1?3:0)-(item.spot?(this.living.heat?.chase?9:dot>.75?4.5:0):0)+(door&&this.doorStates.get(item.portal.id)&&dot<.1?1:0)
       if(!door&&dist>.3){
         for(const portal of this.shipLoader.portalsByDeck.get(deck)||[]){
           if(!portal.leaf||this.shipLoader.doorVisuals.get(portal.id)?.angle===1)continue

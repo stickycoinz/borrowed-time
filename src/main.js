@@ -8,7 +8,7 @@ import { makeBodies } from './FarBody.js?v=20261223-wheel1';
 import { Graphics } from './Graphics.js?v=20261223-wheel1';
 import { Lens } from './Lens.js?v=20261223-wheel1';
 let settings=null,lens,match=null,litHud=null;
-import {crowdMixer} from './Crowds.js?v=20261223-wheel1';
+import {crowdMixer,earshot} from './Crowds.js?v=20261223-wheel1';
 import {deckMusic} from './DeckMusic.js?v=20261223-wheel1';
 import {toggleDrag,stow,dragPose} from './Bodies.js?v=20261223-wheel1'
 import {hands,grab,GRAB_ENABLED} from './Ambush.js?v=20261223-wheel1'
@@ -102,20 +102,20 @@ const graphics = new Graphics({ renderer, fx, lighting });   // Settings: how ha
 shipLoader.practicals = lighting.practicalDefs;
 const audio = new AudioManager();
 const updateCrowds=crowdMixer(audio);
-// People within earshot of the player, for the crowd beds (Crowds.js). Same deck only; full weight
-// within 4 m, fading to nothing at 14 m. Recounted 4 times a second.
-let crowdHeardAt=0,crowdHeardVal=0;
+// People within earshot of the player, for the crowd beds (Crowds.js), by the open doorways between you. Recounted 4 times a second.
+let crowdHeardAt=0,crowdHeardVal={scene:'',heard:0,dull:0,all:0};
 function crowdHeard(){
   const now=performance.now();
   if(now-crowdHeardAt<250)return crowdHeardVal;
-  crowdHeardAt=now;let sum=0;
+  crowdHeardAt=now;const near=[];
   const p=player?.position;
   if(p&&npcManager)for(const n of npcManager.npcs){
     if(!n.visible||n.stashed||n.down)continue;
-    const d=Math.hypot(n.pos.x-p.x,n.pos.z-p.z);
-    if(d<14)sum+=d<4?1:(14-d)/10;
+    if(!n.deck||n.deck===player.currentDeck)near.push(n.pos);
   }
-  return crowdHeardVal=sum;
+  if(!p)return crowdHeardVal;
+  const deck=player.currentDeck;
+  return crowdHeardVal=earshot({room:player.currentRoom?.id,x:p.x,z:p.z,portals:shipLoader.portalsByDeck.get(deck)||[],isOpen:id=>!!interaction?.doorStates.get(id),roomAt:(x,z)=>shipLoader.getRoomAt(deck,x,z)?.id,people:near});
 }
 const updateScore=deckMusic(audio);
 const perf = new PerformanceMonitor(renderer);
@@ -556,7 +556,7 @@ function frame(now, unseen) {
       t>=300?2:t>=150?1:0,!overboard&&(hud.pauseOpen||stories.open||living?.isModalOpen()||club.open),overboard);
   }
   if(player&&living)updateCrowds(living.mode,player.currentRoom?.id,living.mode==='live'?living.run.clockSec:0,
-    living.mode!=='foundering'&&(hud.pauseOpen||stories.open||living.isModalOpen()||club.open||hud.blackjackOpen),living.mode==='foundering'&&['swim','trapped','epilogue'].includes(living.sea?.status().stage),living.mode==='foundering'?(living.sea?.status().heard??0):crowdHeard());
+    living.mode!=='foundering'&&(hud.pauseOpen||stories.open||living.isModalOpen()||club.open||hud.blackjackOpen),living.mode==='foundering'&&['swim','trapped','epilogue'].includes(living.sea?.status().stage),living.mode==='foundering'?(living.sea?.status().heard??0):living.mode==='live'&&living.run.clockSec>=150?crowdHeard().all:crowdHeard().heard,living.mode==='foundering'?null:crowdHeard());
   updateScore(living && ['live','classic'].includes(living.mode) ? player.currentDeck : living?.mode==='foundering'&&living.sea?.ending() ? 'Boat' : living?.mode==='staging' ? 'A' : null,living?.mode==='staging'||hud.pauseOpen||stories.open||living?.isModalOpen()||club.open);
   const M=match?.on?match:null;
   if(!M&&(living?.mode==='foundering'||living?.mode==='payout'&&living.sea?.escape())){   // the results sit over your boat, still afloat

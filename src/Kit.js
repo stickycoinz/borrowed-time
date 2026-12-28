@@ -208,17 +208,20 @@ function welded(bits){
  out.setIndex(new T.BufferAttribute(idx,1));out.computeBoundingBox();out.computeBoundingSphere();return out
 }
 /** Doors of one make are drawn together, seventy at a time; only one that is swinging is worked out again. */
+const NONE=new T.Vector3(0,0,0)
 function hangTogether(s,g){
  const kinds=new Map(),live=[],m=new T.Matrix4();g.updateMatrixWorld(true)
  for(const v of s.doorVisuals.values())for(const {face} of v.leaves){const pivot=face.parent;if(pivot?.parent!==g)continue
   const mine=[];face.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material))mine.push(o)})
   for(const o of mine){const local=new T.Matrix4();for(let q=o;q!==face;q=q.parent){q.updateMatrix();local.premultiply(q.matrix)}
    const key=o.geometry.uuid+o.material.uuid+o.castShadow+o.receiveShadow;if(!kinds.has(key))kinds.set(key,[]);kinds.get(key).push({o,face,pivot,local})}}
- const put=(e)=>{e.face.updateMatrix();e.im.setMatrixAt(e.i,m.multiplyMatrices(e.pivot.matrix,e.face.matrix).multiply(e.local));e.im.instanceMatrix.needsUpdate=true;e.was=e.face.rotation.y}
+ // Some doors swing, the rest slide into the jamb and are gone (InteractionManager.tickDoors): turn, width and whether it shows all count.
+ const pose=f=>f.visible?f.rotation.y+f.scale.x*10:-1
+ const put=(e)=>{e.face.updateMatrix();m.multiplyMatrices(e.pivot.matrix,e.face.matrix).multiply(e.local);if(!e.face.visible)m.scale(NONE);e.im.setMatrixAt(e.i,m);e.im.instanceMatrix.needsUpdate=true;e.was=pose(e.face)}
  for(const list of kinds.values()){if(list.length<3)continue
   const {o}=list[0],im=new T.InstancedMesh(o.geometry,o.material,list.length);im.name='Doors · '+(o.name||o.material.name);im.castShadow=o.castShadow;im.receiveShadow=o.receiveShadow;im.matrixAutoUpdate=false
   list.forEach((e,i)=>{e.im=im;e.i=i;e.pivot.updateMatrix();put(e);e.o.removeFromParent();live.push(e)});im.computeBoundingSphere();im.boundingSphere.radius+=1.2;g.add(im)}
- g.userData.swing=()=>{for(const e of live)if(e.face.rotation.y!==e.was)put(e)}
+ g.userData.swing=()=>{for(const e of live)if(pose(e.face)!==e.was)put(e)}
 }
 /** Nobody works out where the thousands of things on a deck out of sight are. What it missed, it makes up when it is next seen. */
 function rests(g){g.userData.deckPart=true;const place=g.updateMatrixWorld;let owed=false;g.updateMatrixWorld=function(force){if(!this.visible){owed||=!!force;return}const f=force||owed;owed=false;this.userData.swing?.();place.call(this,f)}}

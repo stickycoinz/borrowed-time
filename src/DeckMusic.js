@@ -27,7 +27,7 @@ export function deckMusic(audio) {
     const c=audio.ctx,now=c.currentTime;
     if(active){
       const {src,amp}=active;
-      amp.gain.cancelAndHoldAtTime(now);
+      if(amp.gain.cancelAndHoldAtTime)amp.gain.cancelAndHoldAtTime(now);else{const v=amp.gain.value;amp.gain.cancelScheduledValues(now);amp.gain.setValueAtTime(v,now)}   // Firefox has no cancelAndHold: the first deck's music used to play on for ever there
       amp.gain.linearRampToValueAtTime(0,now+1.6);
       src.stop(now+1.65);active=null
     }
