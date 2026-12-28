@@ -63,7 +63,7 @@ class Reel {
   }
 }
 
-function dustTexture() {
+export function dustTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
   for (let i = 0; i < 46; i++) {      // soft clumps, not one round ball

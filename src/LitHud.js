@@ -75,7 +75,7 @@ body.gl #lsLeadChip,body.gl #lsJobs,body.gl #btGoal{display:none!important}
 body.gl .ls-haul-pop{top:52px;right:32px;padding:3px 10px;border-radius:4px;font:700 15px/1.3 ${FONT};${HOT}}
 body.gl .ar-toast{top:62px;padding:10px 18px;width:max-content;max-width:min(460px,44vw);box-sizing:border-box;text-align:center;text-wrap:balance;text-transform:none;font:500 15px/1.4 ${FONT};${GLASS};${LIT}}
 body.gl .ar-toast.alert{font-weight:700;${HOT}}
-body.gl #tdStruggle{top:73%;transform:translate(-50%,-50%);box-sizing:border-box;padding:12px 18px 13px;font:500 15px/1.35 ${FONT};${GLASS};${LIT}}body.gl #tdStruggle .td-title{font:700 24px/1.1 ${BIG};letter-spacing:-.01em;text-transform:capitalize;text-align:left}body.gl #tdStruggle .td-hint{font-size:14px;letter-spacing:0;opacity:1;text-align:left}
+body.gl #tdStruggle{top:80%;transform:translate(-50%,-50%);box-sizing:border-box;padding:12px 18px 13px;font:500 15px/1.35 ${FONT};${GLASS};${LIT}}body.gl #tdStruggle .td-title{font:700 24px/1.1 ${BIG};letter-spacing:-.01em;text-transform:capitalize;text-align:left}body.gl #tdStruggle .td-hint{font-size:14px;letter-spacing:0;opacity:1;text-align:left}
 body.gl #tdStruggle .td-bar{height:16px;border:1px solid rgba(222,190,122,.55);border-radius:3px;overflow:hidden;background:rgba(16,16,15,.7)}body.gl #tdStruggle .td-bar i{background:${OR}}
 body.gl.td-busy #glSide,body.gl.td-busy #glWho{visibility:hidden}
 body.gl .ar-prompt{padding:7px 12px;font:500 14px/1.5 ${FONT};text-transform:none;${GLASS};${LIT}}

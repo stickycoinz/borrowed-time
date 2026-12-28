@@ -2,6 +2,7 @@ import './Keys.js?v=20261223-wheel1';
 import { Settings } from './Settings.js?v=20261223-wheel1';
 import { Gun } from './Gun.js?v=20261223-wheel1';
 import { Fists } from './Fists.js?v=20261223-wheel1';
+import { Blows } from './Blows.js?v=20261223-wheel1';
 import { installRetarget, everybody } from './BT29.js?v=20261223-wheel1';
 import { makeBodies } from './FarBody.js?v=20261223-wheel1';
 import { Graphics } from './Graphics.js?v=20261223-wheel1';
@@ -248,7 +249,7 @@ async function boot() {
       document.getElementById('arHud').hidden=true
       tpCam.update(.05,player,keys);shipLoader.refreshLights(player.position,player.currentDeck);drawRaid=panel(raid,clearAllInputs,camera);
       living = new LivingSlice({ scene, camera, tpCam, player, npcManager, interaction, hud, audio, raid, shipLoader, clearInputs: clearAllInputs });
-      living.force = new Force(living); living.gun = new Gun(living); living.fists = new Fists(living); living.takedown = new Takedown(living, { teleport: (x,y,z,h,d)=>window.__BT_DEBUG__?.teleport?.(x,y,z,h,d) });
+      living.force = new Force(living); living.gun = new Gun(living); living.blows = new Blows(living); living.fists = new Fists(living); living.takedown = new Takedown(living, { teleport: (x,y,z,h,d)=>window.__BT_DEBUG__?.teleport?.(x,y,z,h,d) });
       tilt = living.tilt = createTilt({ shipLoader, camera, renderer, audio, npcs: () => npcManager?.npcs });
       interaction.living=living;living.ocean=lighting.ocean;living.lighting=lighting;
     }
@@ -510,7 +511,7 @@ function stepSim(dt) {
   if (propPlacer) propPlacer.setActiveDeck(player.currentDeck);
   lens?.afterStep();
   tpCam.update(dt, player, keys);
-  hands(raid,camera);dragPose(player);living?.force?.camera(camera);if(living?.gun){living.gun.camera(camera);living.gun.after(dt);living.fists.card()}
+  hands(raid,camera);dragPose(player);living?.force?.camera(camera);living?.takedown?.camera?.(camera,dt);if(living?.gun){living.gun.camera(camera);living.gun.after(dt);living.fists.card();living.blows.after(dt,camera)}
   // Keep the shoulder view clear when a passerby crosses the camera boom.
   const eye=player.position.clone();eye.y+=1.4
   const line=camera.position.clone().sub(eye),den=Math.max(.001,line.lengthSq())

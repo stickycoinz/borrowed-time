@@ -47,13 +47,14 @@ export class Gun {
   press(code) {
     if (code === 'GunAim') { const why = this.block(); if (why && why !== 'busy') this.L.hud?.showToast?.(why); return false; }
     if (code !== 'GunFire' || !this.on) return false;
-    if (this.f < 0.97 || this.cool > 0) return true;
+    if (this.f < 0.97 || this.cool > 0) { this.eager = performance.now(); return true; }   // pressed a moment early: it goes off as soon as it can
     if (!this.shotsLeft) { this.L.audio?.playLocked?.(); this.L.hud?.showToast?.('Empty'); this.cool = 0.3; return true; }
     this._fire(); return true;
   }
   /** True: your legs are not yours this frame. Before the ship moves. */
   pre(dt, keys) {
     const want = !!keys.GunAim && !this.block(); if (want !== this.on) { this.on = want; this._tell(); if (want) { this.seenOut = 0; this.p.velocity?.set(0, 0, 0); } }
+    const tc = this.L.tpCam; if (tc) tc.baseShoulderOffset = want ? 0.6 : 0.42;   // a step further out while it is up, so you see the gun and whoever is in front of it
     this.cool = Math.max(0, this.cool - dt); this.f = Math.max(0, Math.min(1, this.f + dt / (want ? this.spec.draw : -0.3)));
     if (!want) return false; const p = this.p; p.velocity?.set(0, 0, 0); p.speed = 0; p.isRunning = false; p.isCrouching = false; p.anim?.update?.(dt, 0, false, false, 0); return true;
   }
@@ -70,6 +71,7 @@ export class Gun {
     const to = this.target ? this.target.at.clone() : eye.clone().addScaledVector(d, Math.max(6, this.spec.far)), yaw = Math.atan2(to.x - chest.x, to.z - chest.z); let turn = yaw - p.facing; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
     p.facing += turn * 0.3; p.modelSlot.rotation.y = p.facing; this.pitch = Math.max(-0.7, Math.min(0.7, Math.atan2(to.y - chest.y, Math.hypot(to.x - chest.x, to.z - chest.z))));
     A.pistol.aim(k, this.pitch + this.kick);
+    if (this.eager && this.f >= 0.97 && this.cool <= 0) { const late = performance.now() - this.eager; this.eager = 0; if (late < 700) this.press('GunFire'); }
     this.ui.classList.toggle('hit', !!this.target && !this.target.no); this.ui.classList.toggle('no', !!this.target?.no); const n = this.shotsLeft; this.say.textContent = this.target?.no || (n ? n + (n === 1 ? ' shot left' : ' shots left') : 'Empty');
     const t = performance.now(); if (t - (this.told2 || 0) > 180) { this.told2 = t; this._tell(); }
     if (this.f > 0.9 && !this.seenOut) { this.seenOut = 1; if (t - (this.shown || -1e9) < 12000) return; this.shown = t; const seen = L.heat?.witnesses?.(7) || []; if (seen.length) { L.heat.add?.(seen.some((w) => CREW.includes(w.role)) ? 32 : 10); L.hud?.showToast?.((seen[0].name || 'Somebody') + ' has seen your gun'); } }
@@ -82,23 +84,32 @@ export class Gun {
     const facing = new V(d.x, 0, d.z).normalize();
     for (const n of L.npcManager.npcs) {
       if (n.stashed || n.dead || n.down || n.taken || !n.bt29 || n.deck !== p.currentDeck || n.flight || !n.root.visible && n.remote == null) continue;
-      const dist = flat(n.pos, p.position); if (dist > far + 12 || (n.pos.x - p.position.x) * facing.x + (n.pos.z - p.position.z) * facing.z < 0.3) continue;
+      const dist = flat(n.pos, p.position); if (dist > far + 12 || (n.pos.x - p.position.x) * facing.x + (n.pos.z - p.position.z) * facing.z < 0.15) continue;
       const top = n.seated ? 1.32 : n.crouch ? 1.2 : 1.72, along = Math.max(0.1, ((n.pos.x - eye.x) * d.x + (n.pos.z - eye.z) * d.z) / Math.max(1e-4, d.x * d.x + d.z * d.z)), q = eye.clone().addScaledVector(d, along);
-      const side = Math.hypot(q.x - n.pos.x, q.z - n.pos.z), h = q.y - n.pos.y; if (side > 0.3 || h < 0.05 || h > top + 0.08 || best && along > best.along) continue;
+      const side = Math.hypot(q.x - n.pos.x, q.z - n.pos.z), h = q.y - n.pos.y; const near = Math.max(0, Math.min(1, (6 - dist) / 3.5)), wide = 0.3 + 0.46 * near;
+      // The view is over your shoulder, so facing somebody close puts the ring beside them. Close up, beside them is good enough. Further off, whoever the ring is square on comes first.
+      if (side > wide || h < 0.05 - 0.3 * near || h > top + 0.08 + 0.3 * near) continue; const cost = dist + (side <= 0.3 ? 0 : dist < 1.5 ? 1.2 + side : 50 + side); if (best && cost > best.cost) continue;
       const at = new V(n.pos.x, n.pos.y + Math.max(0.5, Math.min(top - 0.1, h)), n.pos.z); if (L.raid.c.sight(p.currentDeck, chest, at, 0.02) !== 1) continue;
-      best = { n, at, along, dist, no: dist > far ? 'Too far away' : step?._protected(n) ? 'You still need them' : n.remote == null && step?.of(n)?.immune?.(n) ? 'Not this one' : '' };
+      best = { n, at, cost, dist, no: dist > far ? 'Too far away' : step?._protected(n) ? 'You still need them' : n.remote == null && step?.of(n)?.immune?.(n) ? 'Not this one' : '' };
     }
     return best;
   }
 
   _fire() {
+    if (this.target?.no && this.target.no !== 'Too far away') { this.L.hud?.showToast?.(this.target.no); this.cool = 0.3; return; }   // no shot wasted on somebody it cannot touch
     const M = this.match, p = this.p, x = this.target && !this.target.no ? this.target : null, n = x?.n; this.used++; this.cool = this.spec.wait; this.kick = 0.32; this.ui.classList.add('bang'); setTimeout(() => this.ui.classList.remove('bang'), 90);
     const from = [r2(p.position.x), r2(p.position.y), r2(p.position.z)], d = { g: this.id, at: from, d: p.currentDeck, n: n && n.remote == null ? n.id : null, s: n?.remote ?? null };
     if (n) { this.waiting = { n, seen: this._seen(n), t: performance.now() }; }
-    if (!M) { this.bang(0, d); if (n) this.hit(0, d); else this._noise(null); return; }
+    this._strike(x); if (!M) { this.bang(0, d); if (n) this.hit(0, d); else this._noise(null); return; }
     M.net.ev('p.shot', d);
     if (!n) return this._noise(null);
     if (n.remote != null) M.net.ev('v.shot', d, n.remote); else if (M.isHost) this._judge(M.me, d); else M.net.ev('v.shot', d, M.net.host);
+  }
+  /** Where it went: dust out of a coat, or plaster out of the wall behind, so you can see a miss. */
+  _strike(x) {
+    const L = this.L, W = L.blows, c = L.camera; if (!W || !c) return; W.jolt(0.8, -1); const d = c.getWorldDirection(new V());
+    if (x) { const back = d.clone().setY(0).normalize(); W.flinch(x.n.bt29, back, 1.1, 0.4); W.puff(x.at.clone().addScaledVector(back, -0.2), back.multiplyScalar(-0.6), { size: 0.9 }); return; }
+    const from = c.position.clone().addScaledVector(d, 2.2), to = from.clone().addScaledVector(d, 30), f = L.raid.c.sight(this.p.currentDeck, from, to, 0); if (f < 1) W.puff(from.lerp(to, f).addScaledVector(d, -0.08), d.multiplyScalar(-1), { size: 1.5, color: 0xb8ab97, n: 11 });
   }
   /** Who will know it was you: everybody near for a loud one, whoever is looking for a quiet one. */
   _seen(n) { const L = this.L, p = this.p, S = GUNS[this.id]; if (!S.quiet) return L.npcManager.npcs.filter((o) => o !== n && o.remote == null && !o.down && !o.dead && !o.stashed && o.deck === p.currentDeck && o.pos.distanceTo(p.position) < 14 && L.raid.c.sight(o.deck, { x: o.pos.x, y: o.pos.y + 1.45, z: o.pos.z }, { x: p.position.x, y: p.position.y + 1.45, z: p.position.z }, 0.02) === 1); return L.takedown._witnesses(n || {}).filter((o) => o.remote == null); }
@@ -138,7 +149,8 @@ export class Gun {
     for (const n of L.npcManager.npcs) if (n.remote == null && !n.puppet && !n.down && !n.dead && !n.stashed && n.deck === d.d && n.pos.distanceTo(at) < (S.quiet ? QUIET : HEARD)) { n.waitTimer = Math.max(n.waitTimer || 0, 2.2 + Math.random()); if (!n.seated && !n.taken) n.facing = n.model.rotation.y = Math.atan2(at.x - n.pos.x, at.z - n.pos.z); }
   }
   hit(by, d) {
-    const L = this.L, M = this.match, me = M ? M.me : 0, mine = by === me; this.shots.push([by, d.s ?? 'n' + d.n]);
+    const L = this.L, M = this.match, me = M ? M.me : 0, mine = by === me;
+    if (!mine && L.blows) { const s = M.rivals.get(by)?.n.pos, v = d.s === me ? { a: this.p.anim?.bt29, pos: this.p.position } : (() => { const n = d.s != null ? M.rivals.get(d.s)?.n : M.world.npc(d.n); return n && { a: n.bt29, pos: n.pos }; })(); if (s && v?.a) { L.blows.flinch(v.a, new V(v.pos.x - s.x, 0, v.pos.z - s.z), 1.1, 0.4); if (d.s === me) L.blows.jolt(1.8, 1); } } this.shots.push([by, d.s ?? 'n' + d.n]);
     if (d.s != null) { if (mine) L.goals.tally.shot++; if (d.s === me && !M.pvp.dying && !M.pvp.finished) { L.audio?.playKnockout?.(); M.pvp.die(by, 'shot'); } }
     else {
       const n = M ? M.world.npc(d.n) : L.npcManager.npcs.find((q) => q.id === d.n); if (!n) return;

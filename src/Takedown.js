@@ -71,7 +71,7 @@ export class Takedown {
     this.fade.id = 'tdFade';
     document.body.append(this.fade);
     const css = document.createElement('style');
-    css.textContent = `#tdStruggle{position:fixed;left:50%;top:62%;transform:translate(-50%,-50%);width:min(440px,70vw);z-index:40;font:600 13px/1.3 Georgia,serif;color:#fff4dc;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}
+    css.textContent = `#tdStruggle{position:fixed;left:50%;top:78%;transform:translate(-50%,-50%);width:min(440px,70vw);z-index:40;font:600 13px/1.3 Georgia,serif;color:#fff4dc;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}
 #tdStruggle .td-title{font-size:18px;letter-spacing:.18em;margin-bottom:8px}
 #tdStruggle .td-bar{position:relative;height:14px;border:1px solid #d9b56b;background:rgba(20,10,6,.7)}
 #tdStruggle .td-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7b1d12,#e0a64b)}
@@ -273,6 +273,31 @@ body.td-busy #arPrompt,body.td-busy #lsActionPrompt{display:none!important}
     return true;
   }
 
+  /** The struggle, seen from beside the two of you, from a spot with nothing in the way. After the shoulder camera has had its say. */
+  camera(cam, dt = 1 / 60) {
+    const s = this.struggle, p = this.p; if (!s && !this.view) return;
+    if (s && this.view?.s !== s) this.view = this._seat(s); const v = this.view; if (!v) return;
+    v.k = Math.max(0, Math.min(1, v.k + dt / (s ? 0.45 : -0.4))); if (!v.k || !s && (p.currentDeck !== v.deck || v.mid.distanceTo(p.position) > 4)) { this.view = null; return; }
+    if (s) { p.modelSlot.visible = true; p.anim.setOpacity(1);
+      for (const o of this.npcs) { if (o === s.n || !o.root || o.remote != null) continue; const bx = v.mid.x - v.eye.x, bz = v.mid.z - v.eye.z, ax = o.pos.x - v.eye.x, az = o.pos.z - v.eye.z, u = (ax * bx + az * bz) / (bx * bx + bz * bz), near = o.deck === p.currentDeck && u > -0.5 && u < 0.72 && Math.hypot(ax - bx * Math.max(0, u), az - bz * Math.max(0, u)) < 0.75; if (near) { o.root.visible = false; v.unseen.add(o); } else if (v.unseen.delete(o)) o.root.visible = true; } }
+    const k = v.k * v.k * (3 - 2 * v.k), pull = s ? Math.sin(s.t * 19) * 0.006 + Math.sin(s.t * 31) * 0.004 : 0, was = cam.quaternion.clone(); cam.position.lerp(v.eye, k); cam.position.y += pull; cam.up.set(0, 1, 0);
+    const m = new T.Matrix4().lookAt(v.eye, v.see, cam.up); cam.quaternion.copy(was.slerp(new T.Quaternion().setFromRotationMatrix(m), k)); cam.updateMatrixWorld();
+  }
+  _seat(s) {
+    const p = this.p, n = s.n, V = T.Vector3, mid = p.position.clone().lerp(n.pos, 0.5), from = mid.clone().setY(mid.y + 1.4), axis = Math.atan2(n.pos.x - p.position.x, n.pos.z - p.position.z), now = this.L.tpCam?.yaw ?? 0, list = [];
+    for (let i = 0; i < 16; i++) {
+      const a = axis + (i + 0.5) / 16 * Math.PI * 2, dir = new V(Math.sin(a), 0.1, Math.cos(a)), free = this.raid.c.sight(p.currentDeck, from, from.clone().addScaledVector(dir, 2.6), 0.32) * 2.6, far = Math.min(2.1, free - 0.05); if (far < 0.7) continue;
+      const crowd = this.npcs.filter((o) => o !== n && o.deck === p.currentDeck && !o.down && Math.hypot(o.pos.x - mid.x - dir.x * far * 0.6, o.pos.z - mid.z - dir.z * far * 0.6) < 0.7).length;
+      list.push({ a, dir, far, score: far + 0.9 * Math.abs(Math.sin(a - axis)) - 0.35 * crowd + 0.25 * Math.cos(a - now) });
+    }
+    list.sort((x, y) => y.score - x.score); let best = null;
+    // Carving and columns that nobody can bump into still block a picture: look along the best few before settling on one.
+    const ray = new T.Raycaster(), N = this.L.npcManager, ship = N.parentGroup.children.filter((c) => c !== N.group && c.visible && !/player/i.test(c.name)); ray.camera = this.L.camera;
+    for (const c of list.slice(0, 4)) { ray.set(from, c.dir.clone().normalize()); ray.far = c.far + 0.35; const hit = ray.intersectObjects(ship, true).find((h) => { let o = h.object; if (o.isSprite || !h.face) return false; for (; o; o = o.parent) if (!o.visible) return false; return true; }), far = hit ? Math.min(c.far, hit.distance - 0.35) : c.far; if (!best || far > best.far + 0.25) best = { ...c, far }; if (far >= 1.6) break; }
+    if (!best || best.far < 0.7) return null; const eye = from.clone().addScaledVector(best.dir, best.far); eye.y = mid.y + 1.55;
+    return { s, k: 0, eye, see: mid.clone().setY(mid.y + 1.2), mid, deck: p.currentDeck, unseen: new Set() };
+  }
+
   _struggleTick(dt) {
     const s = this.struggle, n = s.n, p = this.p;
     s.t += dt;
@@ -337,6 +362,7 @@ body.td-busy #arPrompt,body.td-busy #lsActionPrompt{display:none!important}
     s.n.isStaticCrowd = s.saved.isStaticCrowd;
     s.n.grappling = false;
     if (s.grip) postPose.delete(s.grip);
+    for (const o of this.view?.unseen || []) o.root.visible = true; if (this.view) { this.view.unseen.clear(); this.view.over = true; }
     // Drop the Struggle clip now: he may not be animated again soon (brig guard post, run over).
     if (s.n.bt29) { s.n.bt29.setAct(null); s.n.bt29.update(1, 0); }
     for (const m of [this.p?.anim?.model, s.n.model]) this._grapple(m, 0, 0);
