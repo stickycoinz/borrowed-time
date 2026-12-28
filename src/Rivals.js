@@ -15,6 +15,7 @@ const HOW = { escaped: 'Escaped', caught: 'Caught', sunk: 'Went down with the sh
 const SEAT = [[0, 0], [0.42, 0], [-0.42, 0], [0.2, 0.45], [-0.2, -0.45], [0, 0.9]];
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 
+const DEATHS = { neck_break: 'Your neck was broken', rear_stab_blend: 'Stabbed in the back', front_hug_stab: 'Stabbed', rail_garrote: 'Strangled', rear_chokehold: 'Strangled', chloroform_takedown: 'Smothered', elevator_ambush_takedown_v1: 'Stabbed' };
 export class Rivals {
   constructor(M) {
     Object.assign(this, { M, L: M.L, finished: null, sick: null, named: new Set(), robbed: new Map(), boats: {}, kills: [] });
@@ -146,7 +147,7 @@ export class Rivals {
     const W = this.M.world, O = L.oneGlass; if (W.glassSeat === this.M.me && O) { W.leaveGlass(); Object.assign(O, { stage: 'gone', held: false, talk: null }); O.fade.style.opacity = 0; O._sober?.(); }
     this.M.world.flush(); this.M.net.ev('p.dead', { by, how, sea: sea ? 1 : 0, haul: Math.max(0, Math.round(r.haul - worth)), at: [p.currentDeck, +p.position.x.toFixed(2), +p.position.y.toFixed(2), +p.position.z.toFixed(2), +p.facing.toFixed(2)] });
     this.dying = { t: BACK, by, how }; this.killer = by; L.hud?.showToast?.(''); L.heat?.reset?.(); L.hunter?.stop?.(); this.sick = null; this.shade.style.opacity = 0;
-    this.fall.querySelector('h2').textContent = words || (how === 'poison' ? 'Poisoned by one of the others' : how === 'shot' ? 'Shot by one of the others' : sea ? 'Thrown overboard by one of the others' : 'Killed by one of the others');
+    this.fall.querySelector('h2').textContent = words || (how === 'poison' ? 'Poisoned by one of the others' : how === 'shot' ? 'Shot by one of the others' : sea ? 'Thrown overboard by one of the others' : (DEATHS[how] || 'Killed') + ' by one of the others');
     this.fall.querySelector('.w').textContent = sea ? '' : r.haul > worth ? 'You keep your ' + money(r.haul - worth) + ', unless somebody searches your body first.' : '';
   }
   /** The ship did it: an officer's bullet, or Celia. In a match that is five seconds on the floor, like anything else. */

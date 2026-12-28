@@ -66,6 +66,7 @@ const KIT_RULES = [
   { mat: 'bt_wicker', size: [0.5, 0.9, 0.5], key: 'V2:aaa_dining_chair_velvet', alt: 'CLUB_CHAIR' },
   { mat: 'bt_leather', size: [0.5, 0.9, 0.5], key: 'V2:aaa_dining_chair_velvet', alt: 'CLUB_CHAIR' },
   // v2: galley steel work counters -> butcher-block tables; engine-room machinery -> boiler furnaces.
+  { mat: 'oak', kinds: ['mess'], size: [1.0, 0.75, 3.0], key: 'V2:aaa_butcher_block_table', tile: true },   // mess tables (were plain blocks)
   { mat: 'steel', kinds: ['kitchen'], size: [1.0, 0.9, 1.6], key: 'V2:aaa_butcher_block_table' },
   { mat: 'steel', kinds: ['machinery'], size: [2.4, 2.6, 3.0], key: 'V2:aaa_boiler_furnace' },
 ];
@@ -265,6 +266,7 @@ export class PropSwap {
     if (mat === 'linen') { const bed = this._claimBed(group, room, box, c, z); if (bed !== null) return bed; }
     let rule = kitRule(mat, kind, z);
     if (rule && !this.models.has(rule.key) && rule.alt && this.models.has(rule.alt)) rule = { ...rule, key: rule.alt };
+    if (room === 'Lower.guardroom' && rule?.tile && c.z > 7.6) return true;   // the brig end of the guard room has a bunk instead (SetDressing.js)
     if (!rule || !this.models.has(rule.key)) {
       // Tally of furniture cubes still drawn as boxes (debug: __BT_DEBUG__.propSwap().cubes).
       const k = mat + '|' + kind + '|' + [z.x, z.y, z.z].map(v => v.toFixed(2)).join('x');
@@ -272,7 +274,7 @@ export class PropSwap {
       return false;
     }
     if (rule.key === 'WRITING_DESK' && FILL.test(room)) return true;   // Cabins.js furnishes these desks itself
-    const prop = { id: 'kit ' + room + ' ' + mat, room, center: [c.x, c.y, c.z], size: [z.x, z.y, z.z] };
+    const prop = { id: 'kit ' + room + ' ' + mat, room, center: [c.x, c.y, c.z], size: [z.x, z.y, z.z], tile: rule.tile };
     let key = rule.key, fit = this._fit(prop, key);
     if (!fit && rule.alt && this.models.has(rule.alt)) fit = this._fit(prop, key = rule.alt);   // v2 model doesn't fit this box: the v1 one
     if (!fit) return false;
@@ -281,7 +283,7 @@ export class PropSwap {
     return true;
   }
 
-  attach(collision) { this.collision = collision; this._openSeams(); }
+  attach(collision) { this.collision = collision; this._openSeams(); const t = collision.collidersById?.get('col.Table Lower.guardroom 1'); if (t) t.active = false; }
   // Switch off the colliders of corridor seam walls (see findSeams). Runs once both the collision world
   // and the seams exist, whichever comes last.
   _openSeams() {
@@ -423,7 +425,7 @@ export class PropSwap {
   _fit(prop, key) {
     const m = this.models.get(key);
     if (!m) return null;
-    if (TILE.has(key)) return this._fitTiled(prop, key, m);
+    if (TILE.has(key) || prop.tile) return this._fitTiled(prop, key, m);
     if (FLOOR.has(key)) {
       const ms = m.box.getSize(new T.Vector3());
       const k = Math.min(prop.size[0] / ms.x, prop.size[2] / ms.z) * 1.02;

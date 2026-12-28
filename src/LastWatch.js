@@ -7,6 +7,7 @@ import {tiltAt,floodDepth,FLOOD} from './ShipTilt.js?v=20261223-wheel1';
 const V=T.Vector3, {sin,cos,abs,hypot}=Math, clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>clamp(x)**2*(3-2*clamp(x));
 import {createEscape} from './Escape.js?v=20261223-wheel1';
 import {createEnding} from './Ending.js?v=20261223-wheel1';
+import {hullAtSea} from './HullSkin.js?v=20261223-wheel1';
 export function createSea(game){
  const {scene,camera,player:p,shipLoader:s,ocean,audio}=game,root=s.shipRoot,fore=s.foreGroup,aft=s.aftGroup;
  const Y=ocean.position.y,seam=s.data.break.line_z,up=new V(0,1,0);
@@ -107,7 +108,9 @@ export function createSea(game){
   boats.push({g,start,z,full:i===1,tag:hud.querySelectorAll('label')[i-1]})
  }
  // Flat surface with animated highlights. Movement and collisions never sample waves.
+ let bare=null;
  function surface(){
+  bare||=hullAtSea(s);
   ocean.geometry=new T.PlaneGeometry(700,700).rotateX(-Math.PI/2);
   ocean.material=new T.ShaderMaterial({uniforms:{t:{value:0},dawn:{value:0},sun:{value:new V(.62,.55,-.42)}},vertexShader:`
    varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
@@ -260,7 +263,7 @@ export function createSea(game){
   escape=createEscape({game,sea:{root,fore,aft,mine:mine.g,start:mine.start,away:boats[1]?.g,Y:W,seam,ocean,sound,steel},facts:line,done:finish,waiting:n=>!n.rode||n.rode!==name&&!otherGone});tick(0)
  }
  function clearEscape(){
-  if(!escape)return;escape.clear();escape=null;ocean.position.y=Y;
+  if(!escape)return;escape.clear();escape=null;bare?.();bare=null;ocean.position.y=Y;
   for(const b of boats)b.g.removeFromParent();boats.length=0;
   for(const q of lifted){q.mesh.setMatrixAt(q.j,q.m);q.mesh.instanceMatrix.needsUpdate=true}lifted.length=0
  }

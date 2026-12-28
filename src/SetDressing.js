@@ -39,6 +39,13 @@ export const DRESSING = [
   { key: K('cargo_crates_trunks'), mode: 'wall', rooms: kind('cargo', 'stores'), max: 1, cap: 30 },
   { key: K('steam_turbine_manifold'), mode: 'wall', rooms: kind('machinery'), max: 1 },
   { key: K('ship_brass_telegraph'), mode: 'wall', rooms: kind('bridge'), max: 2 },
+  // The guard room, half mess and half brig: each thing where somebody would have put it. at: [room, x, z, yaw, height above the floor]
+  { key: K('berth_lower'), mode: 'fixed', at: ['Lower.guardroom', 3.72, 10.36, Math.PI] },
+  { key: 'STEAMER_TRUNK', mode: 'fixed', at: ['Lower.guardroom', 4.42, 8.75, -Math.PI / 2] },
+  { key: 'LUGGAGE_PILE', mode: 'fixed', at: ['Lower.guardroom', 4.5, 7.5, -Math.PI / 2] },
+  { key: 'CARGO_CRATE', mode: 'fixed', at: ['Lower.guardroom', 0.62, 10.4, 0.1] },
+  { key: 'VAULT_SAFE', mode: 'fixed', at: ['Lower.guardroom', 4.45, 3.1, -Math.PI / 2] },
+  { key: 'TABLE_LAMP', mode: 'fixed', at: ['Lower.guardroom', 2.9, 5.9, 0, 0.76] },
   // On surfaces (no collider: the surface already has one)
   { key: K('antique_cash_register'), mode: 'top', on: /^Bar counter|^Deposit counter|^Cloak counter/ },
   { key: K('vintage_typewriter_desk'), mode: 'top', on: /^Purser desk|^Desk storekeeper|^Steward desk/ },
@@ -94,6 +101,11 @@ export function planDressing(data, sizeOf, topOf = () => null) {
     if (rule.mode === 'top') continue;
     const size = sizeOf(rule.key);
     if (!size) continue;
+    if (rule.mode === 'fixed') {
+      const [id, x, z, yaw, up] = rule.at, r = rooms.find(q => q.id === id); if (!r) continue;
+      const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), hx = (size.x * c + size.z * s) / 2, hz = (size.x * s + size.z * c) / 2;
+      out.push({ room: id, deck: r.deck, key: rule.key, x, y: r.floor + (up || 0), z, yaw, s: 1, h: size.y, box: { x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz }, collide: !up }); continue;
+    }
     for (const room of rooms) {
       if (!rule.rooms(room)) continue;
       let n = 0;

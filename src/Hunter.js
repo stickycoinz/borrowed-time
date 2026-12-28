@@ -221,7 +221,7 @@ export class Hunter {
       this.last = { x: b.x, z: b.z }; this.lost = 0;
       const running = p.isRunning && p.speed > 2.6;
       r = L.lockpick?.held > 0 ? RATE.lock : L.safe?.open ? RATE.safe : L.pickpocket?.open ? RATE.lift
-        : running ? RATE.run * (L.npcManager.evacuating ? 0.45 : 1)     // after the alarm plenty of people run
+        : running ? RATE.run * (L.npcManager.evacuating ? 0.25 : 1)     // after the alarm most people run
         : p.isCrouching && !p.isSeated ? RATE.sneak : !this._public(p.currentRoom) ? RATE.room
         : this.closing ? 0 : this.floor > 0 ? RATE.view : RATE.calm;
     } else {

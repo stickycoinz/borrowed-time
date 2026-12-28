@@ -543,8 +543,11 @@ export class NPCManager {
     for (const n of this.npcs) {
       n._pre = { speed: n.speed, routine: n.routine.map(r => ({ ...r })), deck: n.deck, pos: n.pos.clone(), stopIdx: n.stopIdx,
         name: n.name, seated: n.seated, isStaticCrowd: n.isStaticCrowd };
-      n.speed *= n.role === 'passenger' ? 1.75 : 1.45;
-      n.routine = n.routine.map(r => ({ ...r, wait: Math.min(r.wait || 2.8, 1.2) }));   // copies: cast routes are shared
+      // The people the jobs lean on (id < 13) hurry; everybody else runs, stops, looks about and runs again.
+      const fright = n.role === 'passenger' && n.id >= 13;
+      n.speed = fright ? Math.max(2.65, n.speed * 2.2) : n.speed * (n.role === 'passenger' ? 2 : 1.6);
+      n.routine = n.routine.map(r => ({ ...r, wait: Math.min(r.wait || 2.8, fright ? 0.4 + (n.id % 5) * 0.22 : n.role === 'passenger' ? 2 : 1.2) }));   // copies: cast routes are shared
+      if (!n.seated && !n.isStaticCrowd && !n.transit && !n.down && !n.errand && !n.hunting && !n.grappling) { n.stagger = Math.max(n.stagger || 0, 0.55 + (n.id % 5) * 0.12); n.waitTimer = Math.min(n.waitTimer || 0, 0.5 + (n.id % 7) * 0.3); }   // the shock of it goes through them
       const flee = n.id < 13 ? 276 : n.role !== 'passenger' ? { D: 292, C: 312, B: 322, A: 332 }[n.deck] : null;
       n.fleeAt = flee == null || n.casinoGuest ? null : flee + (n.id * 5) % 13;
       if (held.has(n) || n.hunting || n.id < 13 || n.isStaticCrowd || n.deck === 'Boat' || n.transit) continue;
@@ -562,8 +565,8 @@ export class NPCManager {
           continue;
         }
       }
-      n.leaveAt = low ? 2 + depth * 12 + (k * 3.1) % 12 : n.bt29?.tpl?.female ? 3 + (7 - depth) * 9 + (k * 7.3) % 45   // women first (Muster.js)
-        : 25 + (k * 9.7) % 130;
+      n.leaveAt = low ? 2 + depth * 12 + (k * 3.1) % 12 : n.bt29?.tpl?.female ? 3 + (7 - depth) * 5 + (k * 7.3) % 30   // women first (Muster.js)
+        : 12 + (k * 9.7) % 80;
       k++;
     }
     this.onBoat = this.npcs.filter(m => m.deck === 'Boat').length;
@@ -664,7 +667,7 @@ export class NPCManager {
       if (n.leaveAt === undefined || n.out || (n.held ? t < n.hold.call : this.evacClock < n.leaveAt)) continue;   // evacClock is real seconds; the call goes by the ship's clock
       if (n.cabinGuest && n.stashed && !n.held) { comeOut(this, n); continue; }
       if (n.hold && !n.held && !n.climbing && n.deck === n.hold.deck) { gather(this, n, n.visible); continue; }   // lives here
-      if (!n.climbing) { if (n.held) { n.hold = null; n.held = false; } n.climbing = true; n.routine = []; n.speed = Math.max(n.speed, (t > 240 ? 2.7 : 2.2) + (n.id % 5) * 0.13); n.seated = false; n._leg = null; n.waitTimer = 0; this._nextStair(n); }
+      if (!n.climbing) { if (n.held) { n.hold = null; n.held = false; } n.climbing = true; n.routine = []; n.speed = Math.max(n.speed, 2.7 + (n.id % 5) * 0.13); n.seated = false; n._leg = null; n.waitTimer = 0; this._nextStair(n); }
       if (!n.visible) {
         // Nobody simulates people off the player's deck: hop on a timer at their walking pace.
         if (n.hopAt == null) n.hopAt = this.evacClock + 1.3 * Math.hypot(((n.down2 ? n.st?.tx : n.st?.bx) ?? n.pos.x) - n.pos.x, ((n.down2 ? n.st?.tz : n.st?.bz) ?? n.pos.z) - n.pos.z) / n.speed + (n.st?.runLen || 6) / n.speed + 1;
@@ -735,7 +738,7 @@ export class NPCManager {
         if (!n.routine[n.stopIdx]) n.stopIdx = 0;   // never let one lost guest stop the whole ship
         if (n.waitTimer > 0) {
           n.waitTimer -= stepDt;
-          const targetH = n.holdFace != null ? n.holdFace : n.lookLure ? n.lureH : n.routine[n.stopIdx].heading || 0;   // lookLure: coins on the floor (Tools.js)
+          const targetH = n.holdFace != null ? n.holdFace : n.lookLure ? n.lureH : (n.routine[n.stopIdx].heading || 0) + (this.evacuating && n.role === 'passenger' && !n.muster && !n.held && !n.seated ? 1.1 * Math.sin(this.evacClock * 2.1 + n.id) : 0);   // lookLure: coins on the floor (Tools.js)
           let diff = targetH - n.facing;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;

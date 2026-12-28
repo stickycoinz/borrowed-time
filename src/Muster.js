@@ -130,6 +130,7 @@ export class Muster {
   _stand(n, pos, heading) {
     const stop = { pos, heading, wait: 3 };
     n.routine = [stop, stop]; n.stopIdx = 0; n.waitTimer = 0; n._leg = null; n.isStaticCrowd = false;
+    if (n.seated) { n.seated = false; n.seatHipFixed = undefined; }   // he may have been called up from a chair in the mess
   }
 
   _fill(b, clock) {
@@ -235,6 +236,7 @@ export class Muster {
     if (clock < BOATS_OPEN || !L.boats || !L.npcManager?.evacuating) return;
     if (!this.on) this._open();
     this.t += dt;
+    for (const { n } of this.crews) if (n.seated && n.post && !n.errand && !n.aboard) { n.seated = false; n.seatHipFixed = undefined; }   // nobody sits on the air at his post
     this.seen = L.match?.on ? L.match.world.players().some(p => p.deck === 'Boat') : L.player.currentDeck === 'Boat';
     for (const b of this.boats) {
       if (!b.covers && L.shipLoader.loadedChunks.get('Boat.main')) b.covers = this._parts(b.hull.center, [43]);

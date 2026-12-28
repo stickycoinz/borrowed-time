@@ -182,14 +182,14 @@ export class ThirdPersonCamera {
     const lookTarget = shoulderOrigin.clone().addScaledVector(fwdDir, 6.0);
     this.camera.lookAt(lookTarget);
 
-    // Smooth character fade (< 1.15 m starts fading; hidden below 0.52 m so lift/wall camera never clips neck)
+    // Smooth character fade (< 0.86 m starts fading; hidden below 0.52 m so lift/wall camera never clips neck)
     if (this.currentDistance < 0.52) {
       player.anim.setOpacity(0.0);
       player.modelSlot.visible = false;
     } else {
       if (!player.isHiding) player.modelSlot.visible = true;
-      const fadeAlpha = this.currentDistance < 1.15
-        ? Math.max(0.12, (this.currentDistance - 0.52) / (1.15 - 0.52))
+      const fadeAlpha = this.currentDistance < 0.86   // nearer than this he is in the way; any farther a dithered fade is only white pinholes all over him
+        ? Math.max(0.12, (this.currentDistance - 0.52) / (0.86 - 0.52))
         : 1.0;
       player.anim.setOpacity(fadeAlpha);
     }

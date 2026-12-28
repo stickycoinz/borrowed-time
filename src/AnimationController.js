@@ -342,8 +342,8 @@ export class AnimationController {
   }
 
   setOpacity(alpha) {
-    const clamped = Math.max(0.0, Math.min(1, alpha));
-    if (Math.abs(clamped - this.opacity) < 0.01) return;
+    const clamped = alpha > 0.95 ? 1 : Math.max(0.0, alpha);   // all but solid is solid
+    if (clamped === this.opacity || clamped < 1 && Math.abs(clamped - this.opacity) < 0.01) return;
     this.opacity = clamped;
     const isFaded = clamped < 0.99;
     if (this.bt29) {

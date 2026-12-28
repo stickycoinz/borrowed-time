@@ -1262,7 +1262,7 @@ export class LivingSlice {
     this.dom.liveHud.hidden = false;
     this._updateLiveHudText();
     if (match) this.hud?.showToast?.((match.deal.seats.length > 1 ? match.deal.seats.length + ' thieves are aboard, and they look like anybody' : 'You are the only thief aboard') + ' · The boats open at 12:05');
-    else this.hud?.showToast?.('The two guests ahead are talking about ' + (this._gossipJob() ? this._gossipJob().holderName : this.run.tale.owner) + '. Stand close and listen.');
+    else this.hud?.showToast?.('The two guests ahead are talking about ' + (this._gossipJob() ? this._gossipJob().holderName : this.run.tale.owner) + '. Stand beside them, out of their sight, and listen.');
   }
 
   returnToStaging() {
@@ -1520,8 +1520,14 @@ export class LivingSlice {
       return;
     }
     const dist = this.player.position.distanceTo(this.gossipMidPos);
-    if (dist <= 4.5) {
-      this.run.overhearProgress = Math.min(1, this.run.overhearProgress + dt / 3.2);
+    const shy = dist <= 4.5 ? this._gossipShy(dt) : '';
+    if (shy && this.player.speed > 0.6 && !this.run.overhearProgress) { this.dom.whisperBar.hidden = true; }   // only walking past
+    else if (shy) {
+      this.dom.whisperBar.hidden = false;
+      if (this.dom.whisperTag) this.dom.whisperTag.textContent = 'THEY HAVE STOPPED TALKING';
+      this.dom.whisperLine.textContent = shy;
+    } else if (dist <= 4.5) {
+      this.run.overhearProgress = Math.min(1, this.run.overhearProgress + dt / 9);   // long enough to read what they say
       const lines = overheard(this.run.tale, phase(this.run), numberWord(this.run.combo[0]), this._gossipJob());
       const lineIdx = Math.min(lines.length - 1, Math.floor(this.run.overhearProgress * lines.length));
       this.dom.whisperBar.hidden = false;
@@ -1545,6 +1551,20 @@ export class LivingSlice {
     // Update SVG ring stroke
     const circ = 94.25;
     this.dom.overhearArc.style.strokeDashoffset = (circ * (1 - this.run.overhearProgress)).toFixed(2);
+  }
+
+  /** Nobody tells a secret to a stranger's face. Why the pair will not talk just now, or ''. Blended into a group you are nobody. */
+  _gossipShy(dt) {
+    const p = this.player, P = p.position; let why = '';
+    if (p.isRunning && p.speed > 2.6) why = 'You are making a noise. Stand still.';
+    else if (!this.raid?.blending) for (const n of [this.cast.gossipA, this.cast.gossipB]) {
+      if (!n) continue; const x = P.x - n.pos.x, z = P.z - n.pos.z, d = Math.hypot(x, z) || 1;
+      if (d < 1.35) why = 'You are too close. Step back, and stay to one side of them.';
+      else if ((x * Math.sin(n.facing) + z * Math.cos(n.facing)) / d > 0.55) why = 'They can see you. Move round to the side, out of their sight.';
+      if (why) break;
+    }
+    this._shy = why ? 0.9 : Math.max(0, (this._shy || 0) - dt); if (why) this._shyWhy = why;
+    return this._shy > 0 ? this._shyWhy : '';
   }
 
   completeOverhear() {
