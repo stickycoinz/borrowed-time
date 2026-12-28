@@ -75,6 +75,26 @@ let manualRender = false;
 const shipLoader = new ShipLoader(scene); shipLoader.renderer = renderer;
 const deckManager = new DeckManager(shipLoader);
 const lighting = new LightingManager(scene, renderer);
+// Told about a fault in a shader only by ?debug: asking after every one stops the game until the graphics card answers.
+renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug');
+/** A deck's shaders are built beside the game before anybody can walk on to it, not in the middle of a step. */
+shipLoader.warm = (g) => {
+  if (!graphics?.running) return null;   // while the game is loading they are all built together
+  if (fx.quality) fx.begin();
+  const done = renderer.compileAsync(g, camera, scene); renderer.setRenderTarget(null);
+  return Promise.race([done, new Promise((r) => setTimeout(r, 4000))]).catch(() => {}).then(() => hand(g));
+};
+/** Its pictures go to the graphics card one a frame. */
+const handed = new WeakSet();
+async function hand(g) {
+  const list = new Set(); g.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture && m[k].image && !handed.has(m[k])) list.add(m[k]); });
+  for (const t of list) { handed.add(t); if (t.isRenderTargetTexture || t.image.complete === false) continue; try { renderer.initTexture(t); } catch { /* drawn when it is ready */ } await new Promise((r) => setTimeout(r, 8)); }
+}
+/** The whole ship is put together behind the menu and the opening, so that climbing a stair never has to wait for a deck. */
+async function wholeShip() {
+  for (const deck of ['C', 'E', 'B', 'A', 'Boat', 'F', 'Lower']) { await shipLoader.prepare([deck]).catch((e) => console.warn('[Ship]', deck, e)); await new Promise((r) => setTimeout(r, 60)); }
+}
+shipLoader.whole = () => (shipLoader.wholeJob ??= wholeShip());
 const fx = new Cinema(renderer); lighting.look = fx.look;
 lighting.setShadows(fx.quality >= 2);
 const graphics = new Graphics({ renderer, fx, lighting });   // Settings: how hard the game may work the computer
@@ -270,6 +290,7 @@ async function boot() {
 
     lastTime = performance.now();
     requestAnimationFrame(loop);
+    setTimeout(() => shipLoader.whole(), 600);
   } catch (err) {
     console.error('Boot error:', err);
     window.__opening?.failed('The ship did not load. Refresh the page to try again.');

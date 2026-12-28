@@ -8,6 +8,16 @@ import { checkOf, pieceColor, wearsGloves } from './Wardrobe.js?v=20261223-wheel
 import { patchSkin } from './Skin.js?v=20261223-wheel1';
 import { addClothAttribute, cullHiddenSkin, clothJoints, patchCloth, updateBend } from './Cloth.js?v=20261223-wheel1';
 
+/** How big somebody is, from sixty points of them and a margin: three.js moves every one of twenty thousand by its bones, on the frame they are first seen. */
+{
+  const v = new THREE.Vector3(), box = new THREE.Box3();
+  THREE.SkinnedMesh.prototype.computeBoundingSphere = function () {
+    const n = this.geometry.attributes.position.count, step = Math.max(1, Math.floor(n / 60)); box.makeEmpty();
+    for (let i = 0; i < n; i += step) { this.getVertexPosition(i, v); box.expandByPoint(v); }
+    (this.boundingSphere ??= new THREE.Sphere()); box.getBoundingSphere(this.boundingSphere); this.boundingSphere.radius *= 1.3;
+  };
+}
+
 // Clips from the user's animation packs, retargeted onto each character at load (Retarget.js).
 // Idle: Mixamo "Idle (1)" (feet together; UAL's Idle_Loop stands in a staggered ready stance that reads as a stride).
 // Crouch: Quaternius Universal Animation Library 1. Seated at a table: Rokoko free mocap.

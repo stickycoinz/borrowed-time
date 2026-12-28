@@ -157,9 +157,8 @@ export class LitHud {
     cam.getWorldDirection(d); const yaw = Math.atan2(d.x, d.z); let turn = yaw - (this.yaw ?? yaw); this.yaw = yaw; if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
     if (Math.abs(turn) > 0.6 || this.still) turn = 0;                 // a cut, not a turn
     this.sway += turn * 60; this.sway = Math.max(-14, Math.min(14, this.sway * Math.exp(-dt * 5)));
-    document.body.style.setProperty('--sway', this.sway.toFixed(2) + 'deg'); document.body.style.setProperty('--tip', (d.y * -10).toFixed(1) + 'deg');
     a.copy(L.player.position); a.y += 0.6; a.project(cam); const low = (1 - a.y) * H / 2; a.copy(L.player.position); a.y += 1.5; a.project(cam);
-    const seen = a.z < 1, sx = seen ? (a.x + 1) * W / 2 : W / 2, sy = seen ? (1 - a.y) * H / 2 : H * 0.4, perM = Math.max(60, (low - sy) / 0.9), w = this.side.offsetWidth, h = this.side.offsetHeight;
+    const seen = a.z < 1, sx = seen ? (a.x + 1) * W / 2 : W / 2, sy = seen ? (1 - a.y) * H / 2 : H * 0.4, perM = Math.max(60, (low - sy) / 0.9), [w, h] = this._size();
     const right = !this.who.hidden && this.who.classList.contains('left') || sx - perM * 0.36 - w < 10, gap = Math.min(perM * 0.36, W * 0.12) + 14;
     const x = Math.max(12, Math.min(W - w - 12, right ? sx + gap : sx - gap - w)), y = Math.max(H * 0.2, Math.min(H - h - 44, sy + perM * 0.12));
     const k = this.sx == null || Math.abs(x - this.sx) > 260 ? 1 : 1 - Math.exp(-dt * 11); this.sx = k === 1 ? x : this.sx + (x - this.sx) * k; this.sy = k === 1 ? y : this.sy + (y - this.sy) * k;
@@ -167,6 +166,12 @@ export class LitHud {
     this.side.style.transform = `translate(${(this.sx + this.sway * 1.6).toFixed(1)}px,${this.sy.toFixed(1)}px) perspective(620px) rotateY(${((right ? -16 : 16) + this.sway).toFixed(2)}deg) rotateX(${(d.y * -12).toFixed(1)}deg)`;
     const rows = L.mingle.tip.hidden ? [] : [...L.mingle.tip.children], sig = rows.length + (right ? 'r' : 'l') + (L.mingle.tip._said || '');
     if (sig !== this._bend) { this._bend = sig; rows.forEach((e, i) => { const t = rows.length > 1 ? i / (rows.length - 1) * 2 - 1 : 0; e.style.transform = `translate3d(${((right ? -1 : 1) * 20 * t * t).toFixed(1)}px,0,${(46 * t * t).toFixed(1)}px) rotateX(${(-15 * t).toFixed(1)}deg)`; }); }
+  }
+
+  /** Told by the browser when it changes: asking every frame makes it lay the whole page out again. */
+  _size() {
+    if (!this.sized) { this.box = [this.side.offsetWidth, this.side.offsetHeight]; this.sized = new ResizeObserver(() => { this.box = [this.side.offsetWidth, this.side.offsetHeight]; }); this.sized.observe(this.side); }
+    return this.box;
   }
 
   /** The deck plan round you, ink on parchment, turned the way you look. Rooms, stairs, the lift and the boats: never people. */

@@ -29,12 +29,12 @@ const WHY = {
 
 export class Graphics {
   constructor({ renderer, fx, lighting }) {
-    Object.assign(this, { renderer, fx, lighting, fixed: fx.locked, casting: lighting.shadowsEnabled, running: false, away: false, slow: 0, warm: 0, next: 0, panels: [], shown: 0, since: 0, rate: 0 });
+    Object.assign(this, { renderer, fx, lighting, fixed: fx.locked, casting: lighting.shadowsEnabled, running: false, away: false, drew: 0, gaps: [], was: 0, hz: 1000 / 60, slow: 0, warm: 0, next: 0, panels: [], shown: 0, since: 0, rate: 0 });
     this.set = { level: 'auto', auto: null, cap: 60, sharp: 1, shadows: null, meter: false };
     try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in this.set) if (s[k] !== undefined) this.set[k] = s[k]; } catch { /* private window */ }
     if (!SAY[this.set.level]) this.set.level = 'auto'; if (!LEVELS[this.set.auto]) this.set.auto = this.guess();
     if (![0, 30, 60, 120].includes(this.set.cap)) this.set.cap = 60; if (!(this.set.sharp >= 0.5 && this.set.sharp <= 1)) this.set.sharp = 1;
-    addEventListener('blur', () => { this.away = true; }); addEventListener('focus', () => { this.away = false; });
+    addEventListener('blur', () => { this.away = true; }); for (const e of ['focus', 'pointerdown', 'keydown']) addEventListener(e, () => { this.away = false; }, true);
     this.apply();
   }
 
@@ -88,8 +88,17 @@ export class Graphics {
   due(now, resting) {
     const cap = resting || this.away ? Math.min(REST, this.set.cap || REST) : this.set.cap; this.resting = resting || this.away;
     if (!cap) return true;
-    const gap = 1000 / cap; if (now < this.next - 1.5) return false;
-    this.next = now - this.next > gap ? now + gap : this.next + gap; return true;
+    // A 144 Hz screen cannot show 60 evenly: some frames stay up longer than others, and everything seems to skip. So every
+    // second, third or fourth beat of this screen, whichever gives at least the frames asked for.
+    const beat = this.beat(now), step = Math.max(1, Math.floor(1000 / cap / beat + 0.12));
+    if (Math.round((now - this.drew) / beat) < step) return false; this.drew = now; return true;
+  }
+
+  /** Milliseconds between this screen's beats: the usual shortest gap, so slow frames do not pass for a slow screen. */
+  beat(now) {
+    const g = now - (this.was || now), G = this.gaps; this.was = now;
+    if (g > 1 && g < 60) { G.push(g); if (G.length >= 90) { G.sort((a, b) => a - b); this.hz = G[9]; G.length = 0; } }
+    return this.hz;
   }
 
   /** After each picture: the frame rate, and Automatic steps down when frames stay slow in play. */

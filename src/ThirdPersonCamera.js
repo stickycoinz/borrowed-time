@@ -65,8 +65,11 @@ export class ThirdPersonCamera {
   }
 
   rotate(deltaX, deltaY, freeLook = false) {
-    // Guard against Chromium Windows pointer-lock entry spikes
-    if (Math.abs(deltaX) > 160 || Math.abs(deltaY) > 160) return;
+    // Chrome on Windows now and then reports a leap the hand never made. A quick turn is not one: it is judged by how long it
+    // took, and by whether the hand was already going that way, or a fast flick on a slow frame would be thrown away.
+    const now = performance.now(), far = Math.hypot(deltaX, deltaY), took = Math.min(80, now - (this.moved || 0)), was = this.swing || [0, 0]; this.moved = now;
+    const same = took < 80 && deltaX * was[0] + deltaY * was[1] > 0 && far < 5 * Math.hypot(...was); this.swing = [deltaX, deltaY];
+    if (far > Math.max(160, took * 20) && !same) { this.swing = was; return; }
     const sens = 0.0024 * prefs.look; if (prefs.invertX) deltaX = -deltaX; if (prefs.invertY) deltaY = -deltaY;
     if (freeLook) {
       this.freeLookYawOffset -= deltaX * sens;

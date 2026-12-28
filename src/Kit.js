@@ -186,6 +186,43 @@ function alignWayfindingSigns(id, batch) {
   texts.push(m)
  }
 }
+/**
+ * Everything of one cloth that never moves becomes one mesh: a deck is drawn in a fifth of the calls, and nothing looks different.
+ * bits: [{geo,list}], list holding each copy's matrix. A lone copy turned inside out by a mirror keeps its faces outward, as a Mesh of its own did.
+ */
+function welded(bits){
+ let nv=0,ni=0;for(const {geo,list} of bits){nv+=geo.attributes.position.count*list.length;ni+=(geo.index?geo.index.count:geo.attributes.position.count)*list.length}
+ const out=new T.BufferGeometry(),names=Object.keys(bits[0].geo.attributes),A={},idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni),v=new T.Vector3(),N=new T.Matrix3();let at=0,ii=0
+ for(const n of names)A[n]=new Float32Array(nv*bits[0].geo.attributes[n].itemSize)
+ for(const {geo,list} of bits)for(const m of list){
+  const c=geo.attributes.position.count,flip=list.length===1&&m.determinant()<0;N.getNormalMatrix(m)
+  for(const n of names){const a=geo.attributes[n],k=a.itemSize,o=A[n]
+   for(let i=0;i<c;i++){
+    if(n==='position'||n==='normal'||n==='tangent'){v.fromBufferAttribute(a,i);if(n==='position')v.applyMatrix4(m);else if(n==='normal')v.applyNormalMatrix(N);else v.transformDirection(m);const q=(at+i)*k;o[q]=v.x;o[q+1]=v.y;o[q+2]=v.z;if(k===4)o[q+3]=a.getW(i)}
+    else for(let j=0;j<k;j++)o[(at+i)*k+j]=a.getComponent(i,j)
+   }}
+  const q=geo.index,cnt=q?q.count:c;for(let i=0;i<cnt;i+=3){const w=j=>at+(q?q.getX(i+j):i+j);idx[ii++]=w(0);idx[ii++]=w(flip?2:1);idx[ii++]=w(flip?1:2)}
+  at+=c
+ }
+ for(const n of names)out.setAttribute(n,new T.BufferAttribute(A[n],bits[0].geo.attributes[n].itemSize))
+ out.setIndex(new T.BufferAttribute(idx,1));out.computeBoundingBox();out.computeBoundingSphere();return out
+}
+/** Doors of one make are drawn together, seventy at a time; only one that is swinging is worked out again. */
+function hangTogether(s,g){
+ const kinds=new Map(),live=[],m=new T.Matrix4();g.updateMatrixWorld(true)
+ for(const v of s.doorVisuals.values())for(const {face} of v.leaves){const pivot=face.parent;if(pivot?.parent!==g)continue
+  const mine=[];face.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material))mine.push(o)})
+  for(const o of mine){const local=new T.Matrix4();for(let q=o;q!==face;q=q.parent){q.updateMatrix();local.premultiply(q.matrix)}
+   const key=o.geometry.uuid+o.material.uuid+o.castShadow+o.receiveShadow;if(!kinds.has(key))kinds.set(key,[]);kinds.get(key).push({o,face,pivot,local})}}
+ const put=(e)=>{e.face.updateMatrix();e.im.setMatrixAt(e.i,m.multiplyMatrices(e.pivot.matrix,e.face.matrix).multiply(e.local));e.im.instanceMatrix.needsUpdate=true;e.was=e.face.rotation.y}
+ for(const list of kinds.values()){if(list.length<3)continue
+  const {o}=list[0],im=new T.InstancedMesh(o.geometry,o.material,list.length);im.name='Doors · '+(o.name||o.material.name);im.castShadow=o.castShadow;im.receiveShadow=o.receiveShadow;im.matrixAutoUpdate=false
+  list.forEach((e,i)=>{e.im=im;e.i=i;e.pivot.updateMatrix();put(e);e.o.removeFromParent();live.push(e)});im.computeBoundingSphere();im.boundingSphere.radius+=1.2;g.add(im)}
+ g.userData.swing=()=>{for(const e of live)if(e.face.rotation.y!==e.was)put(e)}
+}
+/** Nobody works out where the thousands of things on a deck out of sight are. What it missed, it makes up when it is next seen. */
+function rests(g){g.userData.deckPart=true;const place=g.updateMatrixWorld;let owed=false;g.updateMatrixWorld=function(force){if(!this.visible){owed||=!!force;return}const f=force||owed;owed=false;this.userData.swing?.();place.call(this,f)}}
+const WELD=!new URLSearchParams(location.search).has('noweld')
 export function requestChunk(s,id){
  if(s.loadedChunks.has(id))return Promise.resolve(s.loadedChunks.get(id))
  if(s.loadingPromises.has(id))return s.loadingPromises.get(id)
@@ -214,16 +251,22 @@ export function requestChunk(s,id){
  if(performance.now()-start>2){await frame();start=performance.now()}
  }
  alignWayfindingSigns(id,batch)
+ const weld=new Map(),whole=WELD&&id!=='Boat.main'&&id!=='lift.cab'   // boats and the lift are taken apart in play
  for(const [shape,list] of batch){
+ if(!list.length)continue
  const geo=s.shape(shape)
  const isSignText = (shape===345||shape===418||shape===498||id==='C.main'&&[393,394,395,396,430,353].includes(+shape))
  const mat = deckMaterial(s,id,shape) || (isSignText ? (s.signGoldMat ??= new T.MeshStandardMaterial({name:'signGold',color:0xffe082,emissive:0x6b470c,emissiveIntensity:0.55,metalness:0.72,roughness:0.24})) : shape==154 ? (s.leafMat ??= new T.MeshStandardMaterial({name:'palmLeaf',color:0x4d7a33,roughness:.55,side:T.DoubleSide})) : s.materials[s.kit.geo[shape].mat])
+ const casts=!!meta.deck&&!id.includes('ceiling')&&stands(geo,list,s.getDeckFloor(meta.deck))
+ if(whole&&!Array.isArray(mat)&&!Object.keys(geo.morphAttributes).length&&geo.attributes.position.count*list.length<=12000&&!list.some(m=>m.wardrobe)){
+  const key=mat.uuid+casts+Object.entries(geo.attributes).map(([n,a])=>n+a.itemSize).sort();if(!weld.has(key))weld.set(key,{mat,casts,bits:[]});weld.get(key).bits.push({geo,list});continue}
  let mesh
  if(list.length===1){mesh=new T.Mesh(geo,mat);mesh.matrix.copy(list[0]);mesh.matrixAutoUpdate=false}
  else{mesh=new T.InstancedMesh(geo,mat,list.length);list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.computeBoundingSphere()}
- bindParts(mesh,list);mesh.receiveShadow=true;mesh.castShadow=!!meta.deck&&!id.includes('ceiling')&&stands(geo,list,s.getDeckFloor(meta.deck));g.add(mesh)
+ bindParts(mesh,list);mesh.receiveShadow=true;mesh.castShadow=casts;g.add(mesh)
  if(performance.now()-start>2){await frame();start=performance.now()}
  }
+ for(const {mat,casts,bits} of weld.values()){const mesh=new T.Mesh(welded(bits),mat);mesh.matrixAutoUpdate=false;mesh.receiveShadow=true;mesh.castShadow=casts;g.add(mesh);if(performance.now()-start>2){await frame();start=performance.now()}}
  if(c.gates.length){
  s.liftGateMeshes.set(meta.deck,foldingGate(s,g,s.getDeckFloor(meta.deck)))
  }
@@ -243,7 +286,8 @@ export function requestChunk(s,id){
  const aft=e[14]>0,m=passageSign(s,meta.deck,aft);m.scale.setScalar(1.7);m.position.set(e[12],e[13],e[14]+(aft?-.064:.064));m.rotation.y=aft?Math.PI:0;g.add(m)}
  doorPlates(s,g,c.instances.map(i=>i[0]))
  s.propSwap?.mount(g,c.instances.map(i=>i[0]))
- g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)o.matrixAutoUpdate=false});s.loadedChunks.set(id,g)
+ if(WELD)hangTogether(s,g)
+ g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)o.matrixAutoUpdate=false});rests(g);await s.warm?.(g);s.loadedChunks.set(id,g)
  if(performance.now()-start>2)await frame()
  return g
  }).finally(()=>s.loadingPromises.delete(id))

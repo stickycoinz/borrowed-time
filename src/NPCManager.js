@@ -58,6 +58,39 @@ const C_WATCH = [
 // They are made with everyone else but stay out of `npcs`, so nothing before the alarm ever picks one.
 const CABIN_GUESTS = 16, GUEST_TPL = NPC_ROLE_TEMPLATES.filter(t => t.role === 'passenger');
 
+/** The heights of whatever lies straight under a point, highest first: what a Raycaster finds, without testing things that are not there. */
+const colI = new THREE.Matrix4(), colW = new THREE.Matrix4(), colO = new THREE.Vector3(), colD = new THREE.Vector3(), colR = new THREE.Ray(), colB = new THREE.Vector3();
+function under(roots, x, y, z, far, all = false) {
+  const out = [];
+  const test = (g, side, world) => {
+    if (!g.boundingBox) g.computeBoundingBox();
+    colI.copy(world).invert(); colR.origin.set(x, y, z).applyMatrix4(colI); colR.direction.set(x, y - far, z).applyMatrix4(colI).sub(colR.origin);   // t runs 0..1 over the drop
+    if (!colR.intersectBox(g.boundingBox, colB)) return;
+    const p = g.attributes.position, a = p.isInterleavedBufferAttribute || p.normalized ? null : p.array, k = p.itemSize, idx = g.index?.array, n = idx ? idx.length : p.count;
+    const { x: ox, y: oy, z: oz } = colR.origin, { x: dx, y: dy, z: dz } = colR.direction, X = a ? (i) => a[i * k] : (i) => p.getX(i), Y = a ? (i) => a[i * k + 1] : (i) => p.getY(i), Z = a ? (i) => a[i * k + 2] : (i) => p.getZ(i);
+    for (let i = 0; i < n; i += 3) {
+      const i0 = idx ? idx[i] : i, i1 = idx ? idx[i + 1] : i + 1, i2 = idx ? idx[i + 2] : i + 2, ax = X(i0), ay = Y(i0), az = Z(i0);
+      const e1x = X(i1) - ax, e1y = Y(i1) - ay, e1z = Z(i1) - az, e2x = X(i2) - ax, e2y = Y(i2) - ay, e2z = Z(i2) - az;
+      const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
+      if (side === THREE.FrontSide ? det <= 0 : side === THREE.BackSide ? det >= 0 : det === 0) continue;
+      const tx = ox - ax, ty = oy - ay, tz = oz - az, u = (tx * px + ty * py + tz * pz) / det; if (u < 0 || u > 1) continue;
+      const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (dx * qx + dy * qy + dz * qz) / det; if (v < 0 || u + v > 1) continue;
+      const t = (e2x * qx + e2y * qy + e2z * qz) / det; if (t >= 0 && t <= 1) out.push(y - t * far);
+    }
+  };
+  const each = (o) => { if (!all && !o.visible && o.userData.deckPart) return; one(o); for (const c of o.children) each(c); };   // a deck out of sight is not under anybody
+  const near = (s, m) => { colO.copy(s.center).applyMatrix4(m); const r = s.radius * m.getMaxScaleOnAxis(); return Math.abs(colO.x - x) <= r && Math.abs(colO.z - z) <= r && colO.y - r <= y && colO.y + r >= y - far; };
+  const one = (o) => {
+    if (!o.isMesh || o.isSkinnedMesh || !o.geometry?.attributes.position) return; const side = [].concat(o.material)[0]?.side ?? THREE.FrontSide;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = o.geometry.boundingSphere;
+    if (!o.isInstancedMesh) { if (near(s, o.matrixWorld)) test(o.geometry, side, o.matrixWorld); return; }
+    if (o.boundingSphere && !near(o.boundingSphere, o.matrixWorld)) return;
+    for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, colW); colW.premultiply(o.matrixWorld); const e = colW.elements; if ((e[0] || e[2]) && near(s, colW)) test(o.geometry, side, colW); }
+  };
+  roots.forEach(each);
+  return out.sort((a, b) => b - a);
+}
+
 export class NPCManager {
   /** Which action clip a Build 29 character plays this frame: [key or null, restart a one-shot]. */
   _actFor(n) {
@@ -77,12 +110,10 @@ export class NPCManager {
   /** Hip height above the floor for whatever this person sits on: one ray down onto the ship (never the crowd).
    *  Casino stools are 0.84 m, dining chairs ~0.46 m; the hip joint sits ~9 cm above the seat. */
   _seatHip(n) {
-    const rc = this._seatRay ||= new THREE.Raycaster();
-    rc.set(new THREE.Vector3(n.pos.x, n.pos.y + 1.15, n.pos.z), new THREE.Vector3(0, -1, 0));
-    rc.far = 0.9;
+    const key = [n.pos.x, n.pos.y, n.pos.z].map((v) => v.toFixed(2)).join(), kept = this._seats ||= new Map(); if (kept.has(key)) return kept.get(key);   // chairs stay where they are
     const ship = this.parentGroup.children.filter((c) => c !== this.group && c.visible && !/player/i.test(c.name));
-    const hit = rc.intersectObjects(ship, true).find((h) => !h.object.isSkinnedMesh && h.point.y - n.pos.y > 0.3);
-    return hit ? hit.point.y - n.pos.y + 0.09 : null;
+    const at = (all) => under(ship, n.pos.x, n.pos.y + 1.15, n.pos.z, 0.9, all).find((h) => h - n.pos.y > 0.3), top = at(false) ?? at(true);
+    if (top != null) kept.set(key, top - n.pos.y + 0.09); return top != null ? top - n.pos.y + 0.09 : null;
   }
 
   constructor(parentGroup, shipLoader, collisionWorld, navSystem) {
