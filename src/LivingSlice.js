@@ -1324,7 +1324,7 @@ export class LivingSlice {
       this.hud?.showToast?.('Talk and lift are on E now · Tap E to talk · Hold E for the wheel');
       return true;
     }
-    if (e.code === 'KeyE') {
+    if (e.code === 'KeyE' && !(this.lens?.pass && this.lens.own === 'thing')) {
       if (this._canInteractSafe()) {
         e.preventDefault();
         this._openSafe();
@@ -1773,7 +1773,7 @@ export class LivingSlice {
     const lock = this.oneGlass.prompt() || this.lockpick.prompt();
     if (lock) {
       html = lock;
-    } else if (this._canInteractSafe()) {
+    } else if (this._canInteractSafe() && this.lens?.owner() !== 'thing') {
       html = '<kbd>E</kbd><span>Crack Reception Strongbox' + (this.run.hasAshworthKey ? ' (Key Ready)' : '') + '</span>' + this._watchPrompt(this.reception.seen()) + this._stylePrompt(null, this.reception.seen(), this.run.tale.value);
     } else if(this._nearBoat()){
       const b=this._nearBoat(), why=this._boardBlock(), left=boatLeft(b,this.run.clockSec);
@@ -2425,6 +2425,9 @@ export class LivingSlice {
     }
     const pt = this._projectToScreen(worldPos, yOffset);
     if (!pt) { el.hidden = true; return; }
+    // Whole on the screen, and beside the card in the corner instead of over it (LitHud.js says where that is).
+    const card = this.cardBox, wide = 26 + (el.querySelector('.ls-pin-label')?.textContent.length || 0) * 3.6; pt.x = Math.max(wide, Math.min(innerWidth - wide, pt.x));
+    if (card && pt.y < card.bottom + 44 && pt.x + wide > card.left) pt.x = card.left - wide;
     el.style.left = `${pt.x.toFixed(1)}px`;
     el.style.top = `${pt.y.toFixed(1)}px`;
     el.hidden = false;
@@ -2449,16 +2452,16 @@ export class LivingSlice {
     for(const b of this.boats){
       b.ring.visible=this.player.currentDeck==='Boat';b.ring.material.opacity=.73;
       const left=boatLeft(b,this.run.clockSec), lbl=b.pin.querySelector('.ls-pin-label');
-      const txt=this.run.clockSec<BOATS_OPEN?b.name+' · lashed until '+clockAt(BOATS_OPEN):left===0?b.name+' · lowered away':b.name+' · [E] Board'+(left!=null?' · '+Math.ceil(left)+'s':'');
+      const txt=this.run.clockSec<BOATS_OPEN?b.name+' · lashed until '+clockAt(BOATS_OPEN):left===0?b.name+' · lowered away':b.name+(left!=null?' · '+Math.ceil(left)+'s':'');
       if(lbl.textContent!==txt)lbl.textContent=txt;
       b.ring.visible=b.ring.visible&&left!==0&&this.run.clockSec>=BOATS_OPEN;
-      this._placePin(b.pin,b.pos,1.65,true,'Boat');
+      this._placePin(b.pin,b.pos,1.65,this._nearBoat()!==b,'Boat');
     }
     const dWhisper = p.distanceTo(this.gossipMidPos);
     this._placePin(this.dom.pinWhisper, this.gossipMidPos, 2.15, !this._heardPair() && dWhisper < 26 && !this._gossipGone());
     if (this.dom.pinWhisperLabel) this.dom.pinWhisperLabel.textContent = 'EAVESDROP · Chatting Guests · ' + dWhisper.toFixed(1) + ' m';
-    this.dom.pinAshworthLabel.textContent=this.run.tale.owner+' · '+(this.reception.mood()||'Hold E · Lift from behind');
-    this.dom.pinSafeLabel.textContent='Reception Strongbox · '+(this.reception.atDesk?'Steward on watch':'[E]');
+    this.dom.pinAshworthLabel.textContent=this.run.tale.owner+' · '+(this.reception.mood()||'Lift from behind');
+    this.dom.pinSafeLabel.textContent='Reception Strongbox · '+(this.reception.atDesk?'Steward on watch':'Nobody at the desk');
     this.dom.pinWhisper.classList.toggle('near', dWhisper <= 4.5);
 
     // 2. Lord Ashworth marker (after lead triggered, until key & combo both done)
@@ -2468,7 +2471,7 @@ export class LivingSlice {
     }
 
     // 3. Strongbox marker (after lead triggered, until cracked)
-    this._placePin(this.dom.pinSafe, this.strongboxPos, 1.65, this.run.leadTriggered && !this.run.safeCracked && !this.boxDrowned);
+    this._placePin(this.dom.pinSafe, this.strongboxPos, 1.65, this.run.leadTriggered && !this.run.safeCracked && !this.boxDrowned && !this._canInteractSafe());
 
   }
 

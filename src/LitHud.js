@@ -79,7 +79,9 @@ body.gl #tdStruggle{top:73%;transform:translate(-50%,-50%);box-sizing:border-box
 body.gl #tdStruggle .td-bar{height:16px;border:1px solid rgba(222,190,122,.55);border-radius:3px;overflow:hidden;background:rgba(16,16,15,.7)}body.gl #tdStruggle .td-bar i{background:${OR}}
 body.gl.td-busy #glSide,body.gl.td-busy #glWho{visibility:hidden}
 body.gl .ar-prompt{padding:7px 12px;font:500 14px/1.5 ${FONT};text-transform:none;${GLASS};${LIT}}
-body.gl.gl-person #arPrompt{display:none!important}
+body.gl.gl-fight :is(#glSide,#glWho,#glNews,.ls-whisper-bar,#arPrompt,.ls-world-pin:not(.hunt):not(.extract)){visibility:hidden!important}
+body.gl.gl-fight #glObj footer{display:none}
+body.gl:not(.gl-teach):not(.gl-fight) #arms:not(.up) .k{display:none!important}
 body.gl #evPrompt{bottom:28vh;padding:9px 15px;font:500 15px/1.5 ${FONT};${GLASS};${LIT}}
 body.gl .ls-bottom-stack{width:min(620px,56vw);bottom:62px;max-height:calc(100vh - 240px)}
 body.gl .ls-bottom-stack .ls-action-prompt,body.gl .ls-bottom-stack .ls-whisper-bar{font:500 15px/1.45 ${FONT};${GLASS};${LIT}}
@@ -146,9 +148,13 @@ export class LitHud {
     b.toggle('gl', on); b.toggle('gl-menu', on && menu); b.toggle('gl-off', on && !!this.hud.hudHidden);
     this.ui.hidden = !on || L.dom.liveHud.hidden;
     placePanels(L);
-    if (!on) { this.rows = this.goal = this.last = null; for (const n of this.news.splice(0)) n.el.remove(); b.remove('gl-person'); return; }
+    if (!on) { this.rows = this.goal = this.last = null; for (const n of this.news.splice(0)) n.el.remove(); b.remove('gl-fight', 'gl-teach'); this.hot = 0; L.cardBox = null; return; }
     const toast = this.hud.el.toast; if (toast) toast.classList.toggle('alert', /^WANTED|poisoned/.test(toast.textContent));
-    this._objective(); this._news(dt); this._person(dt, menu); const say = this.lens.hint || (L.oneGlass?.busy ? '' : L.mingle.tip._raw) || ''; keyed(L.mingle.tip, say); L.mingle.tip.hidden = !say; this._beside(dt); this._map(dt);
+    // A fight clears the air: only what helps you out of it stays. The hints about blending in and your gun are for the first half minute, and for when somebody is on to you.
+    const F = L.fists; if (F?.swing) this.hot = 1.5; else this.hot = Math.max(0, (this.hot || 0) - dt);
+    const fight = !!(L.gun?.on || this.hot > 0 || L.heat?.chase && !L.heat.chase.searching || L.hunter?.level === 3 || L.takedown?.struggle); b.toggle('gl-fight', fight);
+    const teach = (this.taught ||= 0) < 30; if (teach && !menu) this.taught += dt; b.toggle('gl-teach', teach); const wary = L.hunter?.level > 0 || (L.heat?.value || L.heat?.level || 0) > 12;
+    this._objective(); this._news(dt); this._person(dt, menu); const say = this.lens.hint || (L.oneGlass?.busy || !teach && !wary && /^(Hold SPACE|B {2}Follow|L {2}Sit)/.test(L.mingle.tip._raw || '') ? '' : L.mingle.tip._raw) || ''; keyed(L.mingle.tip, say); L.mingle.tip.hidden = !say; this._beside(dt); this._map(dt);
   }
 
   /** Your options hang in the air by your shoulder, bent round you, on the side away from whoever you face. */
@@ -226,14 +232,14 @@ export class LitHud {
     const goal = g && !g.hidden ? g.innerHTML : '', open = rows.filter(([, d]) => !d).length;
     const said = (open ? open + (open === 1 ? ' lead' : ' leads') + ', ' : '') + 'your goal'; if (said !== this._count) this.count.textContent = 'Notes · ' + (this._count = said);
     const key = (r) => r[0] + r[1], same = (r) => r[0].split(' · ')[0] + r[1];
-    if (this.rows) for (const r of rows) if (!this.rows.has(key(r)) && !this.was.has(same(r))) this._post((r[1] ? '✓  ' : '') + r[0], r[1] ? 'done' : '');
+    if (this.rows) for (const r of rows) if (!this.rows.has(key(r)) && !this.was.has(same(r)) && (r[1] || !/^Reception box/.test(r[0]))) this._post((r[1] ? '✓  ' : '') + r[0], r[1] ? 'done' : '');
     this.rows = new Set(rows.map(key)); this.was = new Set(rows.map(same));
     const asks = !!g?.querySelector('kbd') && !g.hidden;             // it wants a key pressed: stays until answered
-    if (goal !== this.goal) { this.pin?.el.remove(); this.news = this.news.filter((n) => n !== this.pin); this.pin = goal ? this._post('', g.className, goal) : null; this.goal = goal; }
+    if (goal !== this.goal) { this.pin?.el.remove(); this.news = this.news.filter((n) => n !== this.pin); this.pin = goal && (asks || this.goal) ? this._post('', g.className, goal) : null; this.goal = goal; }
     if (this.pin && asks) this.pin.t = 1;
     for (const n of this.news) { n.t -= dt; n.el.classList.toggle('out', n.t < 0.5); if (n.t <= 0) n.el.remove(); }
     this.news = this.news.filter((n) => n.t > 0);
-    this.feed.style.top = this.obj.offsetTop + this.obj.offsetHeight + 8 + 'px';
+    const under = this.obj.offsetTop + this.obj.offsetHeight; this.feed.style.top = under + 8 + 'px'; L.cardBox = { left: this.obj.offsetLeft - 8, bottom: under + this.feed.offsetHeight };
     this.feed.hidden = !L.style?.ui.hidden && !asks;                   // the pay card has that spot while it is up
   }
   _post(text, cls, html) {
@@ -245,16 +251,15 @@ export class LitHud {
 
   _person(dt, menu) {
     const L = this.L, p = L.player, lens = this.lens, quiet = menu || lens.open || p.isHiding || p.isSeated || L.oneGlass?.busy || L.takedown?.busy || !lens.live();
-    const n = quiet ? null : lens.target(), t = this.raid.i.nearestPrompt;
-    const thing = !!t && t.kind !== 'npc' || L._canInteractSafe() || L._canExtract();
-    document.body.classList.toggle('gl-person', !!n && !thing);
+    const seen = quiet ? null : lens.target(), n = seen && (lens.wanted(seen) || seen.pos.distanceTo(p.position) < 1.7 || L._canTalk(seen) || !L.liftBlock(seen)) ? seen : null;   // nobody you can do nothing with
+    const own = lens.owner(), thing = own !== 'person';
     this.who.hidden = !n; if (!n) { this.last = null; return; }
-    const block = L.liftBlock(n), hold = [!block && 'lift', 'study', L.hunter?.slot(n) && 'accuse', L.evening?.step.slot(n) && 'poison'].filter(Boolean).join(', ');
+    const block = L.liftBlock(n), hold = block ? 'More' : 'Lift, or more';
     const eyes = block ? '' : L.whoHtml || '', sig = n.id + n.name + thing + hold + eyes;
     if (sig !== this._sig) {
       this._sig = sig; const kids = [node('h5', '', n.name || n.role)], line = (k, s) => { const e = node('p'); e.append(node('kbd', '', k), s); return e; };
       if (!thing) kids.push(line('E', 'Talk'));
-      kids.push(line('Hold E', hold[0].toUpperCase() + hold.slice(1)));
+      kids.push(line('Hold E', hold));
       if (eyes) { const e = node('div', 'eyes'); e.innerHTML = eyes; kids.push(e); }
       this.who.replaceChildren(...kids); this.w = this.who.offsetWidth; this.h = this.who.offsetHeight;
     }

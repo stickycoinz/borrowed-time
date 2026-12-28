@@ -47,6 +47,9 @@ const SALOON_TABLE_NOTES = [
  * - Forward Elevator (lift.forward) 5 stops + sliding gates
  * - Full playable Blackjack mini-game at A.smoking.card01.serve
  */
+/** A long name is cut between words, never in the middle of one. */
+const short = (s, n = 30) => { if (s.length <= n) return s; const c = s.slice(0, n), i = c.lastIndexOf(' '); return (i > 12 ? c.slice(0, i) : c) + '…'; };
+
 export class InteractionManager {
   constructor(shipLoader, collisionWorld, audioManager, scene) {
     this.shipLoader = shipLoader;
@@ -331,7 +334,7 @@ export class InteractionManager {
     }
 
     // 5. Nearby NPCs — Talk / Eavesdrop (makes the ship feel genuinely alive!)
-    if (npcManager) {
+    if (npcManager && !(this.living?.mode === 'live' && this.living.lens)) {   // aboard, Lens.js says who you are looking at
       for (const npc of npcManager.npcs) {
         if (npc.aboard) continue;   // already sitting in a lifeboat
         if (!npc.visible || npc.deck !== deck || npc.casinoGuest) continue;
@@ -353,6 +356,7 @@ export class InteractionManager {
       const isCard = m.id === 'A.smoking.card01.serve' || m.id === 'A.smoking.card02.serve';
       const isInspectable = m.kind === 'loot' || m.kind === 'outfit' || m.kind === 'hide' ||
         m.kind === 'exit' || m.kind === 'serve' || m.kind === 'work' || isCard;
+      if (m.kind === 'serve' && !isCard && this.living?.mode === 'live') continue;   // a laid table is only furniture
       if (m.kind === 'work' && m.room === 'E.stores') continue;   // the Red Room: no linen to inspect here any more
       if (!isInspectable||(this.raid||this.living?.mode==='live')&&m.kind==='exit') continue;
       if(m.kind==='hide'&&this.raid&&this.shipLoader.cabins.has(m.room))continue
@@ -367,17 +371,17 @@ export class InteractionManager {
       if (d < (m.jewel?2.18:2.4)) {
         let label = 'Inspect';
         if (isCard) label = 'Play Blackjack';
-        else if (m.kind === 'loot') label = m.underworld ? `Steal · ${m.label} ($${m.value.toLocaleString()})` : (m.label ? `Collect · ${m.label.slice(0, 22)}` : 'Collect Loot');
+        else if (m.kind === 'loot') label = m.underworld ? `Steal · ${m.label} ($${m.value.toLocaleString()})` : (m.label ? `Collect · ${short(m.label)}` : 'Collect Loot');
         else if (m.kind === 'outfit') label = this.living?.mode === 'live' ? 'Change clothes' : 'Change Disguise';
         else if (m.kind === 'hide') label = player.isHiding ? 'Leave Cover' : 'Hide Here';
         else if (m.kind === 'exit') label = 'Activate Extraction Signal';
         else if (m.kind === 'serve') label = 'Inspect Dining Table';
-        else if (m.kind === 'work') label = m.label ? `Inspect · ${m.label.slice(0, 22)}` : 'Inspect Station';
+        else if (m.kind === 'work') label = m.label ? `Inspect · ${short(m.label)}` : 'Inspect Station';
 
         if(m.kind==='loot'&&this.living?.mode==='live'){
           if(m.underworld)label=`Steal · ${m.label} ($${m.value.toLocaleString()})`;
           else if(m.jewel)label=`Steal · ${m.label} ($${(m.value||350).toLocaleString()})`;
-          else label='Take '+(m.label||'cache').slice(0,22)+' · $'+this.living.lootValue(m,bonusFor(m));
+          else label='Take '+short(m.label||'cache')+' · $'+this.living.lootValue(m,bonusFor(m));
         }
         else if(m.jewel)label='Take '+m.label+'   £'+prizeValue(this.raid,m)
         consider({ kind: 'marker', marker: m, isCard, label }, d + (m.kind === 'serve' ? 0.35 : 0), [m.pos[0], m.pos[1] + (m.underworld && m.room === 'E.stores' ? 0.6 : 1.15), m.pos[2]]);   // the till stands on the bar: 1.15 more put it out of reach

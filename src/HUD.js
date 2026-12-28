@@ -367,7 +367,7 @@ export class HUD {
 
     // World-projected floating contextual [E] prompt
     if (this.el.prompt && this.el.promptText) {
-      const prompt = interaction.raid?.cross?.active||interaction.raid?.job===3&&interaction.nearestPrompt?.marker?.jewel?null:interaction.nearestPrompt;
+      const prompt = interaction.raid?.cross?.active||interaction.raid?.job===3&&interaction.nearestPrompt?.marker?.jewel?null:interaction.living?.mode==='live'&&interaction.living.lens&&interaction.living.lens.owner()!=='thing'?null:interaction.nearestPrompt;
       if (prompt && !this.pauseOpen && !this.mapOpen && !this.blackjackOpen) {
         this.el.promptText.textContent = prompt.label;
         this.el.prompt.hidden = false;

@@ -78,7 +78,7 @@ export class Lens {
       if (e.code !== 'KeyE' || !this.live()) return;
       stop(e);
       if (e.repeat || this.down) return;
-      this.down = true;
+      this.down = true; this.own = this.owner(); this.aim = this.target();   // what you were looking at when you pressed
       this.start = performance.now();
       this.timer = setTimeout(() => this.begin(), 220);
     }, true);
@@ -235,7 +235,8 @@ export class Lens {
 
   target() {
     const r = this.r, p = r.p;
-    if (p.isHiding || r.drag) return null;
+    if (p.isHiding || r.drag) return this.looked = null;
+    const now = performance.now(); if (now - (this.lookedAt || 0) < 8) return this.looked; this.lookedAt = now;   // asked several times a frame
     const f = this.tp.getForwardXZ();
     let best = Infinity, who = null;
     for (const n of r.npcs.npcs) {
@@ -243,11 +244,33 @@ export class Lens {
       const v = n.pos.clone().sub(p.position), d = v.length();
       if (d > 3.4 || !r.clear(p.position, n.pos)) continue;
       const dot = (v.x * f.x + v.z * f.z) / (d || 1);
-      if (dot < 0.42) continue;
-      const score = d + 2 * (1 - dot) - (r.travel?.some(a => a.n === n) ? 1.3 : 0);
+      if (dot < 0.3) continue;
+      // Who you are looking at, before who is nearest; the one you are after wins a close call, and it does not flicker between two.
+      const side = this.off(n.pos.x, n.pos.z); if (side > (this.wanted(n) ? 1.7 : 1.15)) continue;   // out at the edge of the view
+      const score = d * 0.6 + side * 1.3 - (this.wanted(n) ? 0.9 : 0) - (n === this.looked ? 0.3 : 0);
       if (score < best) { best = score; who = n; }
     }
-    return who;
+    return this.looked = who;
+  }
+
+  /** How far to the side of the middle of the screen a spot is, in metres. */
+  off(x, z) { const c = this.living?.camera?.position || this.r.p.position, f = this.tp.getForwardXZ(); return Math.abs((x - c.x) * f.z - (z - c.z) * f.x); }
+  wanted(n) {
+    const L = this.living, R = L?.run; if (this.r.travel?.some((a) => a.n === n)) return true; if (L?.mode !== 'live' || !R) return false;
+    return n === L.cast?.ashworth && R.leadTriggered && !R.hasAshworthKey && !R.safeCracked || !!R.jobs?.some((j) => j.holder === n && j.stage !== 'done' && j.stage !== 'unknown');
+  }
+  /** What a tap of E is for right now. One answer, and every prompt on the screen goes by it: 'safe', 'boat', 'thing', 'person' or ''. */
+  owner() {
+    const L = this.living, r = this.r; let t = r.i.nearestPrompt; if (L?.mode !== 'live') return t ? t.kind === 'npc' ? 'person' : 'thing' : '';
+    if (r.p.isHiding) return 'thing';
+    const at = t?.worldPos, far = at ? this.off(at[0], at[2]) : Infinity, way = t && (t.kind === 'door' || t.kind === 'hide' || t.kind?.startsWith('lift'));   // a crowd in a doorway must not keep you from the door
+    if (t && !way && far > 1.5 && t.dist > 1) t = null;
+    const fixed = L._canInteractSafe?.() ? ['safe', L.strongboxPos] : L._canExtract?.() ? ['boat', null] : null;
+    if (fixed) return fixed[1] && t && far + 0.35 < this.off(fixed[1].x, fixed[1].z) ? 'thing' : fixed[0];
+    const n = this.target(), talk = n && L._canTalk(n), side = talk ? this.off(n.pos.x, n.pos.z) : Infinity;
+    if (!t) return talk ? 'person' : '';
+    if (!talk) return 'thing';
+    return way ? (side < 0.3 && far > 0.9 ? 'person' : 'thing') : side + (this.wanted(n) ? -0.4 : 0) < far - 0.15 ? 'person' : 'thing';
   }
 
   tap() {
@@ -256,8 +279,10 @@ export class Lens {
     // Dragging a body: E hides it where there is somewhere to hide it, otherwise E still opens doors.
     if (this.living?.takedown?.drag && this.living.takedown._stowSpot()) { this.living.takedown._stow(); return; }
     if (r.p.isHiding) return this.send('KeyE');
-    if (this.living?.mode === 'live' && (this.living._canInteractSafe?.() || this.living._canExtract?.())) {
-      return this.send('KeyE');
+    if (this.living?.mode === 'live') {
+      if (this.own === 'safe' || this.own === 'boat') return this.send('KeyE');
+      if (this.own === 'person' && this.aim) return this.talk(this.aim);
+      if (!this.own && t) return;   // nothing was offered: nothing happens
     }
     if (r.cross?.active) { this.pulse = 'KeyT'; this.keys.KeyT = true; return; }
     if (t?.kind === 'hide' && r.cover) {
@@ -292,7 +317,7 @@ export class Lens {
   begin() {
     if (!this.down || !this.live() || this.open) return;
     const r = this.r;
-    this.n = this.target();
+    const n = this.aim; this.n = n && !n.down && n.deck === r.p.currentDeck && n.pos.distanceTo(r.p.position) < 3.6 ? n : this.target();
     if (!this.n) return;
     this.a = r.travel?.find(a => a.n === this.n) || null;
     this.list = this.slots();
