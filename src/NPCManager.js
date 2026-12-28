@@ -102,6 +102,7 @@ export class NPCManager {
     if (n.stagger > 0) return ['Stagger', false];
     if (n.inspection && n.check) return [n.check.t?.kind === 'bed' ? 'SearchLow' : 'Search', false];
     if (n.swing > 0.02) return ['Punch', swingStart];
+    if (n.jab) return ['Jab', false];
     if (n.standing != null) return ['Rise', false];
     if (n.gesture > 0) return ['Search', false];   // handing something over (TwelfthShare.js)
     return [null, false];

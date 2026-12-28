@@ -207,6 +207,7 @@ export class Force {
     if (n.flight || p.activeStair || n.onStair || p.inLift !== !!n.inLift && p.inLift) return 'NOT ON THE STAIRS';
     if (p.position.distanceTo(n.pos) > REACH) return 'MOVE CLOSER';
     if (kind === 'ko' && !this._behind(n)) return 'GET BEHIND THEM';
+    if (n.squared && !this._behind(n)) return 'THEIR FISTS ARE UP';
     const step = this.L.evening?.step; if (step?._protected(n)) return 'YOU STILL NEED THEM'; if (n.remote == null && step?.of(n)?.immune?.(n)) return 'NOT THIS ONE';
     return this.plan(kind, n) ? '' : 'NO ROOM HERE';
   }
@@ -277,6 +278,7 @@ export class Force {
     if (d.s != null) {
       if (d.s !== M.me || M.pvp.finished || M.pvp.dying || M.pvp.safe || this.busy || this.L.mode !== 'live' && this.L.mode !== 'transition' || this.L.boarding || this.p.isHiding || this.p.activeStair || this.p.inLift || !M.pvp.reachable(from)) return no('cannot');
       if (flat({ x: d.at[0], z: d.at[2] }, this.p.position) > 4) return no('far');
+      if (this.L.fists?.stops(by.pos)) return no('guard');
     } else {
       const n = M.world.npc(d.n); if (!n || n.dead || n.down || n.stashed || n.taken || n.flight || n.owner != null && n.owner !== from) return no('npc');
       if (from !== M.me && !M.world.near(r, n)) return no('far'); if (this.L.evening?.step.of(n)?.immune?.(n)) return no('immune');

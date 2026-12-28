@@ -37,6 +37,7 @@ Object.assign(EXTRA, {
   Search: [MX + 'ual1_core.glb', 'Interact', {}],               // checking a wardrobe or cupboard
   SearchLow: [MX + 'ual1_core.glb', 'Fixing_Kneeling', {}],     // kneeling to look under a bed
   Punch: [MX + 'ual1_core.glb', 'Punch_Cross', {}],
+  Jab: [MX + 'ual1_core.glb', 'Punch_Jab', {}],
   Down: [MX + 'ual1_core.glb', 'Death01', {}],                  // knocked down: falls and stays on the floor
   GetUp: [MX + 'ual2_core.glb', 'LayToIdle', {}],
   Rise: [MX + 'ual1_core.glb', 'Sitting_Exit', {}],             // standing up from a chair
@@ -44,8 +45,8 @@ Object.assign(EXTRA, {
   Stagger: [MX + 'ual1_core.glb', 'Hit_Chest', {}], // flinch after you break free (UAL2 Hit_Knockback ends on the floor)
 });
 export const SIT_LOOPS = ['SitRest', 'SitCards', 'SitTalk', 'SitType'];
-export const ACTS = ['Search', 'SearchLow', 'Punch', 'Down', 'GetUp', 'Rise', 'Struggle', 'Stagger'];
-const ONCE = ['Punch', 'Down', 'GetUp', 'Rise', 'Stagger'];
+export const ACTS = ['Search', 'SearchLow', 'Punch', 'Down', 'GetUp', 'Rise', 'Struggle', 'Stagger', 'Jab'];
+const ONCE = ['Punch', 'Jab', 'Down', 'GetUp', 'Rise', 'Stagger'];
 
 /**
  * Build 29 characters (BT-29-Grok-Handoff): four approved Mixamo characters (65 joints, clips

@@ -67,6 +67,7 @@ export class Evening {
     document.head.append(css); document.body.append(this.dom);
     this.step = new StepIn(this);
     fetch('./assets/story/voice-by-key.json').then((r) => r.json()).then((v) => { this.voices = v; }).catch((e) => console.warn('[Evening] voices', e));
+    fetch('./assets/story/voice-lines.json').then((r) => r.json()).then((v) => { this.lines = v; }).catch((e) => console.warn('[Evening] lines', e));
   }
 
   /** Before anyone is given back their own walk. */
@@ -148,8 +149,10 @@ export class Evening {
     return v.seconds;
   }
 
-  /** Something said that has no recording. */
-  say(n, who, text, seconds) { if (this.shadow) return; if (!this.alone) this.L.match?.world.say({ n: n.id, w: who, x: text, s: seconds }); if (this._near(n)) this._caption(who, text, seconds); }
+  /** The recording of these words in this person's mouth, if there is one (assets/story/voice-lines.json). */
+  spoken(who, text) { return this.lines?.[who + '|' + text] || null; }
+  /** Something said that has no key, and perhaps a recording. */
+  say(n, who, text, seconds) { if (this.shadow) return; if (!this.alone) this.L.match?.world.say({ n: n.id, w: who, x: text, s: seconds }); if (this._near(n)) { this._caption(who, text, seconds); const v = this.spoken(who, text); if (v) this._play(v, 0.9 * (1 - this._away(n) / HEAR) ** 0.6); } }
   _caption(who, text, seconds) { this.dom.textContent = who + ': “' + text + '”'; this.dom.style.opacity = 1; this.quietIn = seconds + 1; }
   _away(n) { const p = this.L.player; return n.deck === p.currentDeck ? Math.hypot(n.pos.x - p.position.x, n.pos.z - p.position.z) : 99; }
   _near(n) {

@@ -494,17 +494,17 @@ const perfActors = () => npcManager.npcs.map((n) => ({
     pos: n.pos,
     model: n.model,
     visible: n.visible && !n.stashed,
-    priority: !!(n.inspection || n.gripped || n.fallen || n.swing || (n.mode && n.mode !== 'Patrol') || raid?.drag === n),
+    priority: !!(n.inspection || n.gripped || n.fallen || n.swing || n.squared || n.jab || (n.mode && n.mode !== 'Patrol') || raid?.drag === n),
     ref: n,
   }));
 function stepSim(dt) {
-  const held=living?.takedown?.pre(dt,keys)||living?.oneGlass?.pre(dt)||living?.fists?.pre(dt)||living?.gun?.pre(dt,keys)
+  const held=living?.takedown?.pre(dt,keys)||living?.oneGlass?.pre(dt)||living?.fists?.pre(dt,keys)||living?.gun?.pre(dt,keys)
   if(!held&&!living?.tools?.pre(dt,keys)&&!storyPose(dt)&&!(raid?.phase==='live'&&raid.cross?.prepare(dt,keys,tpCam.getSteeringYaw()))&&!living?.mingle?.prepare(dt,keys))player.update(dt, keys, tpCam.getSteeringYaw(), interaction.lift, audio);
   departures(raid,dt,keys);interaction.update(dt, player, npcManager, tpCam.getForwardXZ());
   if(raid?.holdGuard||living?.oneGlass?.owns)interaction.nearestPrompt=null
   if(raid?.phase==='live')raid.update(dt,keys,tpCam.getForwardXZ())
   crowdPerf.update(dt, camera, player.position, perfActors());
-  npcManager.update(dt, player, player.currentDeck, interaction, crowdPerf);animateGuests(dt);animateCabinets(raid,dt);living?.takedown?.update(dt,keys);if(living?.mode==='live'||match?.on)living?.force?.update(dt);
+  npcManager.update(dt, player, player.currentDeck, interaction, crowdPerf);animateGuests(dt);animateCabinets(raid,dt);living?.takedown?.update(dt,keys);if(living?.mode==='live'||match?.on){living?.force?.update(dt);living?.fists?.update(dt)}
   deckManager.update(dt, player.position, player.activeStair, player.inLift);shipLoader.tickLights(dt);
   showCabins({ s: shipLoader, p: player, i: interaction });
   showUnderworld(shipLoader, player, interaction, dt);

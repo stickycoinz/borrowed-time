@@ -299,6 +299,7 @@ export class Heat {
       const near = n.pos.distanceTo(b);
       const grabbing = !c.searching && near < GRAB_RANGE && (visible || (p.isHiding && c.seen < 1.0));
       c.grab = grabbing ? c.grab + dt : Math.max(0, c.grab - dt * 2);
+      if (L.fists?.fights(n) || L.force?.busy) c.grab = 0;   // somebody you have hit wants to hit you back, not take your arm
       if (c.grab >= GRAB_SEC && !n.stagger) {
         // Takedown.js: a hand on you starts a struggle, not the end of the voyage.
         if (p.activeStair) return this.pursuit._haul(c);
@@ -376,7 +377,7 @@ export class Heat {
     }
     if (!c || this.L.isModalOpen()) { this.pin.hidden = true; return; }
     const label = this.pin.lastChild;
-    const t = c.sweep ? this.L.hiding.pin(c) : c.searching ? `${c.n.name} · ${c.spot > 0.05 ? 'WATCHING YOU ' + '▮'.repeat(Math.ceil(c.spot * 5)) : c.lost > 0 ? 'looking around ' + Math.max(0, Math.ceil(LOSE_AFTER - c.lost)) + 's' : 'coming to look'}` : c.grab > 0 ? `${c.n.name} · GRABBING YOU` : c.lost > 0 ? `${c.n.name} · searching ${Math.max(0, Math.ceil(LOSE_AFTER - c.lost))}s` : `${c.n.name} · after you`;
+    const t = c.sweep ? this.L.hiding.pin(c) : this.L.fists?.fights(c.n) ? `${c.n.name} · ${this.L.fists.sign}` : c.searching ? `${c.n.name} · ${c.spot > 0.05 ? 'WATCHING YOU ' + '▮'.repeat(Math.ceil(c.spot * 5)) : c.lost > 0 ? 'looking around ' + Math.max(0, Math.ceil(LOSE_AFTER - c.lost)) + 's' : 'coming to look'}` : c.grab > 0 ? `${c.n.name} · GRABBING YOU` : c.lost > 0 ? `${c.n.name} · searching ${Math.max(0, Math.ceil(LOSE_AFTER - c.lost))}s` : `${c.n.name} · after you`;
     if (label.textContent !== t) label.textContent = t;
     this.L._placePin(this.pin, c.n.pos, 2.15, true, c.n.deck);
   }

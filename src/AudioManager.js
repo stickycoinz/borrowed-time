@@ -328,7 +328,7 @@ export class AudioManager {
   }
 
   /** Punchy muffled impact + cloth thump for X ambush knockout or counter. */
-  playKnockout() {
+  playKnockout(k = 1) {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     this.sfxCount++;
@@ -338,7 +338,7 @@ export class AudioManager {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(142, t);
     osc.frequency.exponentialRampToValueAtTime(36, t + 0.17);
-    og.gain.setValueAtTime(0.42, t);
+    og.gain.setValueAtTime(0.42 * k, t);
     og.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
     osc.connect(og).connect(this.compressor);
     osc.start(t);

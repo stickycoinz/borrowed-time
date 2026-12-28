@@ -3,6 +3,7 @@
 //   Only pictures: who was hit, and what became of them, is settled in Fists.js and Gun.js.
 import { THREE as T } from './three.js?v=20261223-wheel1';
 import { postPose } from './BT29.js?v=20261223-wheel1';
+import { fingers } from './Blade.js?v=20261223-wheel1';
 import { lean, turnWorld, reach } from './Grip.js?v=20261223-wheel1';
 import { dustTexture } from './Tools.js?v=20261223-wheel1';
 
@@ -22,16 +23,30 @@ class Flinch {
 }
 /** The fist arrives where the face is. */
 class Aim {
-  constructor(actor, him) { Object.assign(this, { actor, him, k: 0 }); }
-  apply() { if (this.k > 0.01 && this.him.bones?.Head && this.him.model.parent) { const at = headOf(this.him), me = headOf(this.actor), d = me.clone().sub(at).setY(0).normalize(); at.addScaledVector(d, 0.13); at.y -= 0.01; reach(this.actor, 'Right', at, this.k); } }
+  constructor(actor, him, side = 'Right') { Object.assign(this, { actor, him, side, k: 0 }); }
+  apply() { if (this.k > 0.01 && this.him.bones?.Head && this.him.model.parent) { const at = headOf(this.him), me = headOf(this.actor), d = me.clone().sub(at).setY(0).normalize(); at.addScaledVector(d, 0.13); at.y -= 0.01; reach(this.actor, this.side, at, this.k); } }
+}
+
+/** Fists up in front of the chin, whatever the legs are doing. draw: the right hand pulled back, so you can see it coming. */
+class Guard {
+  constructor(actor) { Object.assign(this, { actor, k: 0, want: 0, right: 1, left: 1, draw: 0, was: [] }); }
+  apply() {
+    const A = this.actor, h = A.bones?.Head, k = this.k * this.k * (3 - 2 * this.k); if (k < 0.01 || !h || !A.model.parent) return;
+    const q = A.model.getWorldQuaternion(new Q()), f = new V(0, 0, 1).applyQuaternion(q), l = new V(1, 0, 0).applyQuaternion(q), twist = this.draw * k; if (twist > 0.01) lean(A, -0.1 * twist, 0, -0.62 * twist); const at = headOf(A), put = (a, b, c) => at.clone().addScaledVector(f, a).addScaledVector(l, b).add(new V(0, c, 0));
+    reach(A, 'Left', put(0.33, 0.08, -0.13), k * this.left); reach(A, 'Right', put(0.22, -0.1, -0.16).lerp(put(-0.12, -0.42, -0.05), this.draw), k * this.right);
+    for (const side of ['Left', 'Right']) for (const [b, shut] of fingers(A, side)) { let g = this.was.find((o) => o.b === b); if (!g) this.was.push(g = { b, base: b.quaternion.clone(), wrote: new Q(0, 0, 0, 0) }); if (!b.quaternion.equals(g.wrote)) g.base.copy(b.quaternion); b.quaternion.copy(g.base).slerp(shut, k); g.wrote.copy(b.quaternion); }
+  }
+  done() { for (const g of this.was) if (g.b.quaternion.equals(g.wrote)) g.b.quaternion.copy(g.base); }
 }
 
 export class Blows {
-  constructor(L) { Object.assign(this, { L, bent: new Set(), clouds: [], slides: new Map(), jump: null, last: 0 }); }
-  reset() { for (const b of this.bent) postPose.delete(b); this.bent.clear(); this.slides.clear(); this.jump = null; this.punch(null); for (const c of this.clouds) this._clear(c); this.clouds.length = 0; }
+  constructor(L) { Object.assign(this, { L, bent: new Set(), guards: new Map(), clouds: [], slides: new Map(), jump: null, last: 0 }); }
+  reset() { for (const g of this.guards.values()) { postPose.delete(g); g.done(); } this.guards.clear(); for (const b of this.bent) postPose.delete(b); this.bent.clear(); this.slides.clear(); this.jump = null; this.punch(null); for (const c of this.clouds) this._clear(c); this.clouds.length = 0; }
 
   flinch(actor, dir, k = 1, head = 1) { if (!actor?.bones) return; for (const b of this.bent) if (b.actor === actor) { postPose.delete(b); this.bent.delete(b); } const b = new Flinch(actor, dir, k, head); this.bent.add(b); postPose.add(b); }
-  punch(actor, him) { if (this.aim) postPose.delete(this.aim); this.aim = null; if (actor && him?.bones) postPose.add(this.aim = new Aim(actor, him)); }
+  punch(actor, him, side) { if (this.aim) postPose.delete(this.aim); this.aim = null; if (actor && him?.bones) postPose.add(this.aim = new Aim(actor, him, side)); }
+  /** Called every step for everybody whose fists are up; whoever is not mentioned puts them down. */
+  guard(actor, o) { let g = this.guards.get(actor); if (!g) { if (!actor?.bones) return; this.guards.set(actor, g = new Guard(actor)); postPose.add(g); } g.want = 2; Object.assign(g, o); }
   /** Back a step, never through anything. pos: a Vector3 that is moved. */
   slide(who, pos, dir, far, set) { const d = dir.clone().setY(0).normalize(); this.slides.set(who, { pos, d, left: far, set }); }
   jolt(k, side = 0) { this.jump = { k, side, at: performance.now() }; }
@@ -46,6 +61,7 @@ export class Blows {
   _clear(c) { c.g.removeFromParent(); for (const b of c.bits) b.s.material.dispose(); }
 
   after(dt, cam) {
+    for (const [a, g] of this.guards) { const up = g.want > 0; g.want--; g.k = Math.max(0, Math.min(1, g.k + (up ? dt / 0.13 : -dt / 0.18))); if (!g.k && !up || !a.model.parent) { postPose.delete(g); g.done(); this.guards.delete(a); } }
     for (const b of this.bent) { b.t += dt; if (b.t > 0.75) { postPose.delete(b); this.bent.delete(b); } }
     for (const c of [...this.clouds]) {
       c.t += dt; if (c.t > LIFE) { this._clear(c); this.clouds.splice(this.clouds.indexOf(c), 1); continue; }

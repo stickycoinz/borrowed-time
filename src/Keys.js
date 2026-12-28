@@ -21,7 +21,7 @@ export const GROUPS = [
     ['Digit1', 'Throw coins, or first answer', ['Digit1']], ['Digit2', 'Quick change, or second answer', ['Digit2']], ['Digit3', 'Snuff, or third answer', ['Digit3']],
     ['KeyY', 'Swap your goal', ['KeyY']], ['KeyX', 'Give up, once you are in the water', ['KeyX']],
   ]],
-  ['Fighting', [['GunAim', 'Hold: draw and aim', ['Mouse2', 'KeyG']], ['GunFire', 'Punch. While aiming: fire', ['Mouse0']]]],
+  ['Fighting', [['GunAim', 'Hold: draw and aim', ['Mouse2', 'KeyG']], ['GunFire', 'Punch. While aiming: fire', ['Mouse0']], ['Guard', 'Hold: put your fists up', ['KeyR', 'Mouse3']]]],
   ['The screen', [
     ['KeyJ', 'Notes', ['KeyJ']], ['KeyM', 'Deck plan', ['KeyM']], ['KeyV', 'Mute', ['KeyV']], ['KeyH', 'Hide the screen', ['KeyH']],
     ['Enter', 'Step aboard, from the menu', ['Enter']], ['Escape', 'This menu, or go back', ['Escape']],
@@ -43,7 +43,8 @@ export const onChange = (f) => { changed.add(f); };
   let o; try { o = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch { /* start with the usual keys */ }
   if (!o || typeof o !== 'object') return;
   prefs.invertY = o.invertY === true; prefs.invertX = o.invertX === true; if (o.look >= 0.2 && o.look <= 3) prefs.look = +o.look;
-  for (const id of ACTIONS.keys()) { const b = o.binds?.[id]; if (Array.isArray(b)) prefs.binds[id] = [0, 1].map((i) => (typeof b[i] === 'string' && !KEPT.test(b[i]) ? b[i].slice(0, 24) : '')); }
+  for (const id of ACTIONS.keys()) { const b = o.binds?.[id]; if (!b) { const taken = Object.values(o.binds || {}).flat(); prefs.binds[id] = prefs.binds[id].map((k) => (taken.includes(k) ? '' : k)); }   // a new action never takes a key you had given to something else
+    if (Array.isArray(b)) prefs.binds[id] = [0, 1].map((i) => (typeof b[i] === 'string' && !KEPT.test(b[i]) ? b[i].slice(0, 24) : '')); }
 })();
 
 export const nameOf = (code) => {

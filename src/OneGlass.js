@@ -106,7 +106,7 @@ body:has(#ogTalk:not([hidden])) #mingleTip{visibility:hidden}
   _next() {
     const t = this.talk; if (!t) return;
     if (++t.i >= t.lines.length) { this.talk = null; this.ui.hidden = true; this._quiet(); t.done?.(); return; }
-    const l = t.lines[t.i], v = l.k ? this._voice(l.k) : null, text = v?.text || l.text || '';
+    const l = t.lines[t.i], v = l.k ? this._voice(l.k) : this.L.evening?.spoken(l.who, l.text) || null, text = v?.text || l.text || '';
     if (!(v?.speaker === 'Player' || l.k?.includes('|player|'))) this.last = [v?.speaker || l.who, text];
     t.left = v ? v.seconds + 0.45 : 1.3 + text.length * 0.052;
     this._show(v?.speaker === 'Player' || l.k?.includes('|player|') ? 'You' : v?.speaker || l.who, text);

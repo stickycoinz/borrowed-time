@@ -14,9 +14,9 @@ import { dealing, dice, hashOf, seeded } from './Seed.js?v=20261223-wheel1';
 import { World } from './MatchWorld.js?v=20261223-wheel1';
 import { Rivals } from './Rivals.js?v=20261223-wheel1';
 
-const DECK = ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], ACT = [null, 'Down', 'Struggle', 'Stagger', 'Search', 'SearchLow', 'Punch', 'Rise', 'GetUp', 'Crouch'];
+const DECK = ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], ACT = [null, 'Down', 'Struggle', 'Stagger', 'Search', 'SearchLow', 'Punch', 'Rise', 'GetUp', 'Crouch', 'Jab'];
 const POSE_MS = 66, PEOPLE_MS = 100, ALL_MS = 2000, BEHIND = 110, BEHIND_CROWD = 200, FAR = 150, ME = 26, ONE = 11;
-const HID = 1, SAT = 2, LOW = 4, LIFT = 8, AWAY = 16, STAIR = 32;
+const HID = 1, SAT = 2, LOW = 4, LIFT = 8, AWAY = 16, STAIR = 32, FISTS = 64;
 const START = [['D', 0.1, 7.6], ['C', -1.2, 8.4], ['B', -3.1, 6], ['A', -1.5, 5.2], ['D', -7.3, 19.5], ['C', -7.3, -25.4], ['B', 6.9, 12], ['A', -7.9, -10], ['D', -3.9, -5.2]];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clampB = (v) => Math.max(0, Math.min(255, Math.round(v)));
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -257,7 +257,7 @@ export class Match {
       n.pos.set(out.x, out.y, out.z); n.facing = n.model.rotation.y = n.turn != null && n.turnUntil > t ? n.turn : out.h; n.deck = a.deck; n.huntSpeed = out.s;
       n.seated = !!(a.f & 1); n.stashed = !!(a.f & 2); n.lookTalk = !!(a.f & 4); n.isStaticCrowd = !!(a.f & 8); n.climbing = !!(a.f & 16);
       const act = a.act; n.down = act === 1 ? Math.max(n.down || 0, 0.4) : act === 2 ? Infinity : n.down === Infinity || n.down > 0.4 ? 0 : n.down;
-      n.dead = act === 2; if (act === 3) n.stagger = 0.25; n.gesture = act === 4 ? 0.25 : 0; n.inspection = act === 5 ? { net: true } : n.inspection?.net ? null : n.inspection; n.swing = act === 6 ? 0.3 : 0;
+      n.dead = act === 2; if (act === 3) n.stagger = 0.25; n.gesture = act === 4 ? 0.25 : 0; n.inspection = act === 5 ? { net: true } : n.inspection?.net ? null : n.inspection; n.swing = act === 6 ? 0.3 : 0; n.squared = act === 7; n.jab = act === 8;
       if (n.deck === this.P.currentDeck && n.huntSpeed > 0.2 && !n.seated) this.quietly(() => this.I.npcTouchNearbyDoors?.(n.deck, n.pos.x, n.pos.z));
     }
   }
@@ -265,7 +265,7 @@ export class Match {
     const r = this.rivals.get(n.remote), off = this.offs.get('p' + n.remote)?.off; if (r?.boat) return;   // Rivals._rowed has them
     if (!r || r.left || off == null || !between(n.buf, t - off - BEHIND, FAR, out)) { n.stashed = true; return; }
     const a = out.a; r.flags = a.f; n.pos.set(out.x, out.y, out.z); n.facing = n.model.rotation.y = out.h; n.deck = a.deck; n.huntSpeed = out.s;
-    n.stashed = !!(a.f & (HID | LIFT | AWAY)) || r.gone || t - r.at > 8000; n.seated = !!(a.f & SAT); n.crouch = !!(a.f & LOW); n.act = a.act; n.onStair = !!(a.f & STAIR);
+    n.stashed = !!(a.f & (HID | LIFT | AWAY)) || r.gone || t - r.at > 8000; n.seated = !!(a.f & SAT); n.crouch = !!(a.f & LOW); n.act = a.act; n.onStair = !!(a.f & STAIR); n.squared = !!(a.f & FISTS);
     if (n.seated) { n.seatHipFixed = a.hip || null; if (n.bt29 && a.hip) { n.bt29.seatStyle ||= 'SitTalk'; n.bt29.seatHip = a.hip; } }
     if (r.dead) { n.down = Infinity; n.dead = true; n.act = null; n.stashed = !!r.gone; }
     else if (n.deck === this.P.currentDeck && out.s > 0.2 && !n.seated) this.quietly(() => this.I.npcTouchNearbyDoors?.(n.deck, n.pos.x, n.pos.z));
@@ -282,7 +282,7 @@ export class Match {
   }
   _sendMe(t) {
     const p = this.P, L = this.L, A = p.anim, act = A.bt29?.act, v = new DataView(new ArrayBuffer(22)), away = this.pvp.finished;
-    let y = p.position.y, f = (p.isHiding ? HID : 0) | (p.isSeated ? SAT : 0) | (p.isCrouching ? LOW : 0) | (p.inLift ? LIFT : 0) | (away ? AWAY : 0) | (p.activeStair ? STAIR : 0);
+    let y = p.position.y, f = (p.isHiding ? HID : 0) | (p.isSeated ? SAT : 0) | (p.isCrouching ? LOW : 0) | (p.inLift ? LIFT : 0) | (away ? AWAY : 0) | (p.activeStair ? STAIR : 0) | (L.fists?.guarding ? FISTS : 0);
     v.setUint8(0, 1); v.setFloat64(1, t); v.setUint8(9, Math.max(0, DECK.indexOf(p.currentDeck))); v.setUint8(10, f); v.setUint8(11, Math.max(0, ACT.indexOf(act || null)));
     v.setInt16(12, wrap(p.facing) * 10000); v.setUint8(14, clampB((p.isSeated || L.isModalOpen() ? 0 : p.speed || 0) * 25)); v.setUint8(15, clampB((A.bt29?.seatHip || 0) * 100)); v.setInt16(16, p.position.x * 100); v.setInt16(18, y * 100); v.setInt16(20, p.position.z * 100);
     this.net.bin(v);
@@ -293,7 +293,7 @@ export class Match {
     if (!this.net.isHost && !this.owned.size) return;
     for (const n of this.M.npcs) {
       if (n.remote != null || !this.mine(n)) continue;
-      const act = n.dead ? 2 : n.down > 0 || n.fallen ? 1 : n.stagger > 0 ? 3 : n.gesture > 0 ? 4 : n.inspection && n.check ? 5 : n.swing > 0.02 ? 6 : 0;
+      const act = n.dead ? 2 : n.down > 0 || n.fallen ? 1 : n.stagger > 0 ? 3 : n.gesture > 0 ? 4 : n.inspection && n.check ? 5 : n.swing > 0.02 ? 6 : n.jab ? 8 : n.squared ? 7 : 0;
       const sp = this._speed(n, t), rec = [n.id, Math.max(0, DECK.indexOf(n.deck)) | (n.seated ? 8 : 0) | (n.stashed ? 16 : 0) | (n.talking ? 32 : 0) | (n.isStaticCrowd ? 64 : 0) | (n.climbing ? 128 : 0), act, clampB((wrap(n.facing) + Math.PI) / (Math.PI * 2) * 255), clampB(sp * 25), Math.round(n.pos.x * 100), Math.round(n.pos.y * 100), Math.round(n.pos.z * 100)];
       const key = rec.join(); if (!full && this.sent.get(n) === key) continue; this.sent.set(n, key); list.push(rec);
     }
