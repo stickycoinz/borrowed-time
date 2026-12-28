@@ -102,7 +102,7 @@ export class Reception {
       return;
     }
     const k = this.clerk, back = k && k.visible && !(k.waitTimer > 1.5) && ROUND[k.stopIdx] === DESK;   // a moment before he turns round
-    const s = n ? n.name + ' sees you · Esc to step back ' + bars(this.eyes) : C?.searching ? C.n.name + ' is coming to look' : back ? CLERK + ' is coming back' : 'No crew watching';
+    const s = n ? n.name + ' sees you · Esc to step back ' + bars(this.eyes) : C?.searching ? C.n.name + ' is coming to look' : back ? CLERK + ' is coming back' : this.L.hunter?.n && this.L.hunter.seen ? 'Somebody has an eye on you · Esc to step back' : 'No crew watching';
     const el = L.dom.safeWatch;
     if (el && el.textContent !== s) { el.textContent = s; el.classList.toggle('seen', !!(n || back || C)); }
   }

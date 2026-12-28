@@ -1836,8 +1836,8 @@ export class LivingSlice {
     // Who would see it if you pressed now: the same people Heat.js will act on.
     const w = this.lens?.observersOf?.(this.pickpocket.target) || [];
     const crew = w.find(n => ['steward', 'officer', 'guard'].includes(n.role));
-    const s = w.length ? 'Watched by ' + (crew || w[0]).name + (w.length > 1 ? ' and ' + (w.length - 1) + ' more' : '') : 'Nobody is watching';
-    if (this.dom.ppWatch.textContent !== s) { this.dom.ppWatch.textContent = s; this.dom.ppWatch.classList.toggle('seen', !!w.length); }
+    const s = w.length ? 'Watched by ' + (crew || w[0]).name + (w.length > 1 ? ' and ' + (w.length - 1) + ' more' : '') : this.hunter?.n && this.hunter.seen ? 'Somebody has an eye on you · Back off' : 'Nobody is watching';
+    if (this.dom.ppWatch.textContent !== s) { this.dom.ppWatch.textContent = s; this.dom.ppWatch.classList.toggle('seen', s !== 'Nobody is watching'); }
     const st = this.style.preview(this.pickpocket.target, w), said = st ? st.rank + ' +' + money(st.pay) + ' · ' + st.rows.map(r => r.name).join(' · ') : 'Seen: no style pay';
     if (this.dom.ppStyle.textContent !== said) this.dom.ppStyle.textContent = said;
     const a = this.pickpocket.angle - Math.PI / 2;

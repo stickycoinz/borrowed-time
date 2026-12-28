@@ -27,7 +27,7 @@ const FIRST = 45, NEXT = 75, AFTER_GRAB = 50;     // seconds before the first ma
 const ALARM = 150, LAST = 330;                    // ship's clock: the evacuation starts; he saves himself
 const FOLLOW = 30, DROP = 12, CLOSE = 100, GIVE_UP = 55;
 const SIGHT = 16, SIGHT_BLENDED = 1.5;
-const RATE = { lock: 22, safe: 18, lift: 14, run: 10, sneak: 7, room: 4, view: 1.2, calm: -1.5, unseen: -2.5, tail: -0.8, hidden: -5, blended: -7, lost: -8 };
+const RATE = { lock: 12, safe: 9, lift: 9, run: 10, sneak: 7, room: 4, view: 1.2, calm: -1.5, unseen: -2.5, tail: -0.8, hidden: -5, blended: -7, lost: -8 };
 const SAW_THEFT = 45, HEARD_THEFT = 12, HEAR = 25, FLOOR_EACH = 7, FLOOR_MAX = 45;
 const WALK = 1.25, TAIL = 1.7, CLOSING = 2.6, LUNGE = 3.4, LUNGE_AT = 1.8;   // you: walk 2.4, sprint 4.9
 const GRAB_AT = 1.2, GRAB_SEC = 0.8, MAKE_UP_MIND = 1.8;   // time between the last warning and his first step
@@ -391,6 +391,7 @@ export class Hunter {
   /** Takedown.js: you lost the struggle. A sailor stands guard at the brig, not the detective. */
   handOver(n) {
     if (n !== this.n) return n;
+    const L = this.L;
     this.grabbing = false;
     this._release(AFTER_GRAB);
     return this.npcs.find((o) => o.role === 'guard' && !L.match?.theirs(o) && !o.down && !o.stashed && !o.post && !o.transit && !o.isStaticCrowd && !o.climbing) ||
@@ -488,7 +489,7 @@ export class Hunter {
 
   // ---------------------------------------------------------------- the warning
   _level(v, dt) {
-    if (this.L.isModalOpen() && v < 3) v = 0;
+    if (this.L.isModalOpen() && v < 3 && !this.L.safe?.open && !this.L.pickpocket?.open) v = 0;   // with your hands busy you are still told
     this.levelT += dt;
     if (v === this.level || (v < this.level && v < 3 && this.levelT < 4)) return;
     if (v > this.level && v === 2) this.L.audio?.playHeartbeat?.(0.35 + v * 0.15);     // one beat, not a loop

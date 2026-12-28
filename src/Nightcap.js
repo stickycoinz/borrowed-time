@@ -162,6 +162,7 @@ export class Nightcap extends Play {
     this.cut('_other', at);
   }
   *_other(at) {
+      const O = this.O;
       yield* this._out('pike');
       if (at === 'bar' && this.t < LAST_CALL - 12 && !this.gone('celia')) { O.held4 = false; O.bet = true; this.people.celia.boat = null; this.n('celia').errand?.free(); O.stage = 'bar'; yield this.wait(1); return; }   // you will do instead
       yield this.say('celia', V('decline.turn.0|host|')); yield* this._out('celia');
