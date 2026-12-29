@@ -103,3 +103,9 @@ export function lightBox() {
   const g = new T.Group(), box = y.group('Machine case'), glass = new Yard().turn('bulb', [[0.001, 0], [0.014, 0.004], [0.016, 0.02], [0.036, 0.055], [0.037, 0.075], [0.022, 0.105], [0.006, 0.118], [0.001, 0.12]], V(0, h + 0.064, 0), 'y', 28).group('Machine lamp'); g.name = 'Bottled lightning';
   const lamp = glass.children[0]; lamp.material = lamp.material.clone(); lamp.castShadow = false; g.add(box, glass); g.userData.lit = (k) => { lamp.material.emissiveIntensity = 0.05 + 7 * k; }; g.userData.lit(0); return g;
 }
+/** Mrs Whitcomb's case: red leather, brass corners, half under the straw. */
+export function jewelCase() {
+  const y = new Yard(), w = 0.13, d = 0.085; y.box('velvet', -w, w, 0.004, 0.07, -d, d).box('velvet', -w + 0.004, w - 0.004, 0.074, 0.1, -d + 0.004, d - 0.004).box('brass', -w - 0.002, w + 0.002, 0.069, 0.075, -d - 0.002, d + 0.002);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) y.box('brass', a * w - 0.014, a * w + 0.014, 0.002, 0.03, b * d - 0.014, b * d + 0.014); y.turn('brass', [[0.001, 0], [0.014, 0], [0.014, 0.006], [0.001, 0.008]], V(0, 0.06, d), 'z', 20).ring('brass', 0.022, 0.004, V(0, 0.112, 0), 'z', 24);
+  const g = y.group('Jewel case'); g.rotation.x = -0.12; return g;
+}

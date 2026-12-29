@@ -29,6 +29,10 @@ export function fairGoals({ got, alive, thing, said, out }) {
     lamp: prize('Tuesday’s lightning', 1900, 'Leave with the drawings of Ada Voss’s lamp, or with what somebody was paid for them.', { drawings: 'fake' }, 'price', 'lampfee'),
     maze: prize('Something in her sleeve', 1800, 'Leave with whatever Rosalind Lacey is carrying tonight.', 'bonds', 'gift', 'widow'),
     clock: prize('To the minute', 1900, 'Leave with the Geneva prize watch. The real one.', 'watch'),
+    lion: prize('Under the lion', 2000, 'Leave with the Whitcomb rubies. They are in the straw.', 'rubies', 'price'),
+    liar: prize('For the cause', 1800, 'Leave with the strike fund, whoever has been trusted with it.', 'fund'),
+    hand: prize('Next, please', 1700, 'Leave with something from the Governor’s queue: the medal, or what his bodyguard was paid.', 'medal', 'bribe'),
+    lost: prize('Unclaimed', 1700, 'Leave with the purse she will not open, or with what is in it by then.', 'purse', 'haul'),
     balloon: prize('The Midway payroll', 1900, 'Leave with the Midway payroll, whoever has it by then.', 'payroll'),
   };
   // heard: any one of these. in: [story, part, who they are on another night]. gives: half the vault's number, or when nobody stands outside it.
@@ -54,6 +58,13 @@ export function fairGoals({ got, alive, thing, said, out }) {
     { id: 'f.tess', who: 'Tess Malloy', what: 'took a watch from under a bell in twenty seconds', in: ['clock', 'tess'], pays: 500, gives: 'watch', heard: ['clock:It goes beautifully. So do we.'] },
     { id: 'f.doyle', who: 'Captain Ames Doyle', what: 'will cut his own rope for two hundred dollars', in: ['balloon', 'doyle'], pays: 500, gives: 'watch', heard: ['balloon:Men in a hurry pay extra. Two hundred, and I keep my knife sharp.'] },
     { id: 'f.kate', who: 'Kate Sayle', what: 'sent her husband over the lake with a newspaper', in: ['balloon', 'kate'], pays: 700, gives: 'half', heard: ['balloon:He has yesterday’s newspaper. Good night, Captain.'] },
+    { id: 'f.otto', who: 'Otto Kranz', what: 'kept a lady’s rubies under a lion', in: ['lion', 'otto'], pays: 600, gives: 'watch', heard: ['lion:And in three weeks nobody has looked there. Would you?', 'lion:He has eaten them, Jem.'] },
+    { id: 'f.augusta', who: 'Augusta Whitcomb', what: 'is wearing the rubies she was paid for losing', in: ['lion', 'augusta'], pays: 1000, gives: 'half', heard: ['lion:I have them on, Miss Lund. Under my collar. Nobody has noticed.'] },
+    { id: 'f.max', who: 'Max Roth', what: 'runs a very good plot with nobody in it', in: ['liar', 'max'], pays: 600, gives: 'half', heard: ['liar:There is a very good plot. There is nobody in it.', 'liar:I am from the Treasury. ... Then who has been writing the pamphlets?'] },
+    { id: 'f.dan', who: 'Dan Corrigan', what: 'was paid to look at a ceiling', in: ['hand', 'dan'], pays: 900, gives: 'half', heard: ['hand:For two thousand dollars I would count the angels.', 'hand:I was looking at the ceiling. God forgive me, I was looking at the ceiling.'] },
+    { id: 'f.lyle', who: 'Lyle Betts', what: 'admires ceilings', in: ['hand', 'lyle'], pays: 800, gives: 'watch', heard: ['hand:It is a very fine ceiling, Mr Corrigan. A man might look up at it for a whole minute.'] },
+    { id: 'f.anna', who: 'Anna Reece', what: 'remembers perfectly well', in: ['lost', 'anna'], pays: 700, gives: 'half', heard: ['lost:I remembered him at the door. I remembered all of it. Please do not write that down.', 'lost:Nineteen purses and a wooden leg. She went to fetch me a glass of water.'] },
+    { id: 'f.victor', who: 'Victor Nash', what: 'marries women for as long as it takes to carry a purse', in: ['lost', 'victor'], pays: 600, gives: 'watch', heard: ['lost:Good gloves, no name, and a purse she holds with both hands. Well, now.', 'lost:Always. Wait here, my dear. I shall find us a cab.'] },
     { id: 'f.novak', who: 'Josef Novak', what: 'built a room with no handle on the inside', in: ['side', 'josef'], pays: 500, gives: 'watch', heard: ['side:novak'] },
   ];
   const T = 'The White City · Thieves', S = 'The White City · Storytellers', E = 'The White City · Everybody', been = (d) => (g) => g.tally.decks.has(d), by = (w) => (g) => out(g) && g.L.run.exit === w;
@@ -76,6 +87,10 @@ export function fairGoals({ got, alive, thing, said, out }) {
     ['f.lamp', S, 'Going once, going twice', 'Make two people bid against each other for Ada Voss’s drawings', (g) => (g.story('lamp')?.bids?.n || 0) > 0 && g.sold(thing(g, 'drawings') || {})],
     ['f.nine', S, 'Nine of him', 'See that Edwin Lacey stays out of the last corner', (g) => said(g, 'Edwin Lacey is warned')],
     ['f.watch', S, 'To the minute', 'Take the prize watch while the bell is off it', (g) => { const x = thing(g, 'watch'); return x?.holder === 'you' && x.had?.includes('hidden'); }],
+    ['f.lion', S, 'While he is at the other end', 'Take the rubies out of the lion’s cage yourself', (g) => { const x = thing(g, 'rubies'); return x?.holder === 'you' && x.had?.includes('hidden'); }],
+    ['f.name', S, 'One of four', 'Give Max Roth the right name', (g) => { const s = g.story('liar'); return !!s?.name_ && s.name_ === s.it_ && s.tw !== 'all'; }],
+    ['f.letter', S, 'Make him read it', 'Talk Walter Pruitt into using the letter', (g) => said(g, 'Walter Pruitt is asked to give him the letter')],
+    ['f.eyes', S, 'Without looking', 'See that Anna Reece does not go home with a stranger', (g) => said(g, 'Prudence Webb is warned about a husband')],
     ['f.rope', S, 'Men in a hurry', 'Cut the balloon’s rope before anybody else can', (g) => said(g, 'somebody else cuts the rope')],
     ['f.four', S, 'All four of them', 'Learn a name from all four of tonight’s stories', (g) => { const on = g.E.on.filter((s) => !['side', 'quarrel'].includes(s.id)); return on.length > 3 && on.every((s) => g.met.has(s.id)); }],
     ['f.wheel', E, 'Once around', 'Ride the great wheel all the way round', (g) => { const r = g.L.wheel?.riders.get('you'); return !!r && (!!r.home || (r.turns || 0) > 0); }],

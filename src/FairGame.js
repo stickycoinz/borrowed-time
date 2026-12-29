@@ -16,7 +16,7 @@ export const FAIR_FROM = [START[0], START[2], START[3], START[4]];
 const nothing = () => {}, still = (o, ...names) => { for (const n of names) if (o && typeof o[n] === 'function') o[n] = nothing; };
 
 export function installFair({ living: L, shipLoader: s, lighting, npcManager: M, player, hud, scene, fx }) {
-  s.level = () => fx.quality;
+  s.level = () => fx.quality; s.hour = () => (L.run.fairSec || 0) / 3;
   // ---- the ship's own business
   const fresh = L._freshRun.bind(L);
   L._freshRun = () => { const r = fresh(); Object.defineProperty(r, 'clockSec', { get: () => 0, set: nothing, enumerable: true }); r.fairSec = 0; return r; };
