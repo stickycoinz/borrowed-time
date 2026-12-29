@@ -84,11 +84,17 @@ export class Company {
   }
 
   tick(dt) {
+    const H = this.L.heat; if (H && !H.fistsKnow) { const hunt = H._hunt, F = this.F; H.fistsKnow = true; H._hunt = function (t) { const c = hunt.call(this, t), k = this.chase; if (k && F.fights(k.n)) k.grab = 0; return c; }; }   // he wants to hit you back, not take your arm
     // In a match the last word from the page that had him before can say he is free to stroll: he is not, while this page moves him.
     if (this.L.match) for (const n of [this.L.heat?.chase?.n, ...this.people]) if (n && !this.L.match.theirs(n) && !n.puppet) n.isStaticCrowd = true;
     if (this.F.ring.on && (this.meas = (this.meas || 0) - dt) <= 0) { this.meas = 0.25; this.top = Math.max(138, (document.getElementById('arToast')?.getBoundingClientRect().bottom || 0) + 46); }   // names stay below whatever is being said
-    this._help(dt); this._runs(dt); const L = this.L, b = this.two, r = this.run, put = (d, n, s) => { if (!n) { d.hidden = true; return; } if (d.lastChild.textContent !== s) d.lastChild.textContent = s; L._placePin(d, n.pos, 2.15, true, n.deck); };
-    put(this.pinTwo, b?.n, b && b.n.name + ' · ' + (b.at === 'come' ? 'COMING TO HELP' : this.F.signOf(b))); put(this.pinRun, r && r.t > -0.6 ? r.n : null, 'RUNNING FOR HELP'); this._apart();
+    this._help(dt); this._runs(dt);
+  }
+  /** The names over their heads, once everybody has stopped moving for this frame. */
+  late() {
+    const L = this.L, F = this.F, b = this.two, r = this.run, H = L.heat, put = (d, n, s) => { if (!n) { d.hidden = true; return; } if (d.lastChild.textContent !== s) d.lastChild.textContent = s; L._placePin(d, n.pos, 2.15, true, n.deck); };
+    if (H?.chase && F.fights(H.chase.n) && !H.pin.hidden) put(H.pin, H.chase.n, H.chase.n.name + ' · ' + F.sign);
+    put(this.pinTwo, b?.n, b && b.n.name + ' · ' + (b.at === 'come' ? 'COMING TO HELP' : F.signOf(b))); put(this.pinRun, r && r.t > -0.6 ? r.n : null, 'RUNNING FOR HELP'); this._apart();
   }
   /** Two names, one above the other rather than one on top of the other. */
   _apart() { const seen = []; for (const d of [this.L.heat?.pin, this.pinTwo, this.pinRun]) { if (!d || d.hidden) continue; let y = parseFloat(d.style.top); const x = parseFloat(d.style.left); for (const o of seen) if (Math.abs(o.x - x) < 230 && Math.abs(o.y - y) < 34) y = o.y + 36; d.style.top = y.toFixed(1) + 'px'; seen.push({ x, y }); } }

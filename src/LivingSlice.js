@@ -1422,7 +1422,7 @@ export class LivingSlice {
     }
 
     // Heat and stewards (Heat.js). Being caught ends the voyage here.
-    this.heat.update(dt);
+    this.heat.update(dt); this.fists?.company.late();
     this.hiding.update(dt);
     if (this.mode !== 'live') return;
     this.reception.update(dt);
