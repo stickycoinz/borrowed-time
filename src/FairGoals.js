@@ -33,6 +33,10 @@ export function fairGoals({ got, alive, thing, said, out }) {
     liar: prize('For the cause', 1800, 'Leave with the strike fund, whoever has been trusted with it.', 'fund'),
     hand: prize('Next, please', 1700, 'Leave with something from the Governor’s queue: the medal, or what his bodyguard was paid.', 'medal', 'bribe'),
     lost: prize('Unclaimed', 1700, 'Leave with the purse she will not open, or with what is in it by then.', 'purse', 'haul'),
+    cheese: prize('Finders are keepers', 1900, 'Leave with the Toronto diamond. It is in the cheese, or it was.', 'stone'),
+    tuner: prize('In writing', 1700, 'Leave with what the blind man wrote down, or with what somebody gave for it.', 'paper', 'rings', 'fee'),
+    builder: prize('The builder’s bill', 1800, 'Leave with the drawing of the hotel, or with the money that was owed for it.', 'plans', 'wages', 'rent', 'fee'),
+    share: prize('Protection', 1800, 'Leave with the captain’s cut, whoever has it by then.', 'cut'),
     balloon: prize('The Midway payroll', 1900, 'Leave with the Midway payroll, whoever has it by then.', 'payroll'),
   };
   // heard: any one of these. in: [story, part, who they are on another night]. gives: half the vault's number, or when nobody stands outside it.
@@ -65,6 +69,14 @@ export function fairGoals({ got, alive, thing, said, out }) {
     { id: 'f.lyle', who: 'Lyle Betts', what: 'admires ceilings', in: ['hand', 'lyle'], pays: 800, gives: 'watch', heard: ['hand:It is a very fine ceiling, Mr Corrigan. A man might look up at it for a whole minute.'] },
     { id: 'f.anna', who: 'Anna Reece', what: 'remembers perfectly well', in: ['lost', 'anna'], pays: 700, gives: 'half', heard: ['lost:I remembered him at the door. I remembered all of it. Please do not write that down.', 'lost:Nineteen purses and a wooden leg. She went to fetch me a glass of water.'] },
     { id: 'f.victor', who: 'Victor Nash', what: 'marries women for as long as it takes to carry a purse', in: ['lost', 'victor'], pays: 600, gives: 'watch', heard: ['lost:Good gloves, no name, and a purse she holds with both hands. Well, now.', 'lost:Always. Wait here, my dear. I shall find us a cab.'] },
+    { id: 'f.maud', who: 'Maud Flynn', what: 'carries a lump of wax the size of a diamond', in: ['cheese', 'maud'], pays: 800, gives: 'half', heard: ['cheese:A nice round lump of wax, just the size. He never did have good eyes.', 'cheese:This is wax. Look. You can put your thumb in it.'] },
+    { id: 'f.cobb', who: 'Elias Cobb', what: 'has Mrs Mackenzie’s diamond in his waistcoat', in: ['cheese', 'cobb'], pays: 700, gives: 'watch', heard: ['cheese:It went to the bank, madam, in the first week. ... It is in my waistcoat, as it happens. I like to have it by me.'] },
+    { id: 'f.caspar', who: 'Caspar Wynn', what: 'has been able to see since 1871', in: ['tuner', 'caspar'], pays: 600, gives: 'watch', heard: ['tuner:There is no step, Miss Tarr. There has never been a step.', 'tuner:You can see!', 'tuner:I was in the same room, madam. Nobody minds a blind man.'] },
+    { id: 'f.conrad', who: 'Conrad Vail', what: 'takes the F sharp with his thumb, and has done worse', in: ['tuner', 'conrad'], pays: 1000, gives: 'half', heard: ['tuner:You take the F sharp with your thumb. I have only ever heard one man do that.', 'tuner:I think that you do. I think that you looked up.', 'tuner:Conrad Vail. ... He helped to carry the coffin.'] },
+    { id: 'f.enoch', who: 'Enoch Fairley', what: 'shut the builder in behind his own panel', in: ['builder', 'enoch'], pays: 1000, gives: 'half', heard: ['builder:It is a small cupboard, and he is a large man. But then, he built it himself.', 'builder:There. Now it is finished.'] },
+    { id: 'f.gideon', who: 'Gideon Stroud', what: 'left himself a way in to every house he built', in: ['builder', 'gideon'], pays: 700, gives: 'watch', heard: ['builder:Press on the third flower from the left. ... There she goes.', 'builder:Eleven weeks, at forty dollars. And interest. And the rest is for the stair.'] },
+    { id: 'f.meeks', who: 'Captain Roland Meeks', what: 'sells people their own safety, at ten dollars a stall', in: ['share', 'meeks'], pays: 900, gives: 'half', heard: ['share:Fires are expensive, Mrs Oakes. A guard who looks the other way is cheap.', 'share:Two hundred. To the dollar. What honest people they are.'] },
+    { id: 'f.dill', who: 'Sergeant Ira Dill', what: 'wrote his captain’s resignation for him', in: ['share', 'dill'], pays: 800, gives: 'watch', heard: ['share:Ten dollars a stall, and two hundred stalls. I was never any good at sums, until this week.', 'share:Tell them it will be twelve dollars, from Monday.'] },
     { id: 'f.novak', who: 'Josef Novak', what: 'built a room with no handle on the inside', in: ['side', 'josef'], pays: 500, gives: 'watch', heard: ['side:novak'] },
   ];
   const T = 'The White City · Thieves', S = 'The White City · Storytellers', E = 'The White City · Everybody', been = (d) => (g) => g.tally.decks.has(d), by = (w) => (g) => out(g) && g.L.run.exit === w;
@@ -91,6 +103,10 @@ export function fairGoals({ got, alive, thing, said, out }) {
     ['f.name', S, 'One of four', 'Give Max Roth the right name', (g) => { const s = g.story('liar'); return !!s?.name_ && s.name_ === s.it_ && s.tw !== 'all'; }],
     ['f.letter', S, 'Make him read it', 'Talk Walter Pruitt into using the letter', (g) => said(g, 'Walter Pruitt is asked to give him the letter')],
     ['f.eyes', S, 'Without looking', 'See that Anna Reece does not go home with a stranger', (g) => said(g, 'Prudence Webb is warned about a husband')],
+    ['f.cheese', S, 'Up to the elbow', 'Take the diamond out of the cheese with your own hands', (g) => { const x = thing(g, 'stone'); return x?.holder === 'you' && x.had?.includes('hidden'); }],
+    ['f.tuner', S, 'He saw you coming', 'See that the blind tuner does not tune the last piano', (g) => said(g, 'Caspar Wynn is told who is asking for him')],
+    ['f.stair', S, 'On one drawing only', 'Find out about the stair behind the panel', (g) => !!g.L.run.hotelStair],
+    ['f.square', S, 'Something in their eyes', 'Have the Columbian Guard look the other way', (g) => !!g.L.run.squared],
     ['f.rope', S, 'Men in a hurry', 'Cut the balloon’s rope before anybody else can', (g) => said(g, 'somebody else cuts the rope')],
     ['f.four', S, 'All four of them', 'Learn a name from all four of tonight’s stories', (g) => { const on = g.E.on.filter((s) => !['side', 'quarrel'].includes(s.id)); return on.length > 3 && on.every((s) => g.met.has(s.id)); }],
     ['f.wheel', E, 'Once around', 'Ride the great wheel all the way round', (g) => { const r = g.L.wheel?.riders.get('you'); return !!r && (!!r.home || (r.turns || 0) > 0); }],

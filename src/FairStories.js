@@ -8,6 +8,7 @@ import { FairErrands } from './FairErrands.js?v=20261223-wheel1';
 import { FairPlay, FairQuarrel, DARK } from './FairPlay.js?v=20261223-wheel1';
 import { POOL as POOL2, TALK as TALK2 } from './FairStories2.js?v=20261223-wheel1';
 import { POOL as POOL3, TALK as TALK3 } from './FairStories3.js?v=20261223-wheel1';
+import { POOL as POOL4, TALK as TALK4 } from './FairStories4.js?v=20261223-wheel1';
 
 const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z);
 const GATE = [-180, -68.4], CAR = [1, 0, 2];      // which seat each of three takes
@@ -320,6 +321,7 @@ const TALK = {
   coat: { when: ['before', 'hung', 'alone'], row: ['The treasurer takes his coffee in Old Vienna. He sat us further off so that he could see his own coat.', ['It must be a good coat.', 'It is a brown one. I have seen better on a scarecrow.'], ['The treasurer of the whole Fair?', 'So the waiter says. The waiter says a great deal.'], ['Is he there now?', 'You ask that very quickly.']] },
   ...TALK2,
   ...TALK3,
+  ...TALK4,
   guest: { when: ['before', 'asked', 'away', 'warned'], row: ['A doctor asked my niece whether she was travelling alone. So polite. He lets rooms in Englewood.', ['I hope she said no.', 'I said it for her. He only bowed, and went on to the next girl.'], ['Where in Englewood?', 'Over a drugstore, he told her. One stop on the train, and very quiet.'], ['Is your niece alone now?', 'She is not, and you may go away.']] },
 };
 function rumour(E, id) { const live = E.on.filter((s) => TALK[s.id]?.when.includes(s.stage)); return id % 3 || !live.length ? null : TALK[live[Math.floor(id / 3) % live.length].id].row; }
@@ -331,6 +333,7 @@ const POOL = [
   { id: 'guest', S: DoctorsGuest, timed: true, early: [34, 42], middle: [58, 74], late: [84, 96], twist: ['shut', 'robs', 'sister', 'quill'] },
   ...POOL2,
   ...POOL3,
+  ...POOL4,
 ];
 const WHEN = { early: [34, 44], middle: [62, 80], late: [98, 114] };
 const WORDS = [

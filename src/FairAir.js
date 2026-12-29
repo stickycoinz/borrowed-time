@@ -38,9 +38,9 @@ export function beamOf(mesh) {
   const A = end(lo), B = end(hi), lamp = A.w < B.w ? A.m : B.m, tip = A.w < B.w ? B.m : A.m, long = lamp.distanceTo(tip), n = beams++, w = Math.max(A.w, B.w);
   const cone = new T.CylinderGeometry(w, 0.45, long, 40, 24, true); cone.translate(0, long / 2, 0); cone.applyQuaternion(new T.Quaternion().setFromUnitVectors(v.set(0, 1, 0), tip.clone().sub(lamp).normalize()));
   const m = new T.ShaderMaterial({
-    name: 'searchlight', transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { t: clock, long: { value: long }, n: { value: n } },
-    vertexShader: `uniform float t, n; varying vec3 N, E; varying float s; uniform float long;
-      void main() { float a = sin(t * 0.07 + n * 2.1) * 0.55, c = cos(a), q = sin(a); mat3 R = mat3(c, 0.0, -q, 0.0, 1.0, 0.0, q, 0.0, c); vec3 p = R * position; s = length(position) / long; vec4 e = modelViewMatrix * vec4(p, 1.0); E = -e.xyz; N = normalMatrix * (R * normal); gl_Position = projectionMatrix * e; }`,
+    name: 'searchlight', transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { t: clock, reach: { value: long }, n: { value: n } },
+    vertexShader: `uniform float t, n; varying vec3 N, E; varying float s; uniform float reach;
+      void main() { float a = sin(t * 0.07 + n * 2.1) * 0.55, c = cos(a), q = sin(a); mat3 R = mat3(c, 0.0, -q, 0.0, 1.0, 0.0, q, 0.0, c); vec3 p = R * position; s = length(position) / reach; vec4 e = modelViewMatrix * vec4(p, 1.0); E = -e.xyz; N = normalMatrix * (R * normal); gl_Position = projectionMatrix * e; }`,
     fragmentShader: `varying vec3 N, E; varying float s; void main() { float k = abs(dot(normalize(N), normalize(E))); gl_FragColor = vec4(1.0, 0.94, 0.8, 0.3 * pow(k, 2.2) * pow(max(0.0, 1.0 - s), 1.6)); }`,
   });
   const o = new T.Mesh(cone, m); o.name = 'Searchlight beam'; o.position.copy(lamp); o.frustumCulled = false; o.renderOrder = 5; return o;
