@@ -507,6 +507,11 @@ export class LivingSlice {
               <div class="ls-sec-title">What you can do</div>
               <div id="lsToolsGrid" class="ls-tools-grid"></div>
             </div>
+            <div class="ls-section" data-on="overview">
+              <div class="ls-sec-title">Playing together</div>
+              <p class="ls-why">You are paid to kill one of the others, and one of the others is paid to kill you. Follow the ring to your target and match the face. Killing them unseen, without running first, or with poison pays more. Kill a passer-by and you lose the contract.</p>
+              <p class="ls-why">You are told when your hunter is close, not who it is. Hit them hard from in front, or grab their arm when they come at you, and they lose the contract. Then you are paid.</p>
+            </div>
             <div class="ls-section" data-on="briefing">
               <div id="lsSkills"></div>
               <div class="ls-sec-title" style="margin-top:10px">Tools you can buy</div>

@@ -145,7 +145,7 @@ export class World {
     }
   }
   tellWorld(force) {
-    const m = this.L.muster, O = this.L.oneGlass, d = { known: [...this.known], doors: [...this.doors], seats: this.seatsSold, owners: this.M.M.npcs.filter((n) => n.owner != null).map((n) => [n.id, n.owner]), pvp: this.M.pvp.share(),
+    const m = this.L.muster, O = this.L.oneGlass, d = { known: [...this.known], doors: [...this.doors], seats: this.seatsSold, owners: this.M.M.npcs.filter((n) => n.owner != null).map((n) => [n.id, n.owner]), pvp: this.M.pvp.share(), deals: this.M.pvp.deals.share(),
       boats: (m?.boats || []).map((b) => [b.name, b.state, Math.round(b.t * 10) / 10, b.next, b.aboard.map((n) => [n.id, n.aboard.k, n.seated ? 1 : 0])]), crews: (m?.crews || []).map((c) => [c.n.id, c.b.name, c.lead ? 1 : 0, c.x, c.z, c.gone ? 1 : 0]), glass: this.glassOut(O) };
     const key = J(d), t = now(); if (!force && this.wKey === key && t - (this.wAt || 0) < AGAIN_MS) return; this.wKey = key; this.wAt = t; this.net.snap('w', d);
   }
@@ -166,7 +166,7 @@ export class World {
     for (const [id, open] of d.doors) if (this.doors.get(id) !== open) { this.doors.set(id, open); this.wantDoor.set(id, [open, now() + 4000]); }
     this.seatsSold = d.seats; const own = new Map(d.owners);
     for (const n of this.M.M.npcs) if (n.remote == null && n.owner !== this.me && (n.owner ?? null) !== (own.get(n.id) ?? null) && own.get(n.id) !== this.me) { n.owner = own.get(n.id) ?? null; n.puppet = true; }
-    this.boats = d; this.M.pvp.told(d.pvp); this.glassIn(d.glass);
+    this.boats = d; this.M.pvp.told(d.pvp); this.M.pvp.deals.told(d.deals); this.glassIn(d.glass);
   }
   heard({ from, k, d }) {
     if (!this.M.on) return; const host = from === this.net.host, mine = from === this.me;
@@ -182,7 +182,7 @@ export class World {
     if (k === 'tell' && host) return this.E.step.toast(d.x);
     if (k === 'caught' && host) return this.L._caught(d.by, d.o);
     if (k.startsWith('glass')) return this.glass(k, from, d);
-    if (k === 'v.take' || k === 'v.no' || k === 'p.pair' || k === 'p.free') return this.L.force?.heard(from, k, d);
+    if (k === 'v.take' || k === 'v.no' || k === 'p.pair' || k === 'p.free') { const m = k === 'p.free' && d.s === from && [...(this.L.force?.takes || [])].some((t) => t.d.s === d.s && t.d.by === d.by && t.d.f && t.broke == null); this.L.force?.heard(from, k, d); if (m) this.M.pvp.deals.stopped(d.by, d.s); return; }
     if (/^(p\.(aim|shot|hit)|v\.(shot|miss))$/.test(k)) return this.L.gun?.heard(from, k, d);
     if (k === 'v.fist' || k === 'p.fist') return this.L.fists?.heard(from, k, d);
     if (k === 'v.pick' || k === 'p.pick' || k === 'p.drop') return this.L.fists?.moves.heard(from, k, d);
