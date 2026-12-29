@@ -90,7 +90,7 @@ export class Settings {
   door(sure) {
     const L = this.L, M = this.match, on = !!M?.on, live = on || ['live', 'transition', 'foundering'].includes(L.mode); this.out.hidden = !live; if (!live) return this.out.replaceChildren();
     const b = (text, go, cls = '') => { const e = el('button', { type: 'button', textContent: text, className: cls }); e.onclick = go; return e; };
-    if (!sure) { const e = b('Leave this game', () => this.door(true)); e.id = 'btnLeave'; return this.out.replaceChildren(e); }
+    if (!sure) { const e = b('Leave this game', () => this.door(true)), f = L.first?.on && b('Skip the first job', () => { L.first.skip(); this.hud.setPauseOpen(false); }); e.id = 'btnLeave'; return this.out.replaceChildren(...(f ? [f] : []), e); }
     const over = M?.pvp?.finished, yes = b('Leave', () => this.leave(), 'go'); yes.id = 'btnLeaveYes';
     this.out.replaceChildren(el('p', { textContent: over ? 'Leave before the others have finished?' : 'You lose what you are carrying.' + (on ? ' The others play on without you.' : '') }), yes, b('Stay', () => { this.door(); }));
     yes.focus();

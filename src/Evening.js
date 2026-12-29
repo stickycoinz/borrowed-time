@@ -64,7 +64,7 @@ export class Evening {
     this.L = L; this.book = SHIP; this.on = []; this.log = []; this.heard = new Set(); this.cast = new Set(); this.seed = 0; this.used = new Set();
     try { this.mem = JSON.parse(localStorage.getItem(MEMORY)) || {}; } catch { this.mem = {}; }
     const css = document.createElement('style');
-    css.textContent = '#evHeard{position:fixed;left:50%;bottom:calc(28vh + 58px);transform:translateX(-50%);max-width:min(560px,86vw);z-index:26;pointer-events:none;text-align:center;color:#fff4dc;font:italic 500 17px/1.4 Georgia,serif;text-shadow:0 1px 3px #000,0 0 12px #000;opacity:0;transition:opacity .35s}';
+    css.textContent = '#evHeard{position:fixed;left:50%;bottom:138px;transform:translateX(-50%);width:max-content;max-width:min(520px,50vw);box-sizing:border-box;padding:8px 16px;border-radius:8px;background:rgba(9,14,18,.8);z-index:30;pointer-events:none;text-align:center;text-wrap:balance;color:#fff4dc;font:500 16px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;opacity:0;transition:opacity .35s}body:has(.ar-subtitle:not([hidden])) #evHeard{bottom:192px}@media(max-height:560px){#evHeard{bottom:112px;font-size:14px}}';
     this.dom = document.createElement('div'); this.dom.id = 'evHeard'; this.dom.setAttribute('aria-live', 'polite');
     document.head.append(css); document.body.append(this.dom);
     this.step = new StepIn(this);
@@ -159,7 +159,7 @@ export class Evening {
   /** The recording of these words in this person's mouth, if there is one (assets/story/voice-lines.json). */
   spoken(who, text) { return this.lines?.[who + '|' + text] || null; }
   /** Something said that has no key, and perhaps a recording. */
-  say(n, who, text, seconds) { if (this.shadow) return; if (!this.alone) this.L.match?.world.say({ n: n.id, w: who, x: text, s: seconds }); if (this._near(n)) { this._caption(who, text, seconds); const v = this.spoken(who, text); if (v) this._play(v, 0.9 * (1 - this._away(n) / HEAR) ** 0.6); } }
+  say(n, who, text, seconds, mouth = who) { if (this.shadow) return; if (!this.alone) this.L.match?.world.say({ n: n.id, w: who, x: text, s: seconds }); if (this._near(n)) { this._caption(who, text, seconds); const v = this.spoken(mouth, text); if (v) this._play(v, 0.9 * (1 - this._away(n) / HEAR) ** 0.6); } }
   _caption(who, text, seconds) { this.dom.textContent = who + ': “' + text + '”'; this.dom.style.opacity = 1; this.quietIn = seconds + 1; }
   _away(n) { const p = this.L.player; return n.deck === p.currentDeck ? Math.hypot(n.pos.x - p.position.x, n.pos.z - p.position.z) : 99; }
   _near(n) {

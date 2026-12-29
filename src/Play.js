@@ -55,7 +55,7 @@ export class Play {
     const p = this.people[key]; if (!p || this.gone(key) || this.E.shadow) return () => true;
     this.L.match?.world.say({ i: this.E.on.indexOf(this), p: key, k, x: text, h: this.hushed ? 1 : 0 }); const alone = this.E.alone; this.E.alone = true;
     let left; const near = this.E._near(p.n);
-    if (text) { left = (this.E.spoken(p.full, text)?.seconds ?? 1.05 + text.length * 0.055) + 0.35; this.E.say(p.n, this.hushed && !p.known ? p.n.name : p.full, text, left); if (near) this.E.heard.add(this.id + ':' + text); } else left = this.E.speak(p.n, k) + 0.35;
+    if (text) { left = (this.E.spoken(p.full, text)?.seconds ?? 1.05 + text.length * 0.055) + 0.35; this.E.say(p.n, this.hushed && !p.known ? p.n.name : p.full, text, left, p.full); if (near) this.E.heard.add(this.id + ':' + text); } else left = this.E.speak(p.n, k) + 0.35;
     this.E.alone = alone; if (near && !this.hushed) this.know(key);
     return (dt) => (left -= dt) <= 0;
   }

@@ -83,6 +83,7 @@ body.gl .ar-prompt{padding:7px 12px;font:500 14px/1.5 ${FONT};text-transform:non
 body.gl.gl-fight :is(#glSide,#glWho,#glNews,.ls-whisper-bar,#arPrompt,.ls-world-pin:not(.hunt):not(.extract)){visibility:hidden!important}
 body.gl.gl-fight #glObj footer{display:none}
 body.gl:not(.gl-teach):not(.gl-fight) #arms:not(.up) .k{display:none!important}
+body.gl.gl-first:not(.gl-fight) :is(#tools,#arms:not(.up)){display:none!important}
 body.gl #evPrompt{bottom:28vh;padding:9px 15px;font:500 15px/1.5 ${FONT};${GLASS};${LIT}}
 body.gl .ls-bottom-stack{width:min(620px,56vw);bottom:62px;max-height:calc(100vh - 240px)}
 body.gl .ls-bottom-stack .ls-action-prompt,body.gl .ls-bottom-stack .ls-whisper-bar{font:500 15px/1.45 ${FONT};${GLASS};${LIT}}
@@ -149,12 +150,12 @@ export class LitHud {
     b.toggle('gl', on); b.toggle('gl-menu', on && menu); b.toggle('gl-off', on && !!this.hud.hudHidden);
     this.ui.hidden = !on || L.dom.liveHud.hidden;
     placePanels(L);
-    if (!on) { this.rows = this.goal = this.last = null; for (const n of this.news.splice(0)) n.el.remove(); b.remove('gl-fight', 'gl-teach'); this.hot = 0; L.cardBox = null; return; }
+    if (!on) { this.rows = this.goal = this.last = null; for (const n of this.news.splice(0)) n.el.remove(); b.remove('gl-fight', 'gl-teach', 'gl-first'); this.hot = 0; L.cardBox = null; return; }
     const toast = this.hud.el.toast; if (toast) toast.classList.toggle('alert', /^WANTED|poisoned/.test(toast.textContent));
-    // A fight clears the air: only what helps you out of it stays. The hints about blending in and your gun are for the first half minute, and for when somebody is on to you.
+    // A fight clears the air: only what helps you out of it stays. One hint at a time at the start: first blending in, then your gun. They come back when somebody is on to you.
     const F = L.fists; if (F?.swing) this.hot = 1.5; else this.hot = Math.max(0, (this.hot || 0) - dt);
     const fight = !!(L.gun?.on || L.match?.on && L.match.pvp.sick?.told || this.hot > 0 || L.heat?.chase && !L.heat.chase.searching || L.hunter?.level === 3 || L.takedown?.struggle); b.toggle('gl-fight', fight);
-    const teach = (this.taught ||= 0) < 30; if (teach && !menu) this.taught += dt; b.toggle('gl-teach', teach); const wary = L.hunter?.level > 0 || (L.heat?.value || L.heat?.level || 0) > 12;
+    const F1 = L.first, was = (this.taught ||= 0), teach = F1?.on ? F1.step === 'blend' : was > 10 && was < 32; if (F1?.on) this.taught = 31; else if (was < 60 && !menu) this.taught += dt; b.toggle('gl-first', !!F1?.bare); b.toggle('gl-teach', !F1?.on && was >= 32 && was < 58); const wary = L.hunter?.level > 0 || (L.heat?.value || L.heat?.level || 0) > 12;
     this._objective(); this._news(dt); this._person(dt, menu); const say = this.lens.hint || (L.oneGlass?.busy || !teach && !wary && /^(Hold SPACE|B {2}Follow|L {2}Sit)/.test(L.mingle.tip._raw || '') ? '' : L.mingle.tip._raw) || ''; keyed(L.mingle.tip, say); L.mingle.tip.hidden = !say; this._beside(dt); this._map(dt);
   }
 
@@ -215,10 +216,11 @@ export class LitHud {
   }
 
   _objective() {
-    const text = this.L.dom.leadChip.textContent;
+    const c = this.L.first?.card(), text = c ? 'card ' + c.at + c.head + c.how : this.L.dom.leadChip.textContent;
+    this.foot.hidden = !!this.L.first?.on;
     this.obj.classList.toggle('danger', this.L.dom.leadChip.classList.contains('danger'));
     if (text !== this._text) {
-      this._text = text;
+      this._text = text; if (c) { this.place.hidden = false; this.place.textContent = c.at; this.say.replaceChildren(c.head, node('span', '', c.how)); return; }
       const bits = text.split(' · '), at = bits.length > 1 && PLACE.test(bits[0]) ? bits.shift() : text.startsWith('Seat ') ? 'Lifeboats' : '', box = bits[0] === 'Reception box' && bits.length > 1 && bits.shift();
       this.place.hidden = !at; this.place.textContent = (box ? box + ' · ' : '') + (at === 'D' ? 'D Deck' : at);
       const [head, ...rest] = bits.map((b) => b.replace(/^first (\d+)$/i, 'First number on the dial: $1').replace(/ ?[[(]?hold E[)\]]?/i, '').replace(/ ?[[(]E[)\]]/g, '').replace(/ (AM|PM)\b/g, '\u00a0$1'));

@@ -93,6 +93,6 @@ function settle(M, s) {
 /** On the ship's front page: the way to the other place. */
 export function placeLink(fair) {
   const row = document.getElementById('btnStepAboard')?.parentElement; if (!row) return;
-  const b = Object.assign(document.createElement('button'), { id: 'btnPlace', type: 'button', textContent: fair ? 'Back to the Titanic' : 'World’s Fair · early look' });
+  const b = Object.assign(document.createElement('button'), { id: 'btnPlace', type: 'button', textContent: fair ? 'Back to the Titanic' : 'World’s Fair' });
   b.onclick = () => { location.href = placeUrl(!fair); }; row.append(b);
 }

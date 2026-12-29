@@ -236,7 +236,7 @@ const china=()=>cached('china',()=>new T.MeshStandardMaterial({name:'CabinChina'
 const canvas=()=>cached('canvas',()=>new T.MeshStandardMaterial({name:'CabinCanvas',color:0x85795a,roughness:.95}))
 const mirror=()=>cached('mirror',()=>new T.MeshStandardMaterial({name:'CabinMirror',color:0xc9d0d2,roughness:.07,metalness:.95,envMapIntensity:1.6}))
 const shade=()=>cached('shade',()=>new T.MeshStandardMaterial({name:'CabinShade',color:0x3a3026,emissive:0xffcf94,emissiveIntensity:2.1,roughness:.35}))
-const picture=i=>cached('pic'+i,()=>{const s=aaaSet(i?'painting_gilded_portrait':'painting_ocean_liner');void s;const t=new T.TextureLoader().load(AAA+(i?'painting_gilded_portrait.jpg':'painting_ocean_liner.jpg'));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshStandardMaterial({name:'CabinPicture'+i,map:t,roughness:.6})})
+const picture=i=>cached('pic'+i,()=>{const t=new T.TextureLoader().load(AAA+(i?'painting_gilded_portrait.jpg':'painting_ocean_liner.jpg'));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshStandardMaterial({name:'CabinPicture'+i,map:t,roughness:.6})})
 const RUGS=[null,[.35,.55,1],[.5,.72,.55],[1.05,.82,.45]]
 const rugMaterial=i=>cached('rug'+i,()=>{const s=aaaSet('persian_rug',{normal:true}),m=new T.MeshStandardMaterial({name:'CabinRug'+i,map:s.map,normalMap:s.nrm,roughness:1})
  const k=RUGS[i];if(k)m.map=redraw('persian_rug',(r,g,b)=>{const v=r*.45+g*.4+b*.15,s2=r-g;return s2>.12?[v*k[0]*1.35,v*k[1]*1.35,v*k[2]*1.35].map(q=>Math.min(1,q)):[r,g,b]});return m})
