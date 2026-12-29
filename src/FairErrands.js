@@ -93,7 +93,7 @@ export class FairErrands extends FairPlay {
   _wheel() {
     const W = this.L.wheel, p = this.people.may; if (!p || !W) return; const n = p.n;
     if (W.riders.has('may')) { const q = W.seat('may', this._q ??= {}); n.pos.set(q.x, q.y, q.z); n.root.position.copy(n.pos); n.facing = n.model.rotation.y = q.h; n.huntSpeed = 0; return; }
-    const q = this.q.ride, mine = this.with_ === (W.me?.() || 'you'); if (mine && this.high && !this._told) { this._told = true; this.L.vault?.told(); }
+    const q = this.q.ride, mine = W.whose(this.with_) === 'you'; if (mine && this.high && !this._told) { this._told = true; this.L.vault?.told(); }
     if (this.landed && q && ['on', 'open'].includes(q.stage)) { if (mine) this._finish('ride', 400, 'She went up'); else q.stage = 'gone'; }
     if (this.q.ride?.stage === 'on' && !this.riding && !this.landed && W.riders.has('you') && W.halted && W.low === W.riders.get('you').car && !this.gone('may') && !n.talking && Math.hypot(n.pos.x - GATE[0], n.pos.z - GATE[1]) < 9) { this.riding = true; this.with_ = W.me?.() || 'you'; this.cut('_up', this.with_); }
   }
