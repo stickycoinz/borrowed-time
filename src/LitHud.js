@@ -130,7 +130,7 @@ export function keyed(el, text) {
 export class LitHud {
   constructor(living, hud, lens, raid) {
     Object.assign(this, { L: living, hud, lens, raid, rows: null, goal: null, news: [], x: 0, y: 0, last: null });
-    const css = node('style'); css.id = 'glass-style'; css.textContent = CSS + 'body.bt-take :is(#glSide,#glWho,#glObj,#glNews){opacity:0!important;transition:opacity .2s}'; document.head.append(css);
+    const css = node('style'); css.id = 'glass-style'; css.textContent = CSS + 'body.bt-take :is(#tools,#glSide,#glWho,#glObj,#glNews,#arToast,#lsPhaseBanner,#lsBottomStack,#arPrompt,#evPrompt,#btMedal,#mingleTip,.ar-subtitle,.ls-world-pin){opacity:0!important;transition:opacity .2s}'; document.head.append(css);
     this.ui = node('div'); this.ui.id = 'gl'; this.ui.hidden = true;
     this.obj = node('section'); this.obj.id = 'glObj'; this.place = node('small'); this.say = node('p'); this.foot = node('footer');
     this.count = node('span'); this.foot.append(node('kbd', '', 'J'), this.count); this.obj.append(this.place, this.say, this.foot);

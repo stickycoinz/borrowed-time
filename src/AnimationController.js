@@ -1,5 +1,5 @@
 import { THREE, loadGLB, cloneSkinnedScene } from './three.js?v=20261223-wheel1';
-import { BT29_ENABLED, BT29Actor, loadBT29, bt29For, proxyClip } from './BT29.js?v=20261223-wheel1';
+import { BT29_ENABLED, BT29Actor, loadBT29, wearFor, proxyClip } from './BT29.js?v=20261223-wheel1';
 import { getLook, skinHex, outfitTint } from './Look.js?v=20261223-wheel1';
 
 export const HAND_RIGS_CATALOG = [
@@ -167,7 +167,7 @@ export class AnimationController {
   // Idle / Walk / Run are the character's own clips; crouching uses the old crouch clips through the proxy rig.
   async _loadBT29(spec, serial) {
     const worn = this.worn;   // quick change (Tools.js): somebody else's coat, dye and hair
-    const [ch, tint] = worn ? [worn.body] : bt29For(spec.id);
+    const [ch, tint] = worn ? [worn.body] : wearFor(spec.id);
     const [tpl, bank] = await Promise.all([loadBT29(ch), loadAnimationBank()]);
     if (serial !== this.serial) return this.currentSpec;
     this.currentSpec = spec;
@@ -176,8 +176,9 @@ export class AnimationController {
     // The player keeps one look (Look.js: skin tone, hair per sex, tailor's dyes) across outfit / disguise
     // swaps; it is saved, and the crowd copies part of it (NPCManager.applyCrowdLook).
     const L = getLook(), sexKey = tpl.female ? 'F' : 'M';
-    const hairLook = worn ? { ...worn.hair } : L.hair[sexKey];
-    const actor = this.bt29 = new BT29Actor(tpl, worn ? worn.tint : outfitTint(spec.id, tint, spec.role === 'passenger'), hairLook, skinHex(L.skin));
+    const own = worn ? null : outfitTint(spec.id, tint, spec.role === 'passenger'), met = worn ? null : this.unlike?.(spec, { b: ch, t: own, s: skinHex(L.skin), h: L.hair[sexKey] });   // in a match: not the coat and head another player has (Match.js)
+    const hairLook = worn ? { ...worn.hair } : met ? met.h : L.hair[sexKey];
+    const actor = this.bt29 = new BT29Actor(tpl, worn ? worn.tint : met ? met.t : own, hairLook, skinHex(L.skin));
     if (actor.hair && actor.hair.style !== 'own') hairLook.style = actor.hair.style;
     this.model = actor.model;
     this.mixer = actor.mixer;

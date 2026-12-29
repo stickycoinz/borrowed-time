@@ -14,6 +14,7 @@ import { dealing, dice, hashOf, seeded } from './Seed.js?v=20261223-wheel1';
 import { FAIR, FLOORS, HOME, farOff, placeUrl } from './Place.js?v=20261223-wheel1';
 import { placeLink } from './FairGame.js?v=20261223-wheel1';
 import { START as GROUNDS, burnt } from './FairMatch.js?v=20261223-wheel1';
+import { apart, coatName, unlike } from './Wardrobe.js?v=20261223-wheel1';
 import { World } from './MatchWorld.js?v=20261223-wheel1';
 import { Rivals } from './Rivals.js?v=20261223-wheel1';
 
@@ -110,10 +111,11 @@ export class Match {
   async _deal(deal) {
     if (!deal.seats.some((s) => s.seat === this.me)) { this.lobby.door('That match has set out without you. You were not ready.', true); this.net.forget(); this.net.close(); this.phase = 'none'; return; }   // they stay behind
     if (this.phase === 'dealing' || this.on) return;
+    const looks = unlike(deal.seats.map((s) => s.look)); deal = { ...deal, seats: deal.seats.map((s, i) => ({ ...s, look: looks[i] })) };   // no two players alike
     this.phase = 'dealing'; this.deal = deal; this.lobby.hide(); this.lobby.counting(FAIR ? 'Coming in' : 'Coming aboard');
     try {
       await this.L.shipLoader.propSwapReady; this.L.shipLoader.propSwap?.solids?.();
-      await this.dress(deal.seats.map((s) => s.look));
+      await this._mine(looks[deal.seats.findIndex((s) => s.seat === this.me)]); await this.dress(looks);
       for (const s of deal.seats) if (s.seat !== this.me) { await this._body(s); await this.pvp.deals.shoot(s.seat, s.look); }
       this.L.hideout?.setActive?.(false);
       this.dealt = true; const [x, z, h, deck, y] = this.spawn(); this.dealt = false; await this.L.takedown?.teleport?.(x, y, z, h, deck);   // that deck, ready before the others are kept waiting
@@ -125,6 +127,13 @@ export class Match {
   /** Everybody back where the ship was built with them. */
   _home() {
     for (const n of this.M.npcs) if (n.first && !n.seated && !n.isStaticCrowd && !n.transit) { n.pos.copy(n.first.pos); n.root.position.copy(n.pos); Object.assign(n, { routine: n.first.routine, deck: n.first.deck, stopIdx: 0, waitTimer: 0, _leg: null }); }
+  }
+  /** Your own coat and hair, if somebody else came in the same. Whatever you change into later is told apart too. */
+  async _mine(k) {
+    const A = this.P.anim, was = this.look(); if (!k || !A.bt29) return;
+    A.unlike = (spec, q) => (spec.id === k.o && q.b === k.b ? { t: k.t, h: { ...k.h } } : apart(q, [...this.rivals.values()].map((r) => ({ b: r.n.base.body, t: r.n.base.tint, s: r.n.base.skin, h: r.n.base.hair })), k));
+    if (same(was.t, k.t) && same(was.h, k.h)) return;
+    this.recoat = same(was.t, k.t) ? '' : coatName(k.b, k.t); await A.loadRig(k.o);
   }
   /** The crowd copies every player, by the same rule on every page. */
   async dress(looks) {
@@ -175,6 +184,7 @@ export class Match {
     this._home();   // they went on strolling while we waited, further on one page than on another, and who gets a part must not hang on that
     this.dealt = true; dealing(this.deal.seed, () => this.L.stepAboard(this.deal.tale)); this.dealt = false;
     this.phase = 'play'; this.on = true; this.lookSent = JSON.stringify(this.look());
+    if (this.recoat) setTimeout(() => this.hud?.showToast?.('Somebody else has your coat on · Tonight you are in the ' + this.recoat, 6), 5000);
     for (const r of this.rivals.values()) this.M.npcs.push(r.n);
     this._puppets(); this.world.begin(this.late); this.pvp.begin();
     if (this.late) this.net.text({ t: 'loaded', round: this.deal.round });

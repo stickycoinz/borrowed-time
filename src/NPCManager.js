@@ -12,8 +12,8 @@ import {awayPass} from './Elsewhere.js?v=20261223-wheel1'
 import { FAIR, HOME } from './Place.js?v=20261223-wheel1';
 import { THREE, loadGLB, cloneSkinnedScene } from './three.js?v=20261223-wheel1';
 import { HAND_RIGS_CATALOG, loadAnimationBank } from './AnimationController.js?v=20261223-wheel1';
-import { BT29_ENABLED, BT29_CAST, loadBT29, BT29Actor, bt29For, isFemaleBody } from './BT29.js?v=20261223-wheel1';
-import { getLook, skinHex, baseTone, outfitTint, crowdLook, hash01 } from './Look.js?v=20261223-wheel1';
+import { BT29_ENABLED, BT29_CAST, loadBT29, BT29Actor, bt29For, wearFor, isFemaleBody } from './BT29.js?v=20261223-wheel1';
+import { getLook, skinHex, baseTone, outfitTint, crowdLook, hash01, SHARE } from './Look.js?v=20261223-wheel1';
 import { seeded } from './Seed.js?v=20261223-wheel1';
 import { Moves } from './Moves.js?v=20261223-wheel1';
 
@@ -365,13 +365,19 @@ export class NPCManager {
     if (!BT29_ENABLED) return null;
     const L = getLook(), id = outfitId || L.outfit;
     const spec = HAND_RIGS_CATALOG.find((r) => r.id === id) || HAND_RIGS_CATALOG[0];
-    const [body, crewTint] = bt29For(spec.id), female = isFemaleBody(body), guest = spec.role === 'passenger';
+    const [body, crewTint] = wearFor(spec.id), female = isFemaleBody(body), guest = spec.role === 'passenger';
     const player = { body, female, guest, tint: outfitTint(spec.id, crewTint, guest), skin: skinHex(L.skin), hair: { ...L.hair[female ? 'F' : 'M'] } };
     const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
     const count = { people: 0, skin: 0, hair: 0, cut: 0, swapped: 0 };
+    // In a match each of the players has their own doubles, and as many as the next one: turn and turn about, among the guests who could wear their clothes.
+    const k = players ? Math.min(2, 1 + 0.2 * (players.length - 1)) : 1, turn = { true: 0, false: 0 }, theirs = new Map();
+    if (players) for (const n of [...new Set([...this.npcs, ...this.reserve])].filter((q) => q.bt29 && q.base).sort((a, b) => a.id - b.id)) {
+      const like = players.filter((p) => p.guest && n.base.guest && p.female === n.base.female);
+      theirs.set(n, like.length ? like[(hash01(n.id, 23) < SHARE.cut * k || n.twin ? turn[n.base.female]++ : Math.floor(hash01(n.id, 51) * like.length)) % like.length] : players[Math.floor(hash01(n.id, 51) * players.length)]);
+    }
     for (const n of new Set([...this.npcs, ...this.reserve])) {
       if (!n.bt29 || !n.base) continue;
-      const want = players ? crowdLook(n, players[Math.floor(hash01(n.id, 51) * players.length)], Math.min(2, 1 + 0.2 * (players.length - 1))) : crowdLook(n, player);   // in a match, each of the players has their own doubles
+      const want = players ? crowdLook(n, theirs.get(n), k) : crowdLook(n, player);
       n.echo = want.copied;
       count.people++; for (const c of want.copied) count[c]++;
       if (want.body !== n.bt29.tpl.name) {

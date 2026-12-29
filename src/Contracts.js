@@ -5,7 +5,8 @@
 //                contract was given out, so changing your clothes makes it wrong.
 //   PAY          $400, and more for doing it well: nobody saw, no running first, poison, and somebody who killed you before.
 //   LOST         Kill a passenger who has nothing to do with anything, or let your target get the better of you.
-//   YOUR HUNTER  You are told when they are close, never who they are. Sooner if they run. Throw them off, or hit them hard from in
+//   YOUR HUNTER  One who runs at you gives themselves away. One who walks up quietly does not: only if they hang about you too long are
+//                you told that somebody may be watching. Never who. Throw them off, or hit them hard from in
 //                front, and they lose the contract and you are paid.
 //   The host gives the contracts out and ends them; every page keeps the whole list, so whoever hosts next can go on with it.
 import { THREE as T } from './three.js?v=20261223-wheel1';
@@ -16,7 +17,7 @@ const RUN = 2.2, FIRST = 15000;
 export const PAY = { contract: 400, unseen: 200, patient: 150, poison: 250, revenge: 200, other: 100, hunter: 200, stopped: 250, lost: 100 };
 const REST = { done: 12000, taken: 6000, stopped: 15000, innocent: 20000, left: 4000 };
 const SAY = { taken: 'Somebody else got to your target first', stopped: 'Your target got the better of you · Contract lost', innocent: 'That was not your target · Contract lost', left: (FAIR ? 'Your target has left the Fair' : 'Your target is off the ship') + ' · Another contract is coming' };
-const NEAR = 8, HEARD = 14, WARN = 9, SHOUT = 14, STUN = new Set(['heavy', 'bottle', 'tray']);
+const NEAR = 8, HEARD = 14, WARN = 6, LONG = 10, SHOUT = 14, DASH = 0.35, STUN = new Set(['heavy', 'bottle', 'tray']);
 const now = () => performance.now(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), money = (n) => '$' + n.toLocaleString('en-US');
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 const PLATE = 'background:linear-gradient(180deg,rgba(20,29,34,.80),rgba(9,14,18,.84));border:1px solid rgba(222,190,122,.52);border-radius:9px;box-shadow:0 2px 14px rgba(0,0,0,.38),inset 0 0 14px rgba(222,190,122,.07);color:#f7f3e9;text-shadow:0 1px 2px rgba(0,0,0,.7)';
@@ -40,7 +41,7 @@ export class Contracts {
     this.box = el('section', { id: 'btDeal', hidden: true }, this.pic, el('div', {}, this.cap, this.what), this.ring, this.warn);
     this.card = el('section', { id: 'btPaid' }); this.edge = el('div', { id: 'btNear' }); document.body.append(this.edge); this.begin();
   }
-  begin() { Object.assign(this, { map: new Map(), due: new Map(), last: new Map(), dosed: new Map(), owe: new Set(), serial: 0, t: 0, take: null, ran: now(), counted: null, close: 0, hot: null, paidLost: -1e9, near: 0, t0: now(), log: [] }); this.box.hidden = true; this.edge.className = ''; this.card.className = ''; }
+  begin() { Object.assign(this, { map: new Map(), due: new Map(), last: new Map(), dosed: new Map(), ways: new Map(), uneasy: 0, owe: new Set(), serial: 0, t: 0, take: null, ran: now(), counted: null, close: 0, hot: null, paidLost: -1e9, near: 0, t0: now(), log: [] }); this.box.hidden = true; this.edge.className = ''; this.card.className = ''; }
 
   // ---------------------------------------------------------------- who has whom
   get me() { return this.M.me; }
@@ -122,14 +123,15 @@ export class Contracts {
     let level = 0; const L = this.L, p = L.player, t = now();
     for (const s of on ? this.hunters : []) {
       const r = this.R.list.get(s), n = r?.n; if (!r || r.dead || r.left || r.done || n.stashed) continue; const d = flat(n.pos, p.position), same = n.deck === p.currentDeck && Math.abs(n.pos.y - p.position.y) < 1.5, run = n.huntSpeed > RUN, clear = same && d < 18 && (d < 3 || L.raid?.clear?.(p.position, n.pos));
-      if (clear && d < (run ? SHOUT : WARN)) level = Math.max(level, run ? 2 : 1);
+      const w = this.ways.get(s) || { ran: 0, by: 0, told: -1e9 }; this.ways.set(s, w); w.ran = run ? w.ran + dt : 0; w.by = clear && d < WARN && !run ? w.by + dt : Math.max(0, w.by - dt * 0.5);
+      if (clear && w.ran > DASH && d < SHOUT) level = 2; else if (w.by > LONG && t - w.told > 45000) { w.told = t; w.by = 0; this.uneasy = t + 4000; }
       const h = this.hot?.s === s ? this.hot : null; if (clear && run && d < 12) { if (!h) this.hot = { s, chased: dt, gone: 0 }; else { h.chased += dt; h.gone = 0; } }
       else if (h) { h.gone = clear && d < 18 ? 0 : h.gone + dt; if (h.gone > 8) { this.hot = null; if (h.chased > 1.5 && t - this.paidLost > 45000 && !this.R.finished) { this.paidLost = t; this._card('You lost them', [['Got away from your hunter', PAY.lost]]); } } }
     }
-    if (level) this.seenAt = t; else if (this.near && t - this.seenAt < 1500) level = this.near;   // it does not flicker behind a pillar
+    if (!on) this.uneasy = 0; if (!level && t < this.uneasy) level = 1; else if (level) this.seenAt = t; else if (this.near && t - this.seenAt < 1500) level = this.near;   // it does not flicker behind a pillar
     if (level && !this.near && t - (this.quiet || -1e9) > 6000) { this.beats = 3; this.beat = 0; } if (!level && this.near) this.quiet = t;
     if (level && this.beats > 0 && (this.beat -= dt) <= 0) { this.beats--; this.beat = 1.3; L.audio?.playHeartbeat?.(0.35); }   // three soft beats, never a loop
-    this.near = level; const w = level === 2 ? 'Your hunter is running at you' : 'Your hunter is close'; this.warn.hidden = !level; if (level && this.warn.textContent !== w) this.warn.textContent = w; this.edge.className = level ? level > 1 ? 'on run' : 'on' : '';
+    this.near = level; const w = level === 2 ? 'Your hunter is running at you' : 'A hunter may be near you'; this.warn.hidden = !level; if (level && this.warn.textContent !== w) this.warn.textContent = w; this.edge.className = level ? level > 1 ? 'on run' : 'on' : '';
   }
   /** Killing somebody who has nothing to do with anything costs you the contract. */
   _innocent() {

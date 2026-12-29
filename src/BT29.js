@@ -81,6 +81,9 @@ export const RIG_TO_BT29 = {
   '9-Tea-dress': ['Travel'], '10-Beaded-dress': ['Casino'], '11-Promenade-suit': ['Chesterfield'], '12-Velvet-robe': ['Chesterfield'],
 };
 export const bt29For = (rigId) => RIG_TO_BT29[rigId] || ['Chesterfield'];
+// The men's outfits a player can choose each have a cloth of their own (Wardrobe.js), and are not one coat under four names.
+const WORN = { '5-Trench-coat': ['Peacoat', { suit: 3 }], '0-Dinner-jacket': ['Chesterfield', { suit: 1 }], '12-Velvet-robe': ['Chesterfield', { suit: 4 }] };
+export const wearFor = (rigId) => WORN[rigId] || bt29For(rigId);
 const NOT_CLOTH = /Skin|Iris|Eye|Nose|Calf|Heel|Sole|Nickel|Pearl|Jewel|Hair|Chestnut|gold|Porcelain|linen/i;
 // The pieces a tailor's dye goes on: the coat, or the dress bodice and skirt. Fabrics are shared between
 // pieces (the Pea Coat's coat and trousers are both "Charcoal"), so at load these pieces get their own

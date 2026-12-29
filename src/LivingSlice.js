@@ -510,7 +510,7 @@ export class LivingSlice {
             <div class="ls-section" data-on="overview">
               <div class="ls-sec-title">Playing together</div>
               <p class="ls-why">You are paid to kill one of the others, and one of the others is paid to kill you. Follow the ring to your target and match the face. Killing them unseen, without running first, or with poison pays more. Kill a passer-by and you lose the contract. The crew cannot take what a contract paid you, even in jail.</p>
-              <p class="ls-why">You are told when your hunter is close, not who it is. Hit them hard from in front, or grab their arm when they come at you, and they lose the contract. Then you are paid.</p>
+              <p class="ls-why">A hunter who runs at you gives themselves away. One who walks up quietly does not, so watch the people around you. Hit them hard from in front, or grab their arm when they come at you, and they lose the contract. Then you are paid.</p>
             </div>
             <div class="ls-section" data-on="briefing">
               <div id="lsSkills"></div>
@@ -1427,6 +1427,7 @@ export class LivingSlice {
     }
 
     // Heat and stewards (Heat.js). Being caught ends the voyage here.
+    if (!this.dom.phaseBanner.hidden && /\bbt-(fight|take)\b/.test(document.body.className)) { this.dom.phaseBanner.hidden = true; this._phaseBanner(this._bannerNow); }   // it was up already: again when the fight is over
     this.heat.update(dt); this.fists?.company.late();
     this.hiding.update(dt);
     if (this.mode !== 'live') return;
@@ -1643,6 +1644,7 @@ export class LivingSlice {
   _phaseBanner(ph, late = 0) {
     const el = this.dom.phaseBanner;
     if (!el) return;
+    this._bannerNow = ph;
     if (late < 25 && /\bbt-(fight|take)\b/.test(document.body.className)) { clearTimeout(this._bannerLate); this._bannerLate = setTimeout(() => this._phaseBanner(ph, late + 1), 1000); return; }   // not across the middle of a fight
     el.querySelector('b').textContent = ph.name + (ph.at == null ? '' : ' · ' + clockAt(ph.at));
     el.querySelector('span').textContent = ph.say;

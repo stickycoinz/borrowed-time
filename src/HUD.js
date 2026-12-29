@@ -261,6 +261,7 @@ export class HUD {
 
   showToast(msg, duration = 2.6) {
     if (!msg || !this.el.toast) return;
+    if (document.body.classList.contains('bt-take')) { this._later = [...(this._later || []).filter((q) => q[0] !== msg), [msg, duration]].slice(-3); return; }   // not across a killing: one after another when it is over
     this.el.toast.textContent = msg;
     this.el.toast.hidden = false;
     this._toastTimer = duration;
@@ -279,6 +280,8 @@ export class HUD {
       this._toastTimer -= dt;
       if (this._toastTimer <= 0 && this.el.toast) this.el.toast.hidden = true;
     }
+    this._calm = document.body.classList.contains('bt-take') ? 1 : (this._calm || 0) - dt;   // a second first, for what the killing itself has to say
+    if (this._later?.length && !(this._toastTimer > 0) && this._calm <= 0) this.showToast(...this._later.shift());
     if (this._subTimer > 0) {
       this._subTimer -= dt;
       if (this._subTimer <= 0 && this.el.subtitle) this.el.subtitle.hidden = true;

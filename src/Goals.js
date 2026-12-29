@@ -326,7 +326,7 @@ export class Goals {
     if (!this.card) { this.card = document.createElement('div'); this.card.id = 'btMedal'; this.card.setAttribute('role', 'status'); document.body.append(this.card); this.cards = []; }
     this.cards.push(a); if (this.showing) return;
     const next = () => {
-      if (document.body.classList.contains('gl-fight')) { this.showing = true; setTimeout(next, 900); return; }   // not in the middle of a fight
+      if (/\b(gl-fight|bt-fight|bt-take)\b/.test(document.body.className)) { this.showing = true; setTimeout(next, 900); return; }   // not in the middle of a fight
       const q = this.cards.shift(); this.showing = !!q; if (!q) return;
       const i = document.createElement('i'), b = document.createElement('b'), s = document.createElement('small'), r = document.createElement('span'); i.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 3 14 13M22 3 18 13M10 3h12"/><circle cx="16" cy="20" r="8"/><path d="m16 15.500 1.400 2.900 3.100.400-2.300 2.200.600 3.100-2.800-1.500-2.800 1.500.600-3.100-2.300-2.200 3.100-.400z"/></svg>'; s.textContent = 'Achievement'; b.textContent = q.title; r.textContent = q.rule;
       this.card.replaceChildren(i, s, b, r); this.card.classList.add('on'); setTimeout(() => { this.card.classList.remove('on'); setTimeout(next, 450); }, 4200);

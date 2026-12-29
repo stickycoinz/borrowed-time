@@ -75,7 +75,7 @@ export const dyeHex = (id) => CLOTH_DYES.find((d) => d.id === id)?.hex ?? null;
 /** Tint argument for a body wearing an outfit: the bought dye on a guest outfit, else the crew colour. */
 export function outfitTint(outfitId, crewTint, isGuest) {
   const d = isGuest ? dyeHex(getLook().dye[outfitId]) : null;
-  return d != null ? { dye: d } : crewTint ?? null;
+  return d != null ? { ...(crewTint && typeof crewTint === 'object' ? crewTint : {}), dye: d } : crewTint ?? null;
 }
 
 // Fixed per person and attribute, so the same people copy the same thing every voyage.
