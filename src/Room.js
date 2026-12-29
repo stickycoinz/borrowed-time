@@ -32,20 +32,20 @@ export function lines(seats, names = null, deaths = []) {
 /** The three prizes. A draw is shared. Nobody wins with nothing. */
 export function prizes(rows) {
   const best = (f) => { const top = Math.max(0, ...rows.map(f)); return top > 0 ? { top, who: rows.filter((o) => f(o) === top) } : { top: 0, who: [] }; };
-  return { out: best((o) => o.haul), held: best((o) => o.most), kills: best((o) => o.kills + o.guests) };
+  return { out: best((o) => o.haul), held: best((o) => o.most), kills: best((o) => o.kills) };   // players only: a passenger never saw you coming
 }
 const people = (n, one, many) => (n ? n + ' ' + (n > 1 ? many : one) : '');
 export function board(rows, me) {
   const P = prizes(rows), name = (w) => (w.length ? w.map((o) => o.name).join(' and ') : 'Nobody');
   const card = (k, title, what, more = '') => { const li = el('li', { className: P[k].who.some((o) => o.seat === me) ? 'me' : '', innerHTML: '<svg viewBox="0 0 32 32" aria-hidden="true">' + ICON[k] + '</svg>' }); li.append(el('small', { textContent: title }), el('b', { textContent: name(P[k].who) }), el('strong', { textContent: what })); if (more) li.append(el('span', { textContent: more })); return li; };
   const k = P.kills.who.length === 1 ? P.kills.who[0] : null, top = el('ol', { className: 'bt-top', ariaLabel: 'The top of the room' },
-    card('out', 'Got out with the most money', money(P.out.top)), card('held', 'Had the most money at any time', money(P.held.top)), card('kills', 'Most kills', String(P.kills.top), k ? [people(k.kills, 'player', 'players'), people(k.guests, 'passenger', 'passengers')].filter(Boolean).join(', ') : ''));
+    card('out', 'Got out with the most money', money(P.out.top)), card('held', 'Had the most money at any time', money(P.held.top)), card('kills', 'Killed the most players', String(P.kills.top), k ? [people(k.kills, 'player', 'players'), people(k.guests, 'passenger', 'passengers')].filter(Boolean).join(', ') : ''));
   const who = new Map(rows.map((o) => [o.seat, o.name])), body = el('tbody');
-  for (const o of [...rows].sort((a, b) => b.haul - a.haul || b.most - a.most || b.kills + b.guests - a.kills - a.guests)) {
+  for (const o of [...rows].sort((a, b) => b.haul - a.haul || b.most - a.most || b.kills - a.kills)) {
     const how = o.how === 'escaped' ? 'Escaped' + (o.boat ? ' in ' + o.boat : '') : o.how === 'killed' && who.get(o.by) ? 'Killed by ' + who.get(o.by) : HOW[o.how] || 'Still aboard';
-    body.append(el('tr', { className: o.seat === me ? 'me' : '' }, el('td', {}, o.name + (o.seat === me ? ' (you)' : ''), el('small', { textContent: how })), el('td', { textContent: money(o.haul) }), el('td', { textContent: money(o.most) }), el('td', { textContent: String(o.kills + o.guests) })));
+    body.append(el('tr', { className: o.seat === me ? 'me' : '' }, el('td', {}, o.name + (o.seat === me ? ' (you)' : ''), el('small', { textContent: how })), el('td', { textContent: money(o.haul) }), el('td', { textContent: money(o.most) }), el('td', {}, String(o.kills), ...(o.guests ? [el('small', { textContent: '+ ' + people(o.guests, 'passenger', 'passengers') })] : []))));
   }
-  return [top, el('table', { className: 'bt-room' }, el('thead', {}, el('tr', {}, el('th', { textContent: 'Player' }), el('th', { textContent: 'Got out with' }), el('th', { textContent: 'Most held' }), el('th', { textContent: 'Kills' }))), body)];
+  return [top, el('table', { className: 'bt-room' }, el('thead', {}, el('tr', {}, el('th', { textContent: 'Player' }), el('th', { textContent: 'Got out with' }), el('th', { textContent: 'Most held' }), el('th', { textContent: 'Players killed' }))), body)];
 }
 /** For somebody who had already gone back to the lobby. */
 export function showRoom(seats, me) {

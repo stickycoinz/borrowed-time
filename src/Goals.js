@@ -164,7 +164,7 @@ const SHIP_ACHIEVEMENTS = [
   ['untouched', 'Rivals', 'Nobody laid a hand on you', 'Escape a match against other players without being killed', (g) => out(g) && g.L.match?.on && g.L.match.rivals.size > 0 && !g.tally.deaths],
   ['topout', 'Rivals', 'Top of the room', 'Get out with more money than anybody else', (g) => g.prize?.out],
   ['topheld', 'Rivals', 'The richest person aboard', 'Hold more money at one time than anybody else managed', (g) => g.prize?.held],
-  ['topkill', 'Rivals', 'The most dangerous person aboard', 'Kill more people than anybody else', (g) => g.prize?.kills],
+  ['topkill', 'Rivals', 'The most dangerous person aboard', 'Kill more players than anybody else', (g) => g.prize?.kills],
   ['sweep', 'Rivals', 'The whole room', 'Take all three prizes in one match', (g) => g.prize?.out && g.prize.held && g.prize.kills],
   ['tops', 'Rivals', 'They should stop inviting you', 'Finish top of the room five times', (g) => g.stat('tops') >= 5],
   ['decks', 'Explorers', 'Every stair on the ship', 'Set foot on all eight decks in one voyage', (g) => g.tally.decks.size >= 8],

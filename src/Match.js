@@ -107,7 +107,7 @@ export class Match {
     try {
       await this.L.shipLoader.propSwapReady; this.L.shipLoader.propSwap?.solids?.();
       await this.dress(deal.seats.map((s) => s.look));
-      for (const s of deal.seats) if (s.seat !== this.me) await this._body(s);
+      for (const s of deal.seats) if (s.seat !== this.me) { await this._body(s); await this.pvp.deals.shoot(s.seat, s.look); }
       this.L.hideout?.setActive?.(false);
       this.dealt = true; const [x, z, h, deck, y] = this.spawn(); this.dealt = false; await this.L.takedown?.teleport?.(x, y, z, h, deck);   // that deck, ready before the others are kept waiting
       this.renderer.compile(this.scene, this.camera);

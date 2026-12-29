@@ -165,6 +165,7 @@ export class Lens {
     if (slot.id === 'accuse') return this.living?.hunter?.block(this.n) || '';
     if (slot.id === 'poison') return this.living.evening.step.block(this.n);
     if (['choke', 'strike', 'kill'].includes(slot.id)) return this.living?.takedown?.block(slot.id, this.n) || '';
+    if (slot.id === 'ko') { const f = this.living.fists?.front?.(this.n); if (f != null) return f; }   // from in front it is a punch, for guests and players alike
     if (['ko', 'slay'].includes(slot.id)) return this.living.force.block(slot.id, this.n);
     return '';
   }
@@ -375,6 +376,7 @@ export class Lens {
     if (why) return toast(why);
 
     if (['choke', 'strike', 'kill'].includes(slot.id)) { this.living?.takedown?.begin(slot.id, n); return; }
+    if (slot.id === 'ko' && living.fists?.front?.(n) === '') { living.fists.smack(n); return; }
     if (['ko', 'slay'].includes(slot.id)) { living.force.begin(slot.id, n); return; }
     if (slot.id === 'accuse') { living.hunter.accuse(n); return; }
     if (slot.id === 'poison') { living.evening.step.poison(n); return; }
