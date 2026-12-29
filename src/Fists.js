@@ -60,6 +60,9 @@ export class Fists {
     const p = this.p, m = MORE[move]; this.ring.spend(m.cost); if (n) { this.ring.touch(n); turnTo(p, n.pos); } this.next = null; this.up = 0; this.L.blows?.punch(null);
     this.swing = { t: 0, n, act: m.act, move, m }; p.isCrouching = false; p.velocity?.set(0, 0, 0); p.anim?.bt29?.setAct(m.act, true); return true;
   }
+  /** KNOCK OUT on the wheel, face to face: one hard punch. '' when it can be done. */
+  front(n) { const p = this.p; if (n.seated || n.remote == null && CREW.includes(n.role) || this.L.force?._behind(n)) return null; return flat(n.pos, p.position) > REACH ? 'MOVE CLOSER' : this.swing || this.daze > 0 || p.isSeated || p.isHiding || p.activeStair || p.inLift || this.moves.held ? 'HANDS FULL' : this.ring.winded ? 'CATCH YOUR BREATH' : ''; }
+  smack(n) { this._begin('heavy', n); }
   /** Whoever is in front of you and near enough. */
   _find() {
     const p = this.p, fx = Math.sin(p.facing), fz = Math.cos(p.facing), chase = this.L.heat?.chase?.n, eyes = this.L.lens?.target(); let best = null, least = 1e9;
@@ -196,14 +199,15 @@ export class Fists {
   // ---------------------------------------------------------------- on every page
   heard(from, k, d) {
     const M = this.match; if (!M || !d) return; if (k === 'v.fist') return this._judge(from, d);
-    if (k === 'p.fist' && (d.s != null ? d.s === from : from === M.net.host)) this.hit(d.by, d);
+    if (k === 'p.fist' && (d.s != null ? d.s === from : from === M.net.host)) { this.hit(d.by, d); if (d.s != null && d.k === 1) M.pvp.deals.stopped(d.s, d.by); }
   }
   _judge(from, d) {
     const M = this.match, L = this.L, now = performance.now(), r = M.rivals.get(from), tally = (this.tally ||= new Map()), no = () => { this.refused++; };
     if (from !== M.me && (!r || r.dead || r.done || r.left || now - (tally.get(from) || -1e9) < 330)) return no(); tally.set(from, now); const move = MORE[d.m] ? d.m : undefined; if (WORD[move] && this.moves.holds.get(from) !== move) return no();   // nobody hits with a bottle they have not got
     if (d.s != null) {
       if (d.s !== M.me || M.pvp.finished || M.pvp.dying || M.pvp.safe || L.mode !== 'live' || L.boarding || this.p.isHiding || this.p.activeStair || this.p.inLift || L.force?.busy || !M.pvp.reachable(from)) return no();
-      M.net.ev('p.fist', { s: M.me, by: from, k: this._take(r?.n.pos || this.p.position, undefined, move), m: move });
+      let k = this._take(r?.n.pos || this.p.position, undefined, move); if (!k && M.pvp.deals.stuns(from, move)) { k = 1; this.felt.delete('me'); }   // I was after them, and they saw me first (Contracts.js)
+      M.net.ev('p.fist', { s: M.me, by: from, k, m: move });
     } else {
       const n = M.world.npc(d.n); if (!n || n.dead || n.down || n.stashed || n.taken || n.flight || L.evening?.step.of(n)?.immune?.(n)) return no(); if (from !== M.me && !M.world.near(r, n)) return no();
       M.net.ev('p.fist', { n: d.n, by: from, m: move, ...this._sum(n, move) });
