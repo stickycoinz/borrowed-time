@@ -109,7 +109,7 @@ export function installVault({ living: L, shipLoader: s, npcManager: M, player: 
   function learn(h, how) {
     if (v[h]) return; v[h] = how; L.audio?.playLeadTriggered?.(); say((h === 'a' ? 'The first four figures · ' : 'The last four figures · ') + four(h) + (v.a && v.b ? ' · That is the whole of it' : h === 'a' ? ' · The treasurer carries the rest' : ' · The rest never leaves his office')); L._updateLiveHudText();
   }
-  function swing(loud) { v.open = loud ? 'forced' : v.a && v.b ? 'known' : 'ear'; q.locked = false; I.setDoorOpen(DOOR, true, true); L.audio?.playSafeOpen?.(); say('The vault is open · Take what you can carry'); L.evening.note('vault', 'you open the vault: ' + v.open); L._updateLiveHudText(); }
+  function swing(loud) { L.match?.on && L.match.net.ev('f.vault', {}); v.open = loud ? 'forced' : v.a && v.b ? 'known' : 'ear'; q.locked = false; I.setDoorOpen(DOOR, true, true); L.audio?.playSafeOpen?.(); say('The vault is open · Take what you can carry'); L.evening.note('vault', 'you open the vault: ' + v.open); L._updateLiveHudText(); }
   /** The nearest man of the Guard hears it and comes to see. */
   function noise(why) { const H = L.heat, n = H._nearest(p.position); if (H.chase && !H.chase.searching) return; if (!n || n.pos.distanceTo(p.position) > HEARD) { say(why); return; } H._start(n, p.position.clone()); say(why + ' · ' + n.name + ' is coming to look'); }
   function force() { v.force = (v.force || 0) + 1; L.audio?.playTumblerLock?.(); L.audio?.playPickpocket?.(false); if (v.force >= 3) { swing(true); noise('That was heard all over the building'); L.run.mistakes++; } else noise(v.force === 1 ? 'The first bolt gives' : 'The second bolt gives · One more'); }
@@ -136,6 +136,7 @@ export function installVault({ living: L, shipLoader: s, npcManager: M, player: 
   function guard() {
     const t = now(), out = t >= LEFT ? 2 : t >= SHIFT[0] && t < SHIFT[1] ? 1 : 0;
     for (const [i, n] of posts.entries()) {
+      if (n.puppet) continue;
       if (n.down || n.stashed || L.heat.chase?.n === n || L.heat.pursuit?.men?.some?.((o) => o.n === n)) continue;
       if (n._way) { I.npcTouchNearbyDoors?.(n.deck, n.pos.x, n.pos.z); if (n.stopIdx >= n._way) { n.routine = n.routine.slice(n._way); n.stopIdx -= n._way; n._way = null; n._leg = null; if (!n._post) back(n); } if ((n._post || 0) === out) continue; }
       if ((n._post || 0) === out && (out || inside(n))) continue; n._post = out;
@@ -158,7 +159,7 @@ export function installVault({ living: L, shipLoader: s, npcManager: M, player: 
       return { say: 'Force the vault · ' + ((v.force || 0) + 1) + ' of 3 · Everybody will hear' + (jam > 0 && (v.a || v.b) ? ' · Dial jammed ' + jam + 's' : ''), hold: 6, work: true, go: force };
     }
     if (!v.a && flat(at, ...BOOK) < 1.5) return { say: 'Look inside the treasurer’s day book', hold: 1.4, go: () => learn('a', 'book') };
-    if (!v.b && !story() && s.district === 'fair' && flat(at, ...PEG) < 1.9) return { say: 'Go through the treasurer’s overcoat', hold: 1.2, go: () => { L.heat.theft(L.heat.witnesses(5)); learn('b', 'coat'); } };
+    if (!v.b && !story() && s.hisCoat?.visible && s.district === 'fair' && flat(at, ...PEG) < 1.9) return { say: 'Go through the treasurer’s overcoat', hold: 1.2, go: () => { L.heat.theft(L.heat.witnesses(5)); learn('b', 'coat'); } };
     if (!v.roster && flat(at, ...ROSTER) < 1.7) return { say: 'Read the duty roster', go: () => { v.roster = true; L.audio?.playCluePing?.(); say('The men at the vault change over at eight · For a minute there is nobody outside it'); } };
     if (!v.plan && flat(at, ...PLANS) < 1.8) return { say: 'Read the plans of the building', go: () => { v.plan = true; L.audio?.playCluePing?.(); say('The treasurer’s office has a back door, onto the walk south of the building'); } };
     return null;
@@ -167,9 +168,14 @@ export function installVault({ living: L, shipLoader: s, npcManager: M, player: 
   const taken = () => Object.keys(HAUL).filter((k) => I.lootCollected.has('Fair.vault.' + k));
   return {
     reach, get v() { return v; }, taken, posts: () => posts, learn, get things() { return []; },
-    begin() { price(); for (const n of posts) { back(n); const [x, , z] = n.routine[0].pos; n.pos.set(x, 0, z); n.root.position.copy(n.pos); } v = L.run.vault = {}; eyes = 0; on = -1; next = 0; q.locked = true; I.setDoorOpen(DOOR, false, true); posts = M.npcs.filter((n) => law(n) && n.routine.length && n.routine.every((r) => r.pos[0] > -84 && r.pos[0] < -78 && r.pos[2] > 10.5 && r.pos[2] < 13)); s.strong?.show(I.lootCollected); },
+    begin() { price(); for (const n of posts) { back(n); const [x, , z] = n.routine[0].pos; n.pos.set(x, 0, z); n.root.position.copy(n.pos); } v = L.run.vault = {}; eyes = 0; on = -1; next = 0; q.locked = true; if (s.hisCoat) s.hisCoat.visible = false; const c = L.run.combo; v.coat = 105 + (c[0] * 7 + c[1] * 13 + c[2] * 5) % 200; I.setDoorOpen(DOOR, false, true); posts = M.npcs.filter((n) => law(n) && n.routine.length && n.routine.every((r) => r.pos[0] > -84 && r.pos[0] < -78 && r.pos[2] > 10.5 && r.pos[2] < 13)); s.strong?.show(I.lootCollected); },
     /** Somebody has told you when the men outside change over. */
     told() { if (v.roster) return; v.roster = true; L.audio?.playCluePing?.(); say('The men at the vault change over at eight · For a minute there is nobody outside it'); },
+    /** One of the other players has had it open. */
+    others() { if (v.open) return; v.open = 'other'; q.locked = false; L._closeSafe?.(); L._updateLiveHudText(); },
+    guard,
+    /** On an evening when nothing happens to it the treasurer's coat is hung up all the same, some time after he has gone to supper, and nobody sees him do it. */
+    hang() { const c = s.hisCoat; if (c && !c.visible && !story() && now() >= v.coat && !L.evening.players().some((o) => o.deck === 'Fair' && Math.hypot(o.x - PEG[0], o.z - PEG[1]) < 18)) c.visible = true; },
     /** Somebody in a story has got to the gate receipts. False: you were there first. */
     empty() { if (I.lootCollected.has('Fair.vault.counting')) return false; I.lootCollected.add('Fair.vault.counting'); v.robbed = true; return true; },
     step(dt) {
@@ -179,10 +185,10 @@ export function installVault({ living: L, shipLoader: s, npcManager: M, player: 
       if (eyes >= 1) { eyes = 0; L._closeSafe(); at.hold = 0; at.spent = true; L.heat.theft([w]); }
       if ((next -= dt) > 0) return; next = 0.4; S?.show(I.lootCollected); guard();
     },
-    row() { const n = taken().length; if (v.open) return [n > 3, 'The vault is open · ' + n + ' of 9 taken']; if (v.a && v.b) return [false, 'The vault · ' + four('a') + ' · ' + four('b')]; if (v.a) return [false, 'The vault · ' + four('a') + ' · The rest is on the treasurer']; if (v.b) return [false, 'The vault · Ends ' + four('b') + ' · The rest is in the treasurer’s office']; return [false, 'The vault · Half its number is in the treasurer’s office, half is on the treasurer']; },
+    row() { const n = taken().length; if (v.open === 'other' && !n) return [false, 'Somebody has had the vault open']; if (v.open) return [n > 3, 'The vault is open · ' + n + ' of 9 taken']; if (v.a && v.b) return [false, 'The vault · ' + four('a') + ' · ' + four('b')]; if (v.a) return [false, 'The vault · ' + four('a') + ' · The rest is on the treasurer']; if (v.b) return [false, 'The vault · Ends ' + four('b') + ' · The rest is in the treasurer’s office']; return [false, 'The vault · Half its number is in the treasurer’s office, half is on the treasurer']; },
     notes() {
-      const c = story(), out = ['The treasury vault is off the treasurer’s office, on the south side of the Administration Building. ' + (v.open ? 'You have had it open.' : 'With the whole number it opens without a sound. With half, work the rest by ear. With none, you can force it, and everybody will hear.')];
-      out.push(v.a ? 'The first four figures: ' + four('a') + '.' : 'The first four figures never leave the treasurer’s office.'); out.push(v.b ? 'The last four figures: ' + four('b') + '.' : 'The treasurer has the last four on a card. He takes his supper in Old Vienna, on the Midway' + (c ? ', and hangs his coat up.' : '. His coat is there.'));
+      const out = ['The treasury vault is off the treasurer’s office, on the south side of the Administration Building. ' + (v.open === 'other' ? 'Somebody has had it open.' : v.open ? 'You have had it open.' : 'With the whole number it opens without a sound. With half, work the rest by ear. With none, you can force it, and everybody will hear.')];
+      out.push(v.a ? 'The first four figures: ' + four('a') + '.' : 'The first four figures never leave the treasurer’s office.'); out.push(v.b ? 'The last four figures: ' + four('b') + '.' : 'The treasurer has the last four on a card. He takes his supper in Old Vienna, on the Midway' + '. He hangs his coat up there.');
       if (v.roster) out.push('The men outside the vault change over at eight. For a minute there is nobody there. They leave for good when the fire starts.'); if (v.plan) out.push('The treasurer’s office has a back door, on the walk south of the building.'); return out;
     },
   };

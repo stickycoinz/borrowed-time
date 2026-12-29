@@ -10,16 +10,19 @@ import { CLOCK_RATE } from './LivingSlice.js?v=20261223-wheel1';
 import { LAUNCH } from './Sinking.js?v=20261223-wheel1';
 import { now } from './Net.js?v=20261223-wheel1';
 import { Errand } from './Elsewhere.js?v=20261223-wheel1';
+import { FAIR } from './Place.js?v=20261223-wheel1';
+import { FairShare } from './FairMatch.js?v=20261223-wheel1';
 
 const SNAP_MS = 220, WORLD_MS = 700, AGAIN_MS = 4000, HOLD_MS = 600, REACH = 6;
-const NOT = new Set(['E', 'L', 'O', 'H', 'roll', 'it', 'until', 'people', 'things', 'shape', 'id', 'who', 'ready', 'short', 'words', 't', 'nooks', 'q', 'pins', 'next', 'dressed', 'mem', 'was', 'spoken', 'asked', 'last', 'doors', 'track', 'steps', 'no', 'broken', 'hushed', 'wasLocked']);
+const CLOCK = FAIR ? 'fairSec' : 'clockSec', LAST = FAIR ? 1080 : 360, PACE = FAIR ? 1 : CLOCK_RATE, HOP = FAIR ? 12 : 4, SLIP = FAIR ? 0.9 : 0.3;
+const NOT = new Set(['E', 'L', 'O', 'H', 'roll', 'it', 'until', 'people', 'things', 'shape', 'id', 'who', 'ready', 'short', 'words', 't', 'nooks', 'q', 'pins', 'next', 'dressed', 'mem', 'was', 'spoken', 'asked', 'last', 'doors', 'track', 'steps', 'no', 'broken', 'hushed', 'wasLocked', 'props', 'held', 'box', 'stand', 'mess']);
 const NOT_WHO = new Set(['n', 'key', 'full', 'known', 'studied', 'quiet', 'head', 'nodQ', 'at']), TICKING = new Set(['hold', 't', 'foundT', 'pack']);
 const plain = (v) => { const p = Object.getPrototypeOf(v); return p === Object.prototype || p === null; };
 const J = JSON.stringify;
 
 export class World {
   constructor(M) {
-    Object.assign(this, { M, L: M.L, base: new Map(), wait: new Map(), said: new Map(), calls: [], known: new Set(), mineTaken: new Map(), won: 0, act: 0, tSnap: 0, tWorld: 0, tHold: 0, doors: new Map(), wantDoor: new Map(), refused: 0, applied: 0, off: 0, seatsSold: 0, glassSeat: null });
+    Object.assign(this, { M, L: M.L, base: new Map(), wait: new Map(), said: new Map(), calls: [], known: new Set(), mineTaken: new Map(), won: 0, act: 0, tSnap: 0, tWorld: 0, tHold: 0, doors: new Map(), wantDoor: new Map(), refused: 0, applied: 0, off: 0, seatsSold: 0, glassSeat: null, fair: null }); if (FAIR) this.fair = new FairShare(this);
   }
   get E() { return this.L.evening; }
   get net() { return this.M.net; }
@@ -27,16 +30,16 @@ export class World {
   npc(id) { return (this.byId ||= new Map([...this.M.M.npcs, ...this.M.M.reserve].filter((n) => n.remote == null).map((n) => [n.id, n]))).get(id); }
 
   begin(late) {
-    this.byId = null; this.known = new Set(this.takenNow()); this.won = 0; this.time0 = this.L.run.clockSec; this.late = late;
+    this.byId = null; this.known = new Set(this.takenNow()); this.won = 0; this.time0 = this.time; this.late = late; this.fair?.begin();
     for (const S of this.stories()) this.base.set(S.k, this.flat(S.get()));
     if (late) this.mineBack();
   }
 
   // ---------------------------------------------------------------- the clock
-  get time() { return this.L.run?.clockSec ?? 0; }
+  get time() { return this.L.run?.[CLOCK] ?? 0; }
   clock(v, t, off) {
-    const r = this.L.run; if (!r) return; const due = Math.min(360, v + (now() - t - off) / 1000 * CLOCK_RATE), d = due - r.clockSec;
-    this.drift = d; if (Math.abs(d) > 4) r.clockSec = due; else if (Math.abs(d) > 0.3) r.clockSec += d * 0.15;
+    const r = this.L.run; if (!r) return; const due = Math.min(LAST, v + (now() - t - off) / 1000 * PACE), d = due - r[CLOCK];
+    this.drift = d; if (Math.abs(d) > HOP) r[CLOCK] = due; else if (Math.abs(d) > SLIP) r[CLOCK] += d * 0.15;
   }
 
   // ---------------------------------------------------------------- who is about
@@ -80,7 +83,7 @@ export class World {
     const W = this;
     return { k: 's' + i, S, get() {
       const f = {}, t = {}, p = {};
-      for (const [k, v] of Object.entries(S)) if (!NOT.has(k)) { const e = W.enc(v, S, 1); if (e !== undefined) f[k] = e; }
+      for (const [k, v] of Object.entries(S)) if (!NOT.has(k) && k[0] !== '_') { const e = W.enc(v, S, 1); if (e !== undefined) f[k] = e; }
       for (const x of S.things) { const o = t[x.id] = {}; for (const [k, v] of Object.entries(x)) if (k !== 'legs' && k !== 'meet') { const e = W.enc(v, S, 1); if (e !== undefined) o[k] = e; } }
       for (const q of Object.values(S.people)) { const o = p[q.key] = {}; for (const [k, v] of Object.entries(q)) if (!NOT_WHO.has(k)) { const e = W.enc(v, S, 1); if (e !== undefined) o[k] = e; } }
       return { f, t, p };
@@ -90,6 +93,7 @@ export class World {
       const e = {}; for (const q of Object.values(S.people)) { const r = q.n?.errand; if (r?.to) e[q.key] = [r.to.deck, r.to.x, r.to.z, r.to.h ?? null, r.to.crew ? 1 : 0, r.speed, r.there ? 1 : 0].map((v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v); }
       return { e, g: S.track ? [S.no, S.track, S.steps] : null };
     }, take(d) {
+      for (const k of S.ahead || []) if (k in d.f) S[k] = W.dec(d.f[k], S);
       if (d.g && S.track) W.shadow(S, d.g);
       for (const x of [...S.things]) if (!d.t[x.id]) S.things.splice(S.things.indexOf(x), 1);
       for (const [k, v] of Object.entries(d.f)) S[k] = W.dec(v, S);
@@ -154,7 +158,7 @@ export class World {
   // ---------------------------------------------------------------- everybody else hears
   snap(m) {
     if (this.M.isHost || !this.M.on) return;
-    if (m.k === 'w') return this.takeWorld(m.d);
+    if (m.k === 'w') return this.takeWorld(m.d); if (m.k === 'f') return this.fair?.take(m.d);
     if (this.wait.has(m.k)) return;                       // I have just changed this one, and nobody has said yes or no yet
     this.flush(); if (this.wait.has(m.k)) return;
     const C = this.stories().find((c) => c.k === m.k); if (!C) return;
@@ -174,6 +178,7 @@ export class World {
     if (k === 'p.look') { if (!mine) this.M.redress(from, d); return; }
     if (k === 'p.take') return this.took(from, d);
     if (k === 'p.door') { if (!mine) { this.doors.set(d.i, !!d.o); this.wantDoor.set(d.i, [!!d.o, now() + 4000]); } else this.doors.set(d.i, !!d.o); return; }
+    if (k.startsWith('f.')) return this.fair?.heard(from, k, d);
     if (k === 'p.seat') { this.seatsSold++; if (!mine) this.L.hud?.showToast?.('Somebody has paid for a seat · The price has gone up'); return; }
     if (k === 'say' && host && !mine) return this.hear(d);
     if (k === 'act' && this.M.isHost) return this.judge(from, d);
@@ -317,12 +322,12 @@ export class World {
 
   // ---------------------------------------------------------------- every frame, after the ship has moved
   after(dt) {
-    const t = now(); this.takes(); this._doors(); this._holds(t);
+    const t = now(); this.fair?.after(dt); this.takes(); this._doors(); this._holds(t);
     if (this.M.isHost) {
       this._keepHeld(t); this.won = 0; this.calls.length = 0;
       if (t - this.tSnap > SNAP_MS) { this.tSnap = t; this.tell(); }
       if (t - this.tWorld > WORLD_MS) { this.tWorld = t; this.tellWorld(); }
-      if (this.time >= 360 && !this.ended) { this.ended = true; setTimeout(() => this.net.text({ t: 'over' }), 1500); }
+      this.fair?.tell(); if (this.time >= LAST && !this.ended) { this.ended = true; setTimeout(() => this.net.text({ t: 'over' }), 1500); }
     } else {
       this.flush(); if (!this.wait.size) this.won = 0;
       if (this.glassSeat === this.me && t - (this.tGlass || 0) > 400) { this.tGlass = t; const O = this.L.oneGlass, s = J([O.doorTo || 0, !!O.gate?.active]); if (s !== this.gKey) { this.gKey = s; this.net.ev('glass.st', { door: O.doorTo || 0, gate: !!O.gate?.active }, -1); } }
@@ -339,7 +344,7 @@ export class World {
     for (const S of this.E.on) if (S.track && (S.broken || !S.it && !S.over)) { S.it = null; S.until = null; if (!S.over) { S.over = true; S.need = []; try { S.rest(...Object.keys(S.people)); } catch { /* they stay where they are */ } } }
     const m = this.L.muster, d = this.boats; if (m?.on && d) this._boats(m, d);
     for (const p of redo) for (const [i, k, a] of p.c) { if (k === 'cut') this.E.on[i]?.cut(...a); else if (k === 'send') this.E.send(this.npc(a[0]), a[1], a[2]); }
-    this.tell(true); this.tellWorld(true);
+    this.tell(true); this.tellWorld(true); this.fair?.takeOver();
   }
   _boats(m, d) {
     m.crews = d.crews.map(([id, name, lead, x, z, gone]) => { const n = this.npc(id), b = m.boats.find((q) => q.name === name), c = { n, b, x, z, lead: !!lead, gone: !!gone }; if (n && !gone) { n.post = c; m._stand(n, [x, b.pos.y, z], -Math.PI / 2); } return c; }).filter((c) => c.n);
@@ -362,12 +367,13 @@ export class World {
   // ---------------------------------------------------------------- this page's own evening, in case it is reloaded
   keepMine() {
     if (!this.M.on || this.M.pvp.finished || this.L.mode !== 'live') return; const L = this.L, r = L.run, p = L.player;
-    const own = { round: this.M.deal.round, code: this.net.code, at: [p.position.x, p.position.y, p.position.z, p.facing, p.currentDeck], haul: r.haul, picked: [...r.pickpocketedIds], keys: [...this.M.I.keysHeld], ash: !!r.hasAshworthKey, lead: !!r.leadTriggered, box: !!r.safeCracked, jobs: r.jobs.map((j) => j.stage), doses: this.E.step.doses, heard: [...this.E.heard], heat: L.heat.value, known: this.E.on.map((S) => Object.values(S.people).filter((q) => q.known).map((q) => q.key)), pvp: this.M.pvp.mine() };
+    const own = { round: this.M.deal.round, code: this.net.code, at: L.wheel?.riders.has('you') ? [-180, 0, -66, 0, 'Fair'] : [p.position.x, p.position.y, p.position.z, p.facing, p.currentDeck], fair: FAIR ? { v: r.vault, half: !!r.fairHalf, keys: !!r.guardKeys, stall: r.stall, stair: !!r.hotelStair, sq: !!r.squared } : null, haul: r.haul, picked: [...r.pickpocketedIds], keys: [...this.M.I.keysHeld], ash: !!r.hasAshworthKey, lead: !!r.leadTriggered, box: !!r.safeCracked, jobs: r.jobs.map((j) => j.stage), doses: this.E.step.doses, heard: [...this.E.heard], heat: L.heat.value, known: this.E.on.map((S) => Object.values(S.people).filter((q) => q.known).map((q) => q.key)), pvp: this.M.pvp.mine() };
     try { sessionStorage.setItem('bt.match.mine', J(own)); } catch { /* private window */ }
   }
   async mineBack() {
     let o; try { o = JSON.parse(sessionStorage.getItem('bt.match.mine') || 'null'); } catch { return; } if (!o || o.round !== this.M.deal.round || o.code !== this.net.code) return; const L = this.L, r = L.run;
     Object.assign(r, { haul: o.haul, pickpocketedIds: new Set(o.picked), hasAshworthKey: o.ash, leadTriggered: o.lead, safeCracked: o.box }); for (const k of o.keys) this.M.I.keysHeld.add(k); o.jobs.forEach((s, i) => { if (r.jobs[i]) r.jobs[i].stage = s; });
+    if (o.fair) { Object.assign(r.vault, o.fair.v); Object.assign(r, { fairHalf: o.fair.half, guardKeys: o.fair.keys, hotelStair: o.fair.stair, squared: o.fair.sq }); if (o.fair.stall) Object.assign(r.stall ||= {}, o.fair.stall); if (r.vault.open) { r.vault.open = null; L.vault.others(); r.vault.open = o.fair.v.open; } }
     this.E.step.doses = o.doses; for (const k of o.heard) this.E.heard.add(k); L.heat.value = o.heat; o.known.forEach((ks, i) => ks.forEach((k) => this.E.on[i]?.people[k] && this.E.on[i].know(k))); this.M.pvp.back(o.pvp);
     for (const k of this.takenNow()) this.known.add(k);
     const [x, y, z, h, deck] = o.at; try { await L.takedown?.teleport?.(x, y, z, h, deck); } catch (e) { console.warn('[Match] back to your place', e); } L.tpCam.snapTo(L.player.position, h - Math.PI); L.dom.haulVal.textContent = '$' + Math.round(r.haul).toLocaleString('en-US'); L._updateLiveHudText?.();

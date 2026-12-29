@@ -1,5 +1,6 @@
 // Borrowed Time · THE LOBBY: up to six people on one ship, joined by a short code or a link.
 import { shell } from './Net.js?v=20261223-wheel1';
+import { FAIR, placeUrl } from './Place.js?v=20261223-wheel1';
 const CSS = `
 #btLobby{position:fixed;inset:0;z-index:240;display:grid;place-items:center;background:rgba(3,9,13,.74);font-family:system-ui,sans-serif;color:#e9f0f1}
 #btLobby[hidden]{display:none}
@@ -36,13 +37,20 @@ export class Lobby {
     const name = el('input', { id: 'btName', maxLength: 18, value: this.act.name(), autocomplete: 'off' }), c = el('input', { id: 'btCode', maxLength: 6, value: code, autocomplete: 'off', spellcheck: false });
     c.oninput = () => { c.value = c.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
     const join = () => c.value && this.act.join(c.value, name.value); c.onkeydown = (e) => { if (e.key === 'Enter') join(); };
-    this.box.replaceChildren(el('h2', { textContent: 'Play together' }), el('p', { textContent: 'Up to six thieves on one ship. Nobody is told who the others are.' }),
+    this.box.replaceChildren(el('h2', { textContent: 'Play together' }), el('p', { textContent: FAIR ? 'Up to six thieves at one fair. Nobody is told who the others are.' : 'Up to six thieves on one ship. Nobody is told who the others are.' }),
       el('label', { htmlFor: 'btName', textContent: 'Your name, for the results' }), name,
+      el('label', { textContent: 'Where a new match is' }), this.place(name),
       el('div', { className: 'row' }, this.button('btnHost', 'Start a new match', 'ls-primary-btn', () => this.act.create(name.value))),
       el('label', { htmlFor: 'btCode', textContent: 'Or join with a code' }), c,
       el('div', { className: 'row' }, this.button('btnJoin', 'Join', 'ls-ghost-btn', join), this.button('btnBack', 'Back', 'ls-ghost-btn', () => this.act.leave())),
       this.line = el('p', { className: 'say' + (bad ? ' bad' : ''), textContent: say }));
     (code ? c : name).focus();
+  }
+  /** The Titanic or the World's Fair: whoever starts the match says. The other place is another page, and the door is open when it comes. */
+  place(name) {
+    const to = (fair) => { if (fair === FAIR) return; try { if (name.value) localStorage.setItem('bt.match.name', name.value); sessionStorage.setItem('bt.match.door', '1'); } catch { /* private window */ } this.counting(fair ? 'Going to the World’s Fair' : 'Going to the Titanic'); location.href = placeUrl(fair); };
+    const one = (id, text, fair) => { const b = this.button(id, text, FAIR === fair ? 'ls-primary-btn' : 'ls-ghost-btn', () => to(fair)); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(FAIR === fair)); return b; };
+    const row = el('div', { className: 'row' }, one('btnAtShip', 'The Titanic', false), one('btnAtFair', 'The World’s Fair', true)); row.setAttribute('role', 'radiogroup'); row.setAttribute('aria-label', 'Where the match is'); return row;
   }
   say(t, bad) { if (this.line) { this.line.textContent = t; this.line.className = 'say' + (bad ? ' bad' : ''); } }
 
@@ -52,7 +60,7 @@ export class Lobby {
     if (this.tree) {   // your skills, over the list: whoever comes and goes meanwhile, it stays put
       if (this.box.querySelector('#btTreeIn')) return; const inner = el('div', { id: 'btTreeIn' }); this.box.replaceChildren(el('h2', { textContent: 'Skills' }), inner, el('div', { className: 'row' }, this.button('btnTreeBack', 'Back to the lobby', 'ls-primary-btn', () => { this.tree = false; this.show(this.room, me); }))); this.act.skills(inner); document.getElementById('btnTreeBack').focus(); return;
     }
-    const mine = r.seats.find((s) => s.seat === me), hosting = r.host === me, link = (shell ? shell.page : (this.lan && /^(127\.|localhost$)/.test(location.hostname) ? (/^https:/.test(this.lan) ? this.lan : 'http://' + this.lan + (location.port ? ':' + location.port : '')) : location.origin) + location.pathname) + '?join=' + r.code, ready = r.seats.filter((s) => s.on && (s.ready || s.seat === r.host)).length;
+    const mine = r.seats.find((s) => s.seat === me), hosting = r.host === me, link = (shell ? shell.page : (this.lan && /^(127\.|localhost$)/.test(location.hostname) ? (/^https:/.test(this.lan) ? this.lan : 'http://' + this.lan + (location.port ? ':' + location.port : '')) : location.origin) + location.pathname) + (FAIR ? '?place=fair&join=' : '?join=') + r.code, ready = r.seats.filter((s) => s.on && (s.ready || s.seat === r.host)).length;
     const list = el('ol', { id: 'btSeats' });
     for (let i = 0; i < 6; i++) {
       const s = r.seats.find((q) => q.seat === i), li = el('li', { className: (s ? '' : 'empty') + (i === me ? ' me' : '') });

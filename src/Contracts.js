@@ -11,10 +11,11 @@
 import { THREE as T } from './three.js?v=20261223-wheel1';
 import { loadBT29, BT29Actor } from './BT29.js?v=20261223-wheel1';
 
-const DECKS = ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], RUN = 2.2, FIRST = 15000;
+import { FAIR, STACK as DECKS, floorName } from './Place.js?v=20261223-wheel1';
+const RUN = 2.2, FIRST = 15000;
 export const PAY = { contract: 400, unseen: 200, patient: 150, poison: 250, revenge: 200, other: 100, hunter: 200, stopped: 250, lost: 100 };
 const REST = { done: 12000, taken: 6000, stopped: 15000, innocent: 20000, left: 4000 };
-const SAY = { taken: 'Somebody else got to your target first', stopped: 'Your target got the better of you · Contract lost', innocent: 'That was not your target · Contract lost', left: 'Your target is off the ship · Another contract is coming' };
+const SAY = { taken: 'Somebody else got to your target first', stopped: 'Your target got the better of you · Contract lost', innocent: 'That was not your target · Contract lost', left: (FAIR ? 'Your target has left the Fair' : 'Your target is off the ship') + ' · Another contract is coming' };
 const NEAR = 8, HEARD = 14, WARN = 9, SHOUT = 14, STUN = new Set(['heavy', 'bottle', 'tray']);
 const now = () => performance.now(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), money = (n) => '$' + n.toLocaleString('en-US');
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
@@ -110,7 +111,7 @@ export class Contracts {
   }
   _point(n) {
     const p = this.L.player, a = DECKS.indexOf(n.deck), b = DECKS.indexOf(p.currentDeck), d = flat(n.pos, p.position), f = this.L.tpCam.getForwardXZ(), x = n.pos.x - p.position.x, z = n.pos.z - p.position.z, other = n.deck !== p.currentDeck;
-    const name = n.deck === 'Boat' ? 'Boat Deck' : n.deck === 'Lower' ? 'Lower deck' : n.deck === 'Fair' ? 'The Fair' : n.deck + ' Deck', say = other ? name + (a < 0 || b < 0 ? '' : a > b ? ', above' : ', below') : d < NEAR ? 'Very close' : d < 20 ? 'Close' : d < 45 ? 'Not far' : 'A long way off';
+    const name = FAIR ? floorName(n.deck) : n.deck === 'Boat' ? 'Boat Deck' : n.deck === 'Lower' ? 'Lower deck' : n.deck === 'Fair' ? 'The Fair' : n.deck + ' Deck', say = other ? name + (a < 0 || b < 0 ? '' : a > b ? ', above' : ', below') : d < NEAR ? 'Very close' : d < 20 ? 'Close' : d < 45 ? 'Not far' : 'A long way off';
     if (this.what.textContent !== say) this.what.textContent = say;
     const lift = other && a >= 0 && b >= 0; this.step.setAttribute('transform', a > b ? '' : 'rotate(180)'); this.step.style.display = lift ? '' : 'none';
     const turn = Math.atan2(x * -f.z + z * f.x, x * f.x + z * f.z), half = !other && d < NEAR ? 3.13 : other ? 0.3 : Math.min(1.5, 0.24 + 7 / d), at = (h) => (Math.sin(h) * 21).toFixed(3) + ' ' + (-Math.cos(h) * 21).toFixed(3);

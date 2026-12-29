@@ -11,7 +11,8 @@
 const HUNT = 30, FELT = 5, SHARE = 0.2, DEEP = 0.3, NEAR = 3.2, DRAG = 2.2, HID = 1, NAMED = 300, RICH = 1000, REACH = 4.2, NOTICE = 6000, CARRY = 45;
 const money = (n) => '$' + Math.round(n).toLocaleString('en-US'), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const BACK = 5, SAFE = 4;   // seconds on the floor, and seconds nobody can touch you afterwards
-const HOW = { escaped: 'Escaped', caught: 'Caught', sunk: 'Went down with the ship', killed: 'Killed', left: 'Left' };
+import { FAIR } from './Place.js?v=20261223-wheel1';
+const HOW = { escaped: 'Escaped', caught: 'Caught', sunk: FAIR ? 'Left behind in the fire' : 'Went down with the ship', killed: 'Killed', left: 'Left' };
 const SEAT = [[0, 0], [0.42, 0], [-0.42, 0], [0.2, 0.45], [-0.2, -0.45], [0, 0.9]];
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 
@@ -32,7 +33,7 @@ export class Rivals {
   hidden(r) { return !!((r.flags || 0) & HID); }
 
   // ---------------------------------------------------------------- the wheel, on one of them
-  hint(n) { return this.of(n)?.rich ? '  /  Keeps one hand on a pocket' : ''; }
+  hint(n) { return this.of(n)?.rich ? '  /  Keeps one hand on a pocket' : this.L.evening.book?.stray?.(n) || ''; }
   liftBlock(n) { return performance.now() - (this.robbed.get(n.remote) || -1e9) < 90000 ? 'EMPTY POCKETS' : ''; }
   lifted(n, hit) {
     const L = this.L, seen = L.lens?.observersOf?.(n) || []; this.robbed.set(n.remote, performance.now()); L.audio?.playPickpocket?.(hit);
@@ -51,7 +52,7 @@ export class Rivals {
     const L = this.L, seat = n.remote;
     if (this.named.has(seat)) { L.hud?.showToast?.('Nobody is listening · You have said that already'); return; }
     this.named.add(seat); this.to(seat, 'v.named');
-    L.hud?.showSubtitle?.('You', 'Thief! That is a thief!', 3); L._awardHaul(NAMED, '+' + money(NAMED) + ' · You named a thief'); L.hud?.showToast?.('You were right · The crew are after them');
+    L.hud?.showSubtitle?.('You', 'Thief! That is a thief!', 3); L._awardHaul(NAMED, '+' + money(NAMED) + ' · You named a thief'); L.hud?.showToast?.('You were right · ' + (FAIR ? 'The Guard are' : 'The crew are') + ' after them');
     L.audio?.playLeadTriggered?.();
   }
 
@@ -88,7 +89,7 @@ export class Rivals {
     if (k === 'v.knows') { this.hunted = { by: from, until: performance.now() + Math.min(45, +d.t || 0) * 1000 }; L.audio?.playDiscoverySting?.('high'); L.hud?.showToast?.('They have felt the poison, and they know it was you · Stay alive for ' + Math.round(Math.min(45, +d.t || 0)) + ' seconds'); return; }
     if (k === 'v.out') { if (this.hunted?.by === from && performance.now() < this.hunted.until + 2000 && L.player.isHiding && this.reachable(from, DRAG + 1)) { L.hiding?.leave?.(); L.hud?.showToast?.('They have dragged you out'); } return; }
     if (k === 'v.spilt') { L.evening.step.doses = Math.min(L.skills?.has('third') ? 3 : 2, L.evening.step.doses + 1); L.hud?.showToast?.('They never drank it · You still have the dose'); return; }
-    if (k === 'v.named') { if (this.finished || !this.reachable(from)) return; L.heat?.add?.(60); L.audio?.playDiscoverySting?.('high'); L.hud?.showToast?.('Somebody has called you a thief · Get away from the crew'); return; }
+    if (k === 'v.named') { if (this.finished || !this.reachable(from)) return; L.heat?.add?.(60); L.audio?.playDiscoverySting?.('high'); L.hud?.showToast?.('Somebody has called you a thief · Get away from the ' + (FAIR ? 'Guard' : 'crew')); return; }
     if (k === 'p.rich') { if (r) r.rich = !!d.on; return; }
     if (k === 'p.dead') {
       if (!r) { this.deals.dead(from, d); return; } Object.assign(r, { dead: true, rich: false, body: { haul: +d.haul || 0, open: !!d.sea, t: 0 } }); r.n.sunk = !!d.sea; this.kills.push([d.by, from]); r.n.deck = d.at[0]; const b = { t: 1e15, deck: d.at[0], f: 0, act: 'Down', h: d.at[4], s: 0, x: d.at[1], y: d.at[2], z: d.at[3] }; r.n.buf = [{ ...b, t: 0 }, b];
@@ -101,7 +102,7 @@ export class Rivals {
       v.body.open = true; if (from === me) { L.audio?.playPickpocket?.(true); if (v.body.haul) L.goals.tally.bodies++, L._awardHaul(v.body.haul, '+' + money(v.body.haul) + ' · What they were carrying'); else L.hud?.showToast?.('Nothing on them'); } return;
     }
     if (k === 'p.carry') { const v = this.list.get(d.s); if (v && from === this.M.net.host) v.gone = true; return; }
-    if (k === 'p.out') { if (!r) return; r.done = d.how; r.boat = d.boat || null; if (r.boat) { r.place = this._place(r.boat); L.hud?.showToast?.('Somebody has got away in ' + r.boat); } }
+    if (k === 'p.out') { if (!r) return; r.done = d.how; r.boat = d.boat || null; if (r.boat) { r.place = this._place(r.boat); L.hud?.showToast?.('Somebody has got away ' + (FAIR ? 'by ' : 'in ') + r.boat); } }
   }
   _place(boat) { const i = this.boats[boat] = (this.boats[boat] || 0) + 1; return SEAT[i - 1] || SEAT[5]; }
   /** Where the next to buy a seat in this boat sits. */
@@ -124,7 +125,7 @@ export class Rivals {
     }
     if (!this.finished && r) { const rich = r.haul >= RICH; if (rich !== !!this.rich) { this.rich = rich; this.M.net.ev('p.rich', { on: rich ? 1 : 0 }); } }
     if (this.M.isHost) for (const v of this.list.values()) if (v.dead && !v.gone && (v.body.t += dt) > CARRY && !this.M.world.anyoneNear(v.n, 6)) { v.gone = true; this.M.net.ev('p.carry', { s: v.seat }); }
-    for (const v of this.list.values()) if (v.boat) this._rowed(v);
+    for (const v of this.list.values()) if (v.boat) { if (FAIR) v.n.stashed = true; else this._rowed(v); }
   }
   /** Sitting in the boat they paid for, until it is gone. */
   _rowed(v) {
@@ -189,9 +190,9 @@ export class Rivals {
     const paid = (o) => o.res?.how === 'escaped' ? o.res.haul : -1; rows.sort((a, b) => paid(b) - paid(a)); const still = rows.filter((o) => !o.res).length;
     if (this.ended && rows.length > 1) return this._top(box, who);
     const list = el('ol', { id: 'btEnd' });
-    for (const o of rows) { const li = el('li', { className: o.seat === this.M.me ? 'me' : '' }, el('b', { textContent: o.name + (o.seat === this.M.me ? ' (you)' : '') }), el('span', { textContent: !o.res ? 'Still aboard' : HOW[o.res.how] + (o.res.how === 'escaped' ? ' · ' + money(o.res.haul) : '') })); const s = o.res?.how === 'killed' ? (this.ended ? 'Killed by ' + (who.get(o.res.by) || 'somebody') : 'Killed') : o.res?.boat ? o.res.boat : ''; if (s) li.append(el('small', { textContent: s })); list.append(li); }
+    for (const o of rows) { const li = el('li', { className: o.seat === this.M.me ? 'me' : '' }, el('b', { textContent: o.name + (o.seat === this.M.me ? ' (you)' : '') }), el('span', { textContent: !o.res ? (FAIR ? 'Still at the Fair' : 'Still aboard') : HOW[o.res.how] + (o.res.how === 'escaped' ? ' · ' + money(o.res.haul) : '') })); const s = o.res?.how === 'killed' ? (this.ended ? 'Killed by ' + (who.get(o.res.by) || 'somebody') : 'Killed') : o.res?.boat ? o.res.boat : ''; if (s) li.append(el('small', { textContent: s })); list.append(li); }
     for (const id of ['btEnd', 'btEndSay', 'btTop']) document.getElementById(id)?.remove();
-    box.before(el('p', { id: 'btEndSay', textContent: this.ended ? 'Everybody is accounted for.' : still ? still + (still > 1 ? ' are' : ' is') + ' still aboard. Who did what is told when they are done.' : '' }), list);
+    box.before(el('p', { id: 'btEndSay', textContent: this.ended ? 'Everybody is accounted for.' : still ? still + (still > 1 ? ' are' : ' is') + (FAIR ? ' still at the Fair.' : ' still aboard.') + ' Who did what is told when they are done.' : '' }), list);
   }
   /** Everybody is off the ship: the top of the room (Room.js), and what it earned you. */
   _top(box, who) {

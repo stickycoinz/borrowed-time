@@ -2,7 +2,9 @@
 // one moment, and who killed the most people. Then everybody, in order. Shown in the results, or on its own to somebody who left early.
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 const money = (n) => '$' + Math.round(n).toLocaleString('en-US'), num = (n) => Math.max(0, Math.round(+n || 0));
-const HOW = { escaped: 'Escaped', caught: 'Caught', sunk: 'Went down with the ship', killed: 'Killed', left: 'Left' };
+import { FAIR } from './Place.js?v=20261223-wheel1';
+const ONE = FAIR ? ['visitor', 'visitors'] : ['passenger', 'passengers'];
+const HOW = { escaped: 'Escaped', caught: 'Caught', sunk: FAIR ? 'Left behind in the fire' : 'Went down with the ship', killed: 'Killed', left: 'Left' };
 const ICON = {
   out: '<path d="M4 15.5c5 3.6 19 3.6 24 0l-2.6 6.3c-4 2.6-14.8 2.6-18.8 0zM16 4v10M16 5l7 6.500h-7" />',
   held: '<path d="M11.5 9h9l-1.5 3.500c4.5 2 6.5 5.5 6.5 9 0 4-3.5 5.5-9.5 5.500S6.5 25.5 6.5 21.500c0-3.5 2-7 6.5-9zM11.5 9 9.5 5h13l-2 4"/>',
@@ -39,11 +41,11 @@ export function board(rows, me) {
   const P = prizes(rows), name = (w) => (w.length ? w.map((o) => o.name).join(' and ') : 'Nobody');
   const card = (k, title, what, more = '') => { const li = el('li', { className: P[k].who.some((o) => o.seat === me) ? 'me' : '', innerHTML: '<svg viewBox="0 0 32 32" aria-hidden="true">' + ICON[k] + '</svg>' }); li.append(el('small', { textContent: title }), el('b', { textContent: name(P[k].who) }), el('strong', { textContent: what })); if (more) li.append(el('span', { textContent: more })); return li; };
   const k = P.kills.who.length === 1 ? P.kills.who[0] : null, top = el('ol', { className: 'bt-top', ariaLabel: 'The top of the room' },
-    card('out', 'Got out with the most money', money(P.out.top)), card('held', 'Had the most money at any time', money(P.held.top)), card('kills', 'Killed the most players', String(P.kills.top), k ? [people(k.kills, 'player', 'players'), people(k.guests, 'passenger', 'passengers')].filter(Boolean).join(', ') : ''));
+    card('out', 'Got out with the most money', money(P.out.top)), card('held', 'Had the most money at any time', money(P.held.top)), card('kills', 'Killed the most players', String(P.kills.top), k ? [people(k.kills, 'player', 'players'), people(k.guests, ...ONE)].filter(Boolean).join(', ') : ''));
   const who = new Map(rows.map((o) => [o.seat, o.name])), body = el('tbody');
   for (const o of [...rows].sort((a, b) => b.haul - a.haul || b.most - a.most || b.kills - a.kills)) {
-    const how = o.how === 'escaped' ? 'Escaped' + (o.boat ? ' in ' + o.boat : '') : o.how === 'killed' && who.get(o.by) ? 'Killed by ' + who.get(o.by) : HOW[o.how] || 'Still aboard';
-    body.append(el('tr', { className: o.seat === me ? 'me' : '' }, el('td', {}, o.name + (o.seat === me ? ' (you)' : ''), el('small', { textContent: how })), el('td', { textContent: money(o.haul) }), el('td', { textContent: money(o.most) }), el('td', {}, String(o.kills), ...(o.guests ? [el('small', { textContent: '+ ' + people(o.guests, 'passenger', 'passengers') })] : []))));
+    const how = o.how === 'escaped' ? 'Escaped' + (o.boat ? (FAIR ? ' by ' : ' in ') + o.boat : '') : o.how === 'killed' && who.get(o.by) ? 'Killed by ' + who.get(o.by) : HOW[o.how] || (FAIR ? 'Still at the Fair' : 'Still aboard');
+    body.append(el('tr', { className: o.seat === me ? 'me' : '' }, el('td', {}, o.name + (o.seat === me ? ' (you)' : ''), el('small', { textContent: how })), el('td', { textContent: money(o.haul) }), el('td', { textContent: money(o.most) }), el('td', {}, String(o.kills), ...(o.guests ? [el('small', { textContent: '+ ' + people(o.guests, ...ONE) })] : []))));
   }
   return [top, el('table', { className: 'bt-room' }, el('thead', {}, el('tr', {}, el('th', { textContent: 'Player' }), el('th', { textContent: 'Got out with' }), el('th', { textContent: 'Most held' }), el('th', { textContent: 'Players killed' }))), body)];
 }

@@ -21,7 +21,8 @@ class Cheddar extends City {
   get x() { return this.thing('stone'); }
   begin() { super.begin(); if (!this.E.shadow) { this.mess = this.prop(cheeseCrumbs(), DOORS[0] - 0.9, 0.28, 47.36, 0); this.mess.visible = false; } }
   /** You can only look for it once you know that there is something to look for. */
-  tick() { const x = this.x; if (x.holder === 'cheese' && !this.E.shadow && (this.dug || this.heard(SIDE))) x.holder = 'hidden'; if (this.mess) this.mess.visible = !!this.dug || !!x.had?.includes('hidden') && this.tw !== 'wrong'; }
+  tick(dt) { this.show(dt); if (this.x.holder === 'cheese' && this.dug) this.x.holder = 'hidden'; }
+  show(dt) { super.show(dt); const x = this.x; if (this.mess) this.mess.visible = !!this.dug || !!x.had?.includes('hidden') && this.tw !== 'wrong'; }
   *play() {
     const tw = this.tw; this.need = ['barney', 'maud']; this.go('cobb', ['Fair', 11.4, 45.4, -0.9], 1.3); yield* this.quarrel('maud', 'barney', this.meet, this.shape.start); this.stage = 'asked';
     yield* this.talkOver(['maud', null, 'Eleven tons of cheese, Barney. And you want to go into it with a spoon.'], ['barney', null, SIDE], ['maud', null, tw === 'wrong' ? 'He said the far side. You were counting his money, and you were not listening.' : 'He also told you that he was the King of Belgium.']); this.note('there is a diamond in the big cheese');
@@ -29,6 +30,8 @@ class Cheddar extends City {
     this.need = ['barney']; yield this.all(this.go('barney', ['Fair', ...DOORS], 1.5), this.go('maud', ['Fair', 2.9, 45.9, Math.PI], 1.5)); this.stage = 'dig'; yield* this.talkOver(['barney', null, 'Cough if anybody comes.'], ['maud', null, 'I have been coughing since Toronto.']); yield* this._dig();
   }
   /** His arm goes in up to the shoulder. True if there was something at the end of it. */
+  /** Whoever has heard which side of it need not wait for the spoon. */
+  reach(p) { const x = this.x; if (x.holder !== 'cheese' || !this.heard(SIDE) || p.currentDeck !== x.spot.deck || flat(p.position, x.spot.x, x.spot.z) > 1.9) return null; return { say: x.pick, go: () => this.E.step._gain(this, x, 0, 'You found ' + x.what) }; }
   *_spoon() { this.dug = true; for (let i = 0; i < 3; i++) { this.n('barney').gesture = 1.5; yield this.wait(1.9); } const x = this.x, got = this.tw !== 'wrong' && ['cheese', 'hidden'].includes(x.holder); if (got) { x.holder = 'barney'; this.note('Barney Flood has ' + x.what); } return got; }
   *_dig() {
     const tw = this.tw, got = yield* this._spoon(), maud = !this.gone('maud');
@@ -121,7 +124,7 @@ class BuildersBill extends City {
   constructor(E, roll, shape) {
     super(E, roll, shape, 'builder', { gideon: ['Gideon Stroud', false], enoch: ['Enoch Fairley', false], ...(shape.twist === 'sells' ? { harriet: ['Harriet Lowe', true] } : {}) }, [-112, 0]); if (this.short) return; this.open(); this.doors.set(PANEL, {});
     this.prize('plans', 'The only drawing of the hotel', 1500, 'gideon', this.tw === 'sells' ? ['harriet', 'enoch'] : ['enoch'], 1.3, 'the drawing of the hotel'); if (this.tw === 'sells') this.prize('fee', 'Sixteen hundred dollars, from an insurance company', 1600, 'harriet', [], 1, 'what Harriet Lowe brought'); if (this.tw === 'burns') this.prize('wages', 'The builder’s wages, eleven weeks late', 1600, 'enoch', [], 1, 'the money that was for the builder');
-    if (this.tw === 'wayin') this.things.push({ id: 'rent', title: 'The Doctor’s rent money', what: 'the rent money', value: 1900, pays: 1, buyers: [], holder: 'hidden', stage: 'kept', pick: 'A loose board · There is money behind it', spot: { deck: C3, x: 31, z: 614.6 } });
+    if (this.tw === 'wayin') this.things.push({ id: 'rent', title: 'The Doctor’s rent money', what: 'the rent money', value: 1900, pays: 1, buyers: [], holder: 'wall', stage: 'kept', pick: 'A loose board · There is money behind it', spot: { deck: C3, x: 31, z: 614.6 } });
   }
   go(key, to, speed, crew, patience) { return super.go(key, to, speed, true, patience); }      // the one built the house and the other keeps it
   /** Whoever has seen the drawing knows where the panel is, and how it opens. */
@@ -152,12 +155,14 @@ class BuildersBill extends City {
     const x = this.thing('rent'), got = x.holder === 'hidden'; if (got) { x.holder = 'gideon'; this.note('Gideon Stroud has ' + x.what); } yield this.say('gideon', null, got ? 'Eleven weeks, at forty dollars. And interest. And the rest is for the stair.' : 'Empty. ... Somebody else knows about my stair.'); yield this.go('gideon', CLOSET, 1.5, true, 40); yield* this.through(PANEL, ['gideon', [C2, 33.2, 609.8, 0]]); this.close(got ? 'the builder has paid himself' : 'somebody has paid themselves before him'); this.flee('gideon', 2);
   }
   *_seized() { this.need = ['enoch']; yield this.go('enoch', this.n('gideon').deck === C3 ? [C3, 28.6, 606.4, 1.8] : [this.n('gideon').deck, this.n('gideon').pos.x + 1.1, this.n('gideon').pos.z, 0], 2, true, 60); if (!this.gone('gideon')) { yield* this.talkOver(['enoch', null, 'I will have the drawing, Mr Stroud. The Doctor owns what he has paid for.'], ['gideon', null, 'He has not paid for it!'], ['enoch', null, 'Then you will not want to discuss it with a judge.']); yield* this.hand('gideon', 'enoch', 'plans'); } this.close('the Doctor’s man has the drawing back'); this.flee('enoch', 1.8); }
+  /** Nothing to find until there is somebody to have hidden it. */
+  tick(dt) { super.tick(dt); const x = this.thing('rent'); if (x?.holder === 'wall' && this.stage !== 'before') x.holder = 'hidden'; }
   reach(p) {
     if (this.stage !== 'walled' || p.currentDeck !== C2 || flat(p.position, 34, 610.6) > 1.9 || this.gone('gideon')) return null;
     return { say: 'Feel for the catch · Somebody is behind the panel', hold: 5, go: () => { this.saved = true; this.need = []; this.know('gideon'); this.pay(900, 'Gideon Stroud'); this._shown('He shows you the stair behind the panel'); this.stage = 'out'; this.note('Gideon Stroud is let out'); this.cut('_freed'); } };
   }
   *_freed() { yield* this.through(PANEL, ['gideon', [C2, 33.2, 609.8, 0]], 1.8); yield this.say('gideon', null, 'I built that panel to keep people out. Take this. The stair goes up to his office, and you never heard it from me.'); this.close('Gideon Stroud is let out of his own cupboard'); this.flee('gideon', 2.3); }
-  tick(dt) { const L = this.L, p = L.player; if (this.E.shadow || this.stage !== 'walled' || L.mode !== 'live' || p.currentDeck !== C2 || (this.knock = (this.knock || 0) - dt) > 0 || flat(p.position, 34, 611) > 14) return; this.knock = 10; this.E._caption(flat(p.position, 34, 611) < 4 ? 'Behind the wall' : 'Somewhere on this floor', flat(p.position, 34, 611) < 4 ? 'There is a catch. Third flower from the left. Can you hear me?' : 'Somebody is tapping, very patiently, on wood.', 4); }
+  show(dt) { super.show(dt); const L = this.L, p = L.player; if (this.stage !== 'walled' || L.mode !== 'live' || p.currentDeck !== C2 || (this._knock = (this._knock || 0) - dt) > 0 || flat(p.position, 34, 611) > 14) return; this._knock = 10; this.E._caption(flat(p.position, 34, 611) < 4 ? 'Behind the wall' : 'Somewhere on this floor', flat(p.position, 34, 611) < 4 ? 'There is a catch. Third flower from the left. Can you hear me?' : 'Somebody is tapping, very patiently, on wood.', 4); }
   end() { super.end(); const q = this.L.shipLoader.portalsById.get(PANEL); if (q) q.locked = true; }
   asks(p) {
     if (p.paid || !['asked', 'away', 'board', 'panel'].includes(this.stage)) return null; const t = this.tw, knows = this.heard(STAIR);

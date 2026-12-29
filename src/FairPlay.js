@@ -51,9 +51,13 @@ export class FairPlay extends Affair {
       k = Math.min(1, k + dt / 0.9); const out = -19 + Math.sign(n.pos.z + 19) * 6; n.pos.z = from + (out - from) * k; n.huntSpeed = 1.1; if (k < 1) return false; n.huntSpeed = 0; if (n.errand) { n.errand.to = { deck: 'Fair', x: n.pos.x, z: n.pos.z, h: 0 }; } return true;
     };
   }
+  /** What there is to look at. On every page, whoever runs the story. */
+  tick(dt) { this.show(dt); }
+  show() { if (this._held !== (this.carrier ?? null)) this._hold(); }
   /** Something small, in somebody's hand for all to see. */
-  carry(key) {
-    if (this.E.shadow) return; this.held ??= parcel(); this.held.removeFromParent(); this.held.visible = !!key; if (!key) return;
+  carry(key) { this.carrier = key || null; if (!this.E.shadow) this._hold(); }
+  _hold() {
+    const key = this._held = this.carrier ?? null; if (!this.held && !key) return; this.held ??= parcel(); this.held.removeFromParent(); this.held.visible = !!key; if (!key) return;
     let hand = null; this.n(key).root.traverse((o) => { if (!hand && o.isBone && /(Hand[._]?R|R[._]?Hand|RightHand|hand_r)$/i.test(o.name)) hand = o; }); if (!hand) { this.held.visible = false; return; }
     hand.updateWorldMatrix(true, false); const k = hand.matrixWorld.getMaxScaleOnAxis() || 1; this.held.scale.setScalar(1 / k); this.held.position.set(0, 0.09 / k, 0.03 / k); hand.add(this.held);
   }

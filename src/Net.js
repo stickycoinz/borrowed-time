@@ -63,7 +63,7 @@ export class Net {
       this.up = true; Object.assign(this, { seat: o.seat, host: o.host, code: o.code, token: o.token });
       this.ask = { t: 'hello', v: 1, name: this.me.name, look: this.me.look, code: o.code, token: o.token };
       this.w.postMessage({ k: 'hello', hello: JSON.stringify(this.ask) });
-      try { sessionStorage.setItem(KEEP, JSON.stringify({ code: o.code, token: o.token, at: Date.now() })); } catch { /* private window */ }
+      try { sessionStorage.setItem(KEEP, JSON.stringify({ code: o.code, token: o.token, at: Date.now(), place: new URLSearchParams(location.search).get('place') || 'ship' })); } catch { /* private window */ }
     }
     if (o.t === 'no') { this.w.postMessage({ k: 'close' }); this.up = false; this.forget(); }
     if (o.t === 'host' || o.t === 'room') this.host = o.host;

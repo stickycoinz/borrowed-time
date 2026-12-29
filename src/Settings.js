@@ -99,6 +99,6 @@ export class Settings {
     if (this.going) return; const M = this.match, on = !!M?.on; this.clear?.();
     if (!on && this.L.mode === 'live') { this.hud.setPauseOpen(false); this.L.returnToStaging(); return; }
     this.going = true; this.out.replaceChildren(el('p', { textContent: 'Leaving' }));
-    if (on) M.quit(); setTimeout(() => location.replace(location.pathname), 250);      // the page starts afresh, so everybody aboard is who they were to begin with
+    if (on) M.quit(); setTimeout(() => location.replace(location.pathname + (new URLSearchParams(location.search).get('place') === 'fair' ? '?place=fair' : '')), 250);      // the page starts afresh, so everybody aboard is who they were to begin with
   }
 }

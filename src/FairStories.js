@@ -4,6 +4,7 @@
 //   parcel  Round and Round          Strangers on the moving pavement hand a parcel along.
 //   coat    The Treasurer's Overcoat  Half the vault's combination is hanging on a coat stand in Old Vienna.
 //   guest   The Doctor's Guest       A polite man in Englewood has a room to let, and a strong room to show.
+import { strays } from './FairStray.js?v=20261223-wheel1';
 import { FairErrands } from './FairErrands.js?v=20261223-wheel1';
 import { FairPlay, FairQuarrel, DARK } from './FairPlay.js?v=20261223-wheel1';
 import { POOL as POOL2, TALK as TALK2 } from './FairStories2.js?v=20261223-wheel1';
@@ -44,10 +45,10 @@ class ThreeWentUp extends FairPlay {
       this.go(k, ['Fair', GATE[0] + 2.4 + keys.indexOf(k) * 1.1, -64.5, 0], 1.3);
     }
   }
-  tick() {
-    const W = this.W; for (const k of Object.keys(this.people)) { if (!W.riders.has(k)) continue; const n = this.n(k), q = W.seat(k, this._q ??= {}), out = n.dead || n.down > 0; n.pos.set(out ? q.x * 0 + W.at(W.riders.get(k).car).x : q.x, q.y, out ? -73 : q.z); n.root.position.copy(n.pos); if (!out) { n.facing = n.model.rotation.y = q.h; n.huntSpeed = 0; } if (n.errand) { n.errand.there = true; n.errand.to.h = q.h; } if (this.slump === k && n.visible) this.nod(k, 0.55); }
-    if (this.car != null && this.stage === 'up' && W.with(this.car).includes('you')) this.along = true;
+  show(dt) {
+    super.show(dt); const W = this.W; for (const k of Object.keys(this.people)) { if (!W.riders.has(k)) continue; const n = this.n(k), q = W.seat(k, this._q ??= {}), out = n.dead || n.down > 0; n.pos.set(out ? q.x * 0 + W.at(W.riders.get(k).car).x : q.x, q.y, out ? -73 : q.z); n.root.position.copy(n.pos); if (!out) { n.facing = n.model.rotation.y = q.h; n.huntSpeed = 0; } if (n.errand) { n.errand.there = true; n.errand.to.h = q.h; } if (this.slump === k && n.visible) this.nod(k, 0.55); }
   }
+  tick(dt) { this.show(dt); if (this.car != null && this.stage === 'up' && this.W.players(this.car).length) this.along = true; }
   /** Until the car has gone that far round. */
   high(f) { return () => this.W.round(this.car) >= f && this.W.round(this.car) < 0.98; }
   *play() {
@@ -195,15 +196,17 @@ class Overcoat extends FairPlay {
   /** A chair in Old Vienna is always taken. He stands at the counter end of the nearest table. */
   _seat() { const [x, z] = this.L.npcManager._nearestFree(-154.6, 0, -39.4); return [x, z]; }
   _back() { if (this.gone('pell')) return; this.go('pell', ['Fair', ...this._seat(), null], 1.3); }
-  _coat(on) { const c = this.L.shipLoader.hisCoat; if (c) c.visible = on; this.up = on; }
+  _coat(on) { this.up = on; }
+  show(dt) { super.show(dt); const c = this.L.shipLoader.hisCoat; if (c && this.up !== undefined && c.visible !== this.up) c.visible = this.up; }
   *_trap() {
     this.need = []; this.go('rourke', ['Fair', PEG[0] + 1.6, PEG[1] + 0.2, -Math.PI / 2], 2.2); yield this.wait(1.2); yield* this.talkOver(['rourke', null, 'Leave your hand where it is, son. Columbian Guard.'], ['emil', null, 'I was brushing it! I was only brushing it!'], ['rourke', null, 'It is a blank card. It has been a blank card all week.']);
     this.stage = 'done'; this.note('Emil Brandt is caught with his hand in the pocket'); this.thing('card').holder = 'rourke'; yield this.all(this.go('emil', ['Fair', -83.4, -2.6, Math.PI], 1.5), this.go('rourke', ['Fair', -82, -2.4, Math.PI], 1.5)); this.close(''); this.people.emil.leave = 220; this.people.rourke.leave = 260;
   }
   /** Into the vault and out again, with a bag. */
+  get ahead() { return ['beaten']; }
   *_empty(key) {
     this.need = [key]; yield this.go(key, ['Fair', -88.4, 11.75, Math.PI / 2], 1.6, false, 60); yield this.at(DARK + 3); yield this.go(key, ['Fair', -81.2, 12, Math.PI], 1.5, false, 25); if (this.gone(key)) return; yield* this.through(VAULT, [key, ['Fair', -81, 7.6, Math.PI]]);
-    this.n(key).gesture = 3; yield this.wait(5); if (!this.E.shadow && this.L.vault && !this.L.vault.empty()) { this.note('somebody has been to the vault before ' + this.people[key].full); yield this.say(key, null, 'It has been done. Somebody has already done it.'); yield* this.through(VAULT, [key, ['Fair', -79.6, 12.1, 0]]); this.stage = 'robbed'; yield this.go(key, ['Fair', -88.4, 11.75, -Math.PI / 2], 2, false, 20); return true; }
+    this.n(key).gesture = 3; yield this.wait(5); if (!this.E.shadow) this.beaten = !!this.L.vault && !this.L.vault.empty(); if (this.beaten) { this.note('somebody has been to the vault before ' + this.people[key].full); yield this.say(key, null, 'It has been done. Somebody has already done it.'); yield* this.through(VAULT, [key, ['Fair', -79.6, 12.1, 0]]); this.stage = 'robbed'; yield this.go(key, ['Fair', -88.4, 11.75, -Math.PI / 2], 2, false, 20); return true; }
     this.prize('bag', 'The gate receipts', 2800, key, [], 1, 'a heavy bag'); this.note(this.people[key].full + ' has emptied the vault'); yield* this.through(VAULT, [key, ['Fair', -79.6, 12.1, 0]]); this.stage = 'robbed'; yield this.go(key, ['Fair', -88.4, 11.75, -Math.PI / 2], 2, false, 20);
   }
   *_self() {
@@ -219,7 +222,7 @@ class Overcoat extends FairPlay {
     if (x.value) { L.run.fairHalf = true; const p = this.people.pell; if (from === 'hidden' && this.stage === 'hung' && this.seesYou('pell', 7)) { L.hud?.showSubtitle?.('Osgood Pell', 'That is my coat! Guard! That is my coat!', 4); L.heat.add(55); p.guard = Infinity; } }
   }
   *lost(key) { this._coat(true); yield* super.lost(key); }
-  end() { super.end(); this._coat(true); }
+  end() { super.end(); if (this.L.shipLoader.hisCoat) this.L.shipLoader.hisCoat.visible = true; }
   get missed() { return 'He left his coat. He never leaves that coat.'; }
   get tells() { const tw = this.shape.twist; return { pell: { before: 'Ink on his cuffs, and a very good coat', done: tw === 'bait' ? 'Keeps touching his waistcoat pocket' : 'Ink on his cuffs', hung: tw === 'bait' ? 'Does not look at the coat at all. Keeps touching his waistcoat' : tw === 'self' ? 'A steamer ticket for two, used as a bookmark' : 'Looks at the coat stand every half minute', waiting: 'Looks at his watch, and then at the lamps' }, emil: { hung: tw === 'waiter' || tw === 'bait' ? 'Has polished the same glass for ten minutes' : 'Tired feet and honest hands' }, rourke: { before: 'Policeman’s boots', hung: 'Policeman’s boots, and he has not touched his coffee', alone: 'Policeman’s boots, and he has not touched his coffee' }, finch: { hung: 'A big empty bag, folded small', waiting: 'Looks at his watch, and then at the lamps' }, cole: { hung: 'Waiting for somebody who is late' } }; }
   get secrets() { return { emil: [['It is half of the only number that matters.'], 'I saw whose pocket that card came out of.', 400, 'I have a family. Take it. Take it!'], cole: [['Four figures. I know a man who can guess the rest.', 'They will go at eleven minutes past. I have paid for it.'], 'The Guard would like to hear about your friend and his numbers.', 700, 'The Guard has a fire to look at. Here.'], finch: [['Nine o’clock, he said. It is not even half past eight.'], 'Mr Pell is shouting for you.', 800, 'Let him shout. Here, and you never saw which way I went.'] }; }
@@ -268,24 +271,32 @@ class DoctorsGuest extends FairPlay {
     yield this.at(this.end_ + 6); this.close('');
   }
   tick(dt) {
-    const L = this.L, p = L.player, S = L.shipLoader, live = L.mode === 'live';
-    if (this.bolted && L.interaction.doorStates.get(IRON)) L.interaction.setDoorOpen(IRON, false, true);   // it was still swinging, or somebody stood in it
+    const L = this.L; if (this.bolted && L.interaction.doorStates.get(IRON)) L.interaction.setDoorOpen(IRON, false, true);   // it was still swinging, or somebody stood in it
     if (this.stage === 'shut') {
-      if (live && p.currentDeck === C3 && (this.knock = (this.knock || 0) - dt) < 0 && p.position.x > 21 && !this.gone(this.victim)) { this.knock = 9; const near = flat(p.position, 26, 616.5) < 6, k = Math.floor((this.end_ - this.t) / 9) % 3; this.E._caption(near ? 'Behind the iron door' : 'Somewhere on this floor', near ? ['Please. Please, is somebody there?', 'There is no air. Turn the wheel!', 'I can hear you walking. Please.'][k] : 'Somebody is knocking on something heavy.', 4); }
-      if (this.t >= this.end_ && !this.gone(this.victim)) { this.stage = 'late'; this.kill(this.victim, 'has stopped knocking', this.by); if (live && p.currentDeck === C3) L.hud?.showToast?.('The knocking has stopped'); }
+      if (this.t >= this.end_ && !this.gone(this.victim)) { this.stage = 'late'; this.kill(this.victim, 'has stopped knocking', this.by); }
       else if (this.gone(this.victim)) this.stage = 'late';
     }
+    this.show(dt);
+  }
+  show(dt) {
+    super.show(dt); const L = this.L, p = L.player, live = L.mode === 'live' && !L.match?.pvp.dying, here = live && p.currentDeck === C3;
+    // The bolt is thrown, or drawn: on every page.
+    if (this.bolted !== this._bolted) { this._bolted = this.bolted; const q = L.shipLoader.portalsById.get(IRON), d = this.doors.get(IRON); if (this.bolted) { d.open = d.ours = false; L.interaction.keysHeld.delete(q.key || q.id); q.locked = true; } else { q.locked = false; this._trap = null; } }
+    if (this._late !== (this.stage === 'late')) { this._late = this.stage === 'late'; if (this._late && here) L.hud?.showToast?.('The knocking has stopped'); }
+    if (this.stage === 'shut') {
+      if (here && (this._knock = (this._knock || 0) - dt) < 0 && p.position.x > 21 && !this.gone(this.victim)) { this._knock = 9; const near = flat(p.position, 26, 616.5) < 6, k = Math.floor((this.end_ - this.t) / 9) % 3; this.E._caption(near ? 'Behind the iron door' : 'Somewhere on this floor', near ? ['Please. Please, is somebody there?', 'There is no air. Turn the wheel!', 'I can hear you walking. Please.'][k] : 'Somebody is knocking on something heavy.', 4); }
+    }
     // The strong room has room for two.
-    if (this.trap) {
-      this.trap.left -= dt; if (this.trap.left <= 0 && live) { this.trap = null; L._caught('the strong room', { eyebrow: 'Shut in', title: 'Nobody heard you', killed: 'smoke' }); }
+    if (this._trap) {
+      this._trap.left -= dt; if (!here || p.position.z < 616.6) this._trap = null; else if (this._trap.left <= 0) { this._trap = null; L._caught('the strong room', { eyebrow: 'Shut in', title: 'Nobody heard you', killed: 'smoke' }); }
     } else if (live && !this.gone(this.by) && !this.trapped && this.victim === 'clara' && this.stage !== 'shut' && p.currentDeck === C3 && p.position.x > 24.3 && p.position.x < 28.4 && p.position.z > 617.7 && this.n(this.by).deck === C3 && flat(this.n(this.by).pos, 26, 616) < 5) {
-      this.trapped = true; this._bolt(); this.trap = { left: 46 }; L.hud?.showSubtitle?.(this.people[this.by].full, 'There. The quietest place in Chicago.', 4); L.hud?.showToast?.('He has shut you in · Force the bolt from this side');
+      this.trapped = true; this._bolt(); this._trap = { left: 46 }; L.hud?.showSubtitle?.(this.people[this.by].full, 'There. The quietest place in Chicago.', 4); L.hud?.showToast?.('He has shut you in · Force the bolt from this side');
     }
   }
   /** The dial, from the office; the bolt, from inside. */
   reach(p) {
     if (p.currentDeck !== C3) return null; const at = p.position, S = this.L.shipLoader, q = S.portalsById.get(IRON), open = this.L.interaction.doorStates.get(IRON);
-    if (this.trap && at.z > 617) return { say: 'Force the bolt · ' + Math.ceil(this.trap.left) + ' seconds of air', hold: 9, go: () => { this.trap = null; this._swing(); this.E.step.toast('The bolt gives · Get out of here'); this.L.heat.value = Math.min(49, this.L.heat.value + 10); } };
+    if (this._trap && at.z > 617) return { say: 'Force the bolt · ' + Math.ceil(this._trap.left) + ' seconds of air', hold: 9, go: () => { this._trap = null; this._swing(); this.E.step.toast('The bolt gives · Get out of here'); this.L.heat.value = Math.min(49, this.L.heat.value + 10); } };
     if (open || !q || flat(at, 26, 616.4) > 1.7 || at.z > 617 || !['shut', 'late', 'done', 'spoiled', 'before', 'asked', 'you'].includes(this.stage) || this.stage === 'you' && !this.gone('thorne')) return null;
     return { say: this.stage === 'shut' ? 'Work the dial · Somebody is in there' : 'Work the strong-room dial', hold: this.stage === 'shut' ? 6 : 9, go: () => { this._swing(); if (this.stage === 'shut') this._freed(); else this.E.step.toast('The strong room is open'); } };
   }
@@ -307,7 +318,7 @@ class DoctorsGuest extends FairPlay {
   }
   *_warned() { this.rest('clara'); yield this.go('thorne', [...this.meet[1], 0]); yield this.wait(150); this.close('Dr Thorne goes home alone'); }
   *_you() { this.need = ['thorne']; yield this.go('thorne', [C3, 27, 608.9, 0], 1.5, false, 90); yield* this.through(OFFICE, ['thorne', [C3, 28.6, 614.4, -1]]); this.doors.get(OFFICE).open = true; yield this.wait(2); this.doors.get(IRON).open = true; this.stage = 'you'; yield* this.talkOver(['thorne', null, 'There it is. Do step in. Everybody likes to see the money.']); yield this.any(this.wait(100), () => this.trapped); this.doors.get(OFFICE).open = false; if (!this.trapped) { this.doors.get(IRON).open = false; this.close('nobody steps into the strong room'); return; } yield this.wait(12); yield* this.through(OFFICE, ['thorne', [C3, 38.4, 609.5, 0]]); this.close('Dr Thorne has another guest'); }
-  end() { super.end(); const q = this.L.shipLoader.portalsById.get(IRON); if (q) { q.locked = true; q.strong = false; } this.trap = null; }
+  end() { super.end(); const q = this.L.shipLoader.portalsById.get(IRON); if (q) { q.locked = true; } this._trap = null; }
   get missed() { return 'There was a room taken. There was somebody.'; }
   get tells() { const tw = this.shape.twist; return { thorne: { before: 'Very clean hands', asked: tw === 'quill' ? 'Counting money he has not got yet' : 'Very clean hands, and a ring with too many keys', warned: 'Looking at people who are by themselves', shut: 'Humming' }, clara: { before: tw === 'robs' ? 'Memorising the way back' : tw === 'sister' ? 'A photograph, folded in her glove' : 'Everything she owns is in that bag', asked: tw === 'robs' ? 'Memorising the way back' : tw === 'sister' ? 'A photograph, folded in her glove' : 'Everything she owns is in that bag' }, quill: { before: 'Ash on his boots', away: 'Ash on his boots', shut: 'Listening to the wall' } }; }
   get secrets() { const h = ['You may knock. The walls are a yard thick.', 'This is the strong room. It is the quietest place in Chicago.', 'Ah. Then you will want to see where she left her trunk.']; return { ...(this.victim === 'clara' && this.by === 'thorne' ? { thorne: [h, 'I heard somebody knocking, Doctor.', 1000, 'Old pipes. Take this for them, and do not come back to Englewood.'] } : {}), quill: [['It is no use knocking. He had it packed with ashes, so that he would not have to listen.'], 'I heard what you said to the door.', 500, 'Then you know there is room in there.'], ...(this.shape.twist === 'robs' ? { clara: [['Good night, Doctor. Edith Carrow sends you her love.'], 'He is still knocking, you know.', 800, 'Is he? Good. Here. Let him.'] } : {}) }; }
@@ -317,12 +328,12 @@ class DoctorsGuest extends FairPlay {
 /** What a stranger has noticed, while it is going on. Never more than where to look. */
 const TALK = {
   wheel: { when: ['asked', 'queue', 'up'], row: ['There is a lady at the Wheel with two gentlemen, and not one of them is looking at the lights.', ['Perhaps they are cold.', 'Perhaps. He kept patting his pocket and she kept watching him do it.'], ['Three is an odd number for the Wheel.', 'That is what my husband said. He thinks it will be two, coming down.'], ['Which pocket does he keep patting?', 'I did not say it to be useful to you.']] },
-  parcel: { when: ['before', 'round', 'offering'], row: ['Do they give out parcels on the moving pavement? I have seen the same one go by with two different people.', ['Perhaps it is lost property.', 'Then why did they both ask whether it was the slow side?'], ['Out on the long pier?', 'That is the one. I stood in somebody’s place and got such a look.'], ['What was in it?', 'I am not that sort of person. Are you?']] },
-  coat: { when: ['before', 'hung', 'alone'], row: ['The treasurer takes his coffee in Old Vienna. He sat us further off so that he could see his own coat.', ['It must be a good coat.', 'It is a brown one. I have seen better on a scarecrow.'], ['The treasurer of the whole Fair?', 'So the waiter says. The waiter says a great deal.'], ['Is he there now?', 'You ask that very quickly.']] },
+  parcel: { when: ['round', 'offering'], row: ['Do they give out parcels on the moving pavement? I have seen the same one go by with two different people.', ['Perhaps it is lost property.', 'Then why did they both ask whether it was the slow side?'], ['Out on the long pier?', 'That is the one. I stood in somebody’s place and got such a look.'], ['What was in it?', 'I am not that sort of person. Are you?']] },
+  coat: { when: ['hung', 'alone'], row: ['The treasurer takes his coffee in Old Vienna. He sat us further off so that he could see his own coat.', ['It must be a good coat.', 'It is a brown one. I have seen better on a scarecrow.'], ['The treasurer of the whole Fair?', 'So the waiter says. The waiter says a great deal.'], ['Is he there now?', 'You ask that very quickly.']] },
   ...TALK2,
   ...TALK3,
   ...TALK4,
-  guest: { when: ['before', 'asked', 'away', 'warned'], row: ['A doctor asked my niece whether she was travelling alone. So polite. He lets rooms in Englewood.', ['I hope she said no.', 'I said it for her. He only bowed, and went on to the next girl.'], ['Where in Englewood?', 'Over a drugstore, he told her. One stop on the train, and very quiet.'], ['Is your niece alone now?', 'She is not, and you may go away.']] },
+  guest: { when: ['asked', 'away', 'warned'], row: ['A doctor asked my niece whether she was travelling alone. So polite. He lets rooms in Englewood.', ['I hope she said no.', 'I said it for her. He only bowed, and went on to the next girl.'], ['Where in Englewood?', 'Over a drugstore, he told her. One stop on the train, and very quiet.'], ['Is your niece alone now?', 'She is not, and you may go away.']] },
 };
 function rumour(E, id) { const live = E.on.filter((s) => TALK[s.id]?.when.includes(s.stage)); return id % 3 || !live.length ? null : TALK[live[Math.floor(id / 3) % live.length].id].row; }
 
@@ -351,5 +362,5 @@ function ground(L) {
 export function fairBook(L) {
   /** One of the places left: near somewhere, but not too near. */
   const place = (open, near, least = 14) => { if (!open.length) return ['Fair', -60, 12]; if (!near) return open.shift(); const [x, z] = near.length > 2 ? near.slice(1) : near, d = (p) => { const k = Math.hypot(p[1] - x, p[2] - z); return k < least ? 900 - k : k; }; const best = open.map((p, i) => [d(p) + (i % 7) * 1.7, i]).sort((a, b) => a[0] - b[0])[0][1]; return open.splice(best, 1)[0]; };
-  return { side: FairErrands, pool: POOL, words: WORDS, open: ground(L), when: WHEN, memory: 'bt.evening.fair.v1', idle: [WHEN.early, WHEN.middle, WHEN.late], quarrel: FairQuarrel, rumour, clock: () => (L.run.fairSec || 0) / 3, place };
+  return { side: FairErrands, pool: POOL, words: WORDS, open: ground(L), when: WHEN, memory: 'bt.evening.fair.v1', idle: [WHEN.early, WHEN.middle, WHEN.late], quarrel: FairQuarrel, rumour, clock: () => (L.run.fairSec || 0) / 3, place, stray: strays(L.evening, L.npcManager) };
 }

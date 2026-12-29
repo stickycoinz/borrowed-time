@@ -18,11 +18,11 @@ const TABLE = [-90, 1.1, -50], ROUND = { ada: [-91.5, -49], leon: [-88.5, -49.1]
 class BottledLightning extends City {
   constructor(E, roll, shape) {
     super(E, roll, shape, 'lamp', { ada: ['Ada Voss', true], leon: ['Leon Marsh', false], crosby: ['Warren Crosby', false], helga: ['Helga Brandt', true] }, [-82, -30]); if (this.short) return;
-    this.open(); const fake = this.tw === 'fake'; this.lit = 0; this.glow = 0;
+    this.open(); const fake = this.tw === 'fake'; this.lit = 0;
     this.prize('drawings', fake ? 'Drawings of a lamp that does not work' : 'Drawings of the storage lamp', fake ? 60 : 1300, 'ada', ['crosby', 'helga'], 1.6, 'the roll of drawings'); this.prize('price', 'Three thousand marks in an envelope', 800, 'helga', [], 1, 'the envelope from Berlin');
   }
   begin() { super.begin(); if (!this.E.shadow) this.box = this.prop(lightBox(), ...TABLE); }
-  tick(dt) { const to = this.lit && !this.L.shipLoader.powerOff ? 1 : 0; if (this.box && this.glow !== to) { this.glow += Math.sign(to - this.glow) * Math.min(Math.abs(to - this.glow), dt * 3); this.box.userData.lit(this.glow); } }
+  show(dt) { super.show(dt); const to = this.lit && !this.L.shipLoader.powerOff ? 1 : 0, was = this._glow || 0; if (this.box && was !== to) { this._glow = was + Math.sign(to - was) * Math.min(Math.abs(to - was), dt * 3); this.box.userData.lit(this._glow); } }
   _round(...keys) { const y = 0, M = this.L.npcManager; return this.all(...keys.map((k) => { const [x, z] = M._nearestFree(ROUND[k][0], y, ROUND[k][1]); return this.go(k, ['Fair', x, z, Math.atan2(TABLE[0] - x, TABLE[2] - z)], 1.45, false, 45); })); }
   *play() {
     const tw = this.tw; this.need = ['ada', 'leon']; this.go('crosby', [...this.last2, 0.5], 1.5); this.go('helga', ['Fair', -84.6, -46, -1.2], 1.4); yield* this.quarrel('ada', 'leon', this.meet, this.shape.start); this.stage = 'asked';
@@ -134,9 +134,11 @@ class ClockRanSlow extends City {
   }
   get x() { return this.thing('copy') || this.thing('watch'); }
   begin() { super.begin(); if (!this.E.shadow) this.stand = this.prop(prizeWatch(), ...CASE, Math.PI); }
-  tick() {
-    const x = this.x, on = this.t >= this.M && this.t < this.M + (this.drawn ? 14 : OPENS) && !this.locked && !this.gone('abel'); if (on && x.holder === 'case') { x.holder = 'hidden'; if (!this.told_) { this.told_ = true; this.note('the bell comes off the prize watch at ' + this.when); } } if (!on && x.holder === 'hidden') x.holder = 'case';
-    const u = this.stand?.userData; if (u) { u.open(on || !!this.off); u.watch.visible = x.holder === 'case' || x.holder === 'hidden'; }
+  tick(dt) {
+    const x = this.x, on = this.off_ = this.t >= this.M && this.t < this.M + (this.drawn ? 14 : OPENS) && !this.locked && !this.gone('abel'); if (on && x.holder === 'case') { x.holder = 'hidden'; if (!this.told_) { this.told_ = true; this.note('the bell comes off the prize watch at ' + this.when); } } if (!on && x.holder === 'hidden') x.holder = 'case'; this.show(dt);
+  }
+  show(dt) {
+    super.show(dt); const x = this.x, u = this.stand?.userData; if (u) { u.open(!!this.off_ || !!this.off); u.watch.visible = x.holder === 'case' || x.holder === 'hidden'; }
   }
   *play() {
     const tw = this.tw; this.need = ['tess', 'lou']; this.go('abel', ['Fair', -6.7, -40.3, 0.6], 1.3); yield* this.quarrel('tess', 'lou', this.meet, this.shape.start); this.stage = 'asked';
@@ -191,12 +193,16 @@ class BalloonGoesUp extends City {
   end() { super.end(); if (!this.E.shadow) this.B?.place(this.B.top); }
   tick(dt) {
     const s = this.sky; if (s.free) { s.v = Math.min(3.4, s.v + dt * 0.9); s.h = Math.min(400, s.h + s.v * dt); const k = Math.min(1, s.h / 30); s.dx += 2.1 * k * dt; s.dz -= 1.1 * k * dt; } else if (s.h !== s.to) s.h += Math.sign(s.to - s.h) * Math.min(Math.abs(s.to - s.h), dt * 1.15);
-    this.show();
-    if (this.aloft && !this.gone(this.aloft)) { const n = this.n(this.aloft); n.pos.set(CAR[0] + s.dx, s.h + 0.09, CAR[1] + s.dz); n.root.position.copy(n.pos); n.huntSpeed = 0; if (n.errand) { n.errand.there = true; n.errand.to.h = 0.4; } if (s.h > 110) { n.stashed = true; n.root.visible = false; this.note(this.people[this.aloft].full + ' goes out over the lake'); for (const x of this.things) if (x.holder === this.aloft) { x.stage = 'away'; if (x.value > 100) this.note(x.what + ' goes out over the lake'); } } }
-    // Nobody stands inside the basket while it is down.
-    const p = this.L.player, d = flat(p.position, ...CAR); if (this.L.mode === 'live' && !this.E.shadow && s.h < 2 && p.currentDeck === 'Fair' && d < 1.32 && d > 0.01) { p.position.x = CAR[0] + (p.position.x - CAR[0]) / d * 1.32; p.position.z = CAR[1] + (p.position.z - CAR[1]) / d * 1.32; }
+    this.show(dt);
+    if (this.aloft && !this.gone(this.aloft)) { const n = this.n(this.aloft); if (n.errand) { n.errand.there = true; n.errand.to.h = 0.4; } if (s.h > 110) { n.stashed = true; n.root.visible = false; this.note(this.people[this.aloft].full + ' goes out over the lake'); for (const x of this.things) if (x.holder === this.aloft) { x.stage = 'away'; if (x.value > 100) this.note(x.what + ' goes out over the lake'); } } }
   }
-  show() { const s = this.sky, B = this.B; if (B && !this.E.shadow && (this.shown !== s.h || B.h !== s.h)) { this.shown = s.h; B.place(s.h, s.dx, s.dz, s.free); } }
+  show(dt) {
+    super.show(dt); let s = this.sky; const B = this.B; if (this.L.match?.guest) { const o = this._sky ??= { ...s }, k = Math.min(1, dt * 5); for (const f of ['h', 'dx', 'dz']) o[f] += (s[f] - o[f]) * k; if (Math.abs(s.h - o.h) < 0.004) o.h = s.h; o.free = s.free; s = o; }   // told five times a second: smoothly from one to the next
+    if (B && (this._shown !== s.h || B.h !== s.h)) { this._shown = s.h; B.place(s.h, s.dx, s.dz, s.free); }
+    if (this.aloft && !this.gone(this.aloft)) { const n = this.n(this.aloft); n.pos.set(CAR[0] + s.dx, s.h + 0.09, CAR[1] + s.dz); n.root.position.copy(n.pos); n.huntSpeed = 0; }
+    // Nobody stands inside the basket while it is down.
+    const p = this.L.player, d = flat(p.position, ...CAR); if (this.L.mode === 'live' && s.h < 2 && p.currentDeck === 'Fair' && d < 1.32 && d > 0.01) { p.position.x = CAR[0] + (p.position.x - CAR[0]) / d * 1.32; p.position.z = CAR[1] + (p.position.z - CAR[1]) / d * 1.32; }
+  }
   /** Up the steps, over the rim and in. */
   *_aboard(key) {
     yield this.go(key, ['Fair', CAR[0], CAR[1] + 2.75, Math.PI], 2, false, 25); if (this.gone(key)) return; const n = this.n(key), P = [[2.75, 0], [2.0, 0.27], [1.73, 0.54], [1.42, 0.81], [0.8, 1.02], [0.1, FLOOR + 0.09]], x0 = n.pos.x, z0 = n.pos.z; let u = 0;
@@ -250,6 +256,6 @@ export const POOL = [
 export const TALK = {
   lamp: { when: ['asked', 'show'], row: ['They say there is a woman in the Electricity Building with a lamp that is not joined to anything.', ['Everything there is joined to something.', 'That is what the gentleman from Berlin said, and he went round the back to look.'], ['Is she selling it?', 'Two people are buying it. I do not think that is quite the same thing.'], ['Where do they keep the drawings?', 'What an odd thing to want to know.']] },
   maze: { when: ['asked', 'away', 'maze'], row: ['There is a man at the Moorish Palace asking everybody whether they have seen his wife.', ['Has anybody?', 'I had seen her twice, and I told him so. He did not like it.'], ['Is it easy to get lost in there?', 'It is easy to be lost. It is hard to be the only one of you.'], ['What was she wearing?', 'What everybody is wearing. I nearly said yes to the wrong one.']] },
-  clock: { when: ['before', 'asked', 'waiting'], row: ['The Geneva people have a gold watch under a bell. He takes the bell off once a night to wind it.', ['At what time?', 'To the minute, he told me. He would not tell me which minute.'], ['Is it worth seeing?', 'It is worth more than my house. My husband looked at it and went quiet.'], ['Does anybody watch it?', 'He does. Unless you make him look at something else, I suppose.']] },
+  clock: { when: ['asked', 'waiting'], row: ['The Geneva people have a gold watch under a bell. He takes the bell off once a night to wind it.', ['At what time?', 'To the minute, he told me. He would not tell me which minute.'], ['Is it worth seeing?', 'It is worth more than my house. My husband looked at it and went quiet.'], ['Does anybody watch it?', 'He does. Unless you make him look at something else, I suppose.']] },
   balloon: { when: ['asked', 'down', 'robbed'], row: ['They have the balloon down on the ground at the Midway. I thought it was finished for the season.', ['Perhaps it is being mended.', 'He was not mending it. He was sharpening a knife and looking at his watch.'], ['Can one go up?', 'He told my nephew it was taken. There was nobody in it.'], ['Who took it?', 'Somebody who has paid for a very short ride, or a very long one.']] },
 };

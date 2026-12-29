@@ -23,10 +23,11 @@ class FeedingTime extends City {
   get x() { return this.thing('case') || this.thing('rubies'); }
   go(key, to, speed, crew, patience) { return super.go(key, to, speed, true, patience); }      // the back of the show is for people who work there
   begin() { super.begin(); if (!this.E.shadow) this.box = this.prop(jewelCase(), ...BOX, 0.4); }
-  tick() {
-    const x = this.x, s = this.L.shipLoader, free = this.stage !== 'before' && lionAt(this.t, this.up ?? null)[5] !== 'west'; if (free && x.holder === 'cage') x.holder = 'hidden'; if (!free && x.holder === 'hidden') x.holder = 'cage';
-    if (!this.E.shadow) { s.lionOut = this.up ?? null; if (this.box) this.box.visible = x.holder === 'cage' || x.holder === 'hidden'; }
+  tick(dt) {
+    const x = this.x, free = this.stage !== 'before' && lionAt(this.t, this.up ?? null)[5] !== 'west'; if (free && x.holder === 'cage') x.holder = 'hidden'; if (!free && x.holder === 'hidden') x.holder = 'cage';
+    this.show(dt);
   }
+  show(dt) { super.show(dt); const x = this.x; this.L.shipLoader.lionOut = this.up ?? null; if (this.box) this.box.visible = x.holder === 'cage' || x.holder === 'hidden'; }
   end() { super.end(); if (this.up != null) this.L.shipLoader.lionOut = null; }
   _away() { return () => this.x.holder !== 'cage'; }      // he is at the other end of it, or somebody has been there first
   *_fetch(key) { yield this.go(key, ['Fair', ...BARS, 0.1], 1.3, false, 10); yield this._away(); this.n(key).gesture = 1.5; yield this.wait(1.4); const x = this.x, got = x.holder === 'hidden'; if (got) { x.holder = key; this.note(this.people[key].full + ' has ' + x.what); } return got; }
@@ -105,8 +106,9 @@ class OneOfUs extends City {
   *_means() {
     const me = this.it_, o = this.other; yield* this.talkOver([me, null, 'You talk. All of you, you talk. What did you think I had in the parcel?'], [o, null, 'Sandwiches.'], [me, null, 'It has been ticking since the Wheel, and not one of you asked.']); this.need = [me]; for (const k of ['max', ...TRIO]) if (k !== me && !this.gone(k)) this.go(k, ['Fair', -177 + 2 * ['max', ...TRIO].indexOf(k), -48.6, 0], 1.9);
     this.carry(me); yield this.wait(1); this.say('max', null, 'It was only ever talk. It was only ever talk!'); this.stage = 'loose'; const dark = this.L.shipLoader.powerOff; yield this.go(me, dark ? [...this.last2, 0] : ['Fair', -86.5, -27.5, Math.PI], 2.1, false, 70); const has = this.has('parcel', me);
-    if (has) { this.n(me).gesture = 1.4; yield this.wait(1.2); this.carry(null); this.thing('parcel').holder = 'left'; if (!dark && !this.E.shadow) this.prop(parcel(), -86.5, 0.06, -28.3, 0.3); yield this.say(me, null, dark ? 'Too late. They have put their own lights out.' : 'It is only their lights I want. People see better in the dark.'); } else { this.carry(null); yield this.say(me, null, 'It was in my hand. It was ticking in my hand!'); } this.close(has ? (dark ? 'a parcel is left ticking in the dark' : this.people[me].full + ' leaves a parcel by the Electricity Building') : 'somebody has walked off with the parcel'); this.flee(me, 2);
+    if (has) { this.n(me).gesture = 1.4; yield this.wait(1.2); this.carry(null); this.thing('parcel').holder = 'left'; this.laid = !dark; yield this.say(me, null, dark ? 'Too late. They have put their own lights out.' : 'It is only their lights I want. People see better in the dark.'); } else { this.carry(null); yield this.say(me, null, 'It was in my hand. It was ticking in my hand!'); } this.close(has ? (dark ? 'a parcel is left ticking in the dark' : this.people[me].full + ' leaves a parcel by the Electricity Building') : 'somebody has walked off with the parcel'); this.flee(me, 2);
   }
+  show(dt) { super.show(dt); if (this.laid && !this._laid) { this._laid = true; this.prop(parcel(), -86.5, 0.06, -28.3, 0.3); } }
   /** You gave him a name. */
   *_named() {
     const k = this.name_, me = this.it_; this.need = ['max']; yield this.gather(HALL, 'max', ...TRIO.filter((q) => !this.gone(q))); if (this.gone(k)) { this.close(''); return; }

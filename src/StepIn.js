@@ -60,7 +60,7 @@ export class StepIn {
     if (((p.position.x - n.pos.x) * Math.sin(n.facing) + (p.position.z - n.pos.z) * Math.cos(n.facing)) / Math.max(0.001, d) >= 0.25) return 'GET BEHIND THEM';
     return '';
   }
-  hint(n) { if (n.remote != null) return this.L.match.pvp.hint(n); return this.of(n)?.study(n) || (this.wary(n) ? '  /  Keeps one hand on a pocket' : ''); }
+  hint(n) { if (n.remote != null) return this.L.match.pvp.hint(n); return this.of(n)?.study(n) || (this.wary(n) ? '  /  Keeps one hand on a pocket' : this.E.book?.stray?.(n, this.of(n)) || ''); }
   /** In a match, other players and one ordinary passenger in four watch their pockets. So a hard ring is never proof that you have found a player. */
   wary(n) {
     const L = this.L; if (!L.match?.on || !n) return false; if (n.remote != null) return true;

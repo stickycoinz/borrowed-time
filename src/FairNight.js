@@ -13,9 +13,9 @@ export const watch = (sec) => { const m = DAYBREAK + Math.floor(sec / 18), h = M
 const money = (v) => '$' + Math.round(v).toLocaleString('en-US'), ease = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** The three ways out. `wait`: where people gather for it. */
 export const WAYS = [
-  { id: 'cabs', name: 'Cab rank', full: 'the cabs on Cottage Grove', act: 'Take a cab into the city', on: 'cab', pos: [-249, 0, -50], shut: 930, wait: [-250.6, -60, -241, -40], eye: [-245, 2.7, -51, -120, 13, -45], out: 'You are away down Cottage Grove', gone: 'The cabs have bolted. The fire is on the Midway.' },
-  { id: 'train', name: 'Evening train', full: 'the evening train', act: 'Board the evening train', on: 'train', pos: [-131.5, 0, -7], shut: 1005, wait: [-132.6, -12, -127, 12], eye: [-168, 9, 24, -86, 15, -20], out: 'The evening train takes you out', gone: 'The train has pulled out. The station is alight.' },
-  { id: 'steamer', name: 'Lake steamer', full: 'the lake steamer', act: 'Board the lake steamer', on: 'steamer', pos: [96, 0, 0], shut: END, wait: [52, -28, 94, 28], eye: [138, 11, 30, -40, 13, -20], out: 'The lake steamer carries you off', gone: '' },
+  { id: 'cabs', by: 'cab', name: 'Cab rank', full: 'the cabs on Cottage Grove', act: 'Take a cab into the city', on: 'cab', pos: [-249, 0, -50], shut: 930, wait: [-250.6, -60, -241, -40], eye: [-245, 2.7, -51, -120, 13, -45], out: 'You are away down Cottage Grove', gone: 'The cabs have bolted. The fire is on the Midway.' },
+  { id: 'train', by: 'the evening train', name: 'Evening train', full: 'the evening train', act: 'Board the evening train', on: 'train', pos: [-131.5, 0, -7], shut: 1005, wait: [-132.6, -12, -127, 12], eye: [-168, 9, 24, -86, 15, -20], out: 'The evening train takes you out', gone: 'The train has pulled out. The station is alight.' },
+  { id: 'steamer', by: 'the lake steamer', name: 'Lake steamer', full: 'the lake steamer', act: 'Board the lake steamer', on: 'steamer', pos: [96, 0, 0], shut: END, wait: [52, -28, 94, 28], eye: [138, 11, 30, -40, 13, -20], out: 'The lake steamer carries you off', gone: '' },
 ];
 const EVENTS = [
   [0, 'Evening', 'The lights are coming on. The last rides out leave after dark, so fill your pockets while you can.'],
@@ -80,9 +80,10 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
   }
   function crowd(t) {
     for (const n of M.npcs) {
+      if (L.match?.on && !n.way && !pre.has(n) && mine(n) && !law(n)) { pre.set(n, { speed: 1.3, routine: n.routine, stopIdx: 0, pos: n.pos.clone(), deck: n.deck }); send(n, t, false); continue; }   // somebody else was moving them until now
       if (!n.way || !mine(n) || law(n)) continue; const p = pre.get(n);
       if (inside(n.way, n.pos)) { if (n.speed > 2 && p) n.speed = p.speed * 1.1; }
-      if (t >= n.way.shut && n.way !== WAYS[2]) { const seen = player.currentDeck === 'Fair' && n.pos.distanceTo(player.position) < 45; if (n.way.id && inside(n.way, n.pos) && !seen && n.id % 3) { n.stashed = true; n.way = null; } else send(n, t, false); }
+      if (t >= n.way.shut && n.way !== WAYS[2]) { const seen = L.evening.players().some((q) => q.deck === 'Fair' && Math.hypot(q.x - n.pos.x, q.z - n.pos.z) < 45); if (n.way.id && inside(n.way, n.pos) && !seen && n.id % 3) { n.stashed = true; n.way = null; } else send(n, t, false); }
     }
   }
   function calm() {
@@ -113,19 +114,19 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
   };
   function aboard(dt) {
     if (!boarding) return; const w = boarding.w; boarding.t += dt;
-    if (near() !== w || L.heat?.chase || player.isHiding || L.takedown?.dead || !open(w)) { boarding = null; hud.showToast('You did not get on'); return; }
+    if (near() !== w || L.heat?.chase || player.isHiding || L.takedown?.dead || L.match?.pvp?.dying || !open(w)) { boarding = null; hud.showToast('You did not get on'); return; }
     if (boarding.t > 2.4) { boarding = null; finish(w); }
   }
   /** Out, with what you carry; or, with no way given, not out at all. */
   function finish(w) {
     if (L.mode !== 'live' || L.run.outcome) return; const r = L.run, d = L.dom, kept = !!w, m = d.payoutModal, at = watch(Math.min(END, now()));
-    L.heat.reset(); if (L.raid) L.raid.wardrobes = () => L.hiding.doors(); L.hiding.reset(); L.hunter.stop(); L.tools.ui.hidden = true; L.boarding = null; r.exit = w?.name || null; r.outcome = kept ? 'escaped' : 'burned'; L.mode = 'payout'; L.clearInputs?.(); document.exitPointerLock?.();
+    L.heat.reset(); if (L.raid) L.raid.wardrobes = () => L.hiding.doors(); L.hiding.reset(); L.hunter.stop(); L.tools.ui.hidden = true; L.boarding = null; r.exit = w?.name || null; if (L.wheel.riders.has('you')) { L.wheel.leave('you'); L.wheel.ask?.('f.leave', {}); player.isSeated = false; } r.outcome = kept ? 'escaped' : 'burned'; L.mode = 'payout'; L.clearInputs?.(); document.exitPointerLock?.();
     L._closeSocial(); L._closeSafe(); L._closePickpocket(); L._hideAllWorldPins(); d.actionPrompt.hidden = d.liveHud.hidden = d.haulPop.hidden = true; if (d.phaseBanner) d.phaseBanner.hidden = true; L.interaction.reticle.visible = false;
     const carried = r.haul + (kept ? 0 : r.confiscated || 0), bonus = kept && r.mistakes === 0 && carried > 0 ? 300 : 0, pay = (r.carried = carried, L.goals.finish(kept ? 'escaped' : 'burned')), total = kept ? carried + bonus + pay : 0;
     r.banked = total; L._payStyle(kept); if (!kept) r.haul = 0; L.profile.bank += total; if (kept) L.profile.bestHaul = Math.max(L.profile.bestHaul, carried); L.profile.runs++; L._saveProfile();
     m.querySelector('.ls-eyebrow').textContent = (kept ? 'Out by ' + w.on : 'Left behind') + ' · ' + at; m.querySelector('.ls-payout-title').textContent = kept ? w.out : 'The fire has the fair';
     d.payHaul.previousElementSibling.textContent = kept ? 'Haul carried out' : 'Haul lost in the fire'; d.payHaul.textContent = money(carried); d.payBonus.previousElementSibling.textContent = kept ? 'Nobody the wiser' : 'Escape bonus'; d.payBonus.textContent = bonus ? '+' + money(bonus) : '$0'; d.payTotal.textContent = money(total); d.payBank.textContent = L._debtText(); d.payFill.style.width = L._debtPct();
-    d.btnPayDebt2.hidden = true; d.btnReturnStaging.className = 'ls-primary-btn'; d.btnReturnStaging.textContent = 'Back to the menu';
+    d.btnPayDebt2.hidden = true; d.btnReturnStaging.className = 'ls-primary-btn'; d.btnReturnStaging.textContent = L.match?.on ? 'Back to the lobby' : 'Back to the menu'; if (L.match?.on) L.match.pvp.finish(kept ? 'escaped' : 'sunk', total, w?.by);
     const cur = L.hideout.curtain; cur.className = 'down'; shade(0); setTimeout(async () => { if (s.district !== 'fair' || player.currentDeck !== 'Fair') await L.takedown.teleport(-56, 0, 14, 0, 'Fair'); view = { eye: w ? w.eye : [-30, 3.2, 24, -84, 13, -30], t: 0 }; player.root.visible = false; scene.fog.density = 0.002; cur.className = 'up'; m.classList.add('escaped'); m.hidden = false; L.audio?.[kept ? 'playSafeOpen' : 'playLocked']?.(); d.btnReturnStaging.focus(); }, 900);
   }
   L.dom.payTotal.previousElementSibling.textContent = 'Banked tonight'; let view = null;
@@ -137,7 +138,7 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
   // ---- heat and smoke -----------------------------------------------------------------------------------------
   const veil = Object.assign(document.createElement('div'), { id: 'smokeVeil' }); veil.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at 50% 55%,rgba(38,20,12,.25),rgba(14,8,6,.97) 78%)'; document.body.append(veil); const shade = (v) => { veil.style.opacity = v.toFixed(2); };
   function heat(dt, t) {
-    if (player.currentDeck !== 'Fair' || L.takedown?.brig?.inside) { air = 1; shade(0); return; } const p = player.position; let hot = 0;
+    if (player.currentDeck !== 'Fair' || L.takedown?.brig?.inside || L.match?.pvp?.dying) { air = 1; shade(0); return; } const p = player.position; let hot = 0;
     for (const [x, z, r, born] of HEAT) { if (t < born + 4) continue; const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 0.01; if (d < r + 2.2) hot = Math.max(hot, 1 - (d - r) / 2.2); if (d < r && p.y < 2) { const q = player.collisionWorld.resolveCapsuleXZ(x + dx / d * r, p.y, z + dz / d * r, player.capsuleRadius, player.height, null, true); p.x = q.x; p.z = q.z; } }
     const choke = burning(p.x, p.z) && t > 545 ? (t > 610 ? 0.09 : 0.035) : 0; air = Math.max(0, Math.min(1, air + (choke ? -choke : 0.25) * dt)); shade(Math.min(0.96, (1 - air) * 1.05 + Math.min(1, hot) * 0.22));
     if (choke && ember <= 0) { ember = 4; hud.showToast(air < 0.45 ? 'You cannot breathe · Get out now' : 'The smoke is getting into your lungs · Get out'); } ember -= dt;
@@ -169,14 +170,17 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
 
   // ---- one evening ------------------------------------------------------------------------------------------------
   function begin() { calm(); idx = note = fled = 0; air = 1; last = -1; boarding = null; view = null; shade(0); player.root.visible = true; L.dom.payoutModal.classList.remove('escaped'); if (s.rides) { s.rides.steamer.visible = s.rides.train.visible = s.rides.cabs.visible = true; } fire.set(0); lights(0); leave(0); }
+  /** What goes on whether or not this player is still about. */
+  function world(dt) { const t = L.run.fairSec = Math.min(END, L.run.fairSec + dt); if (t >= FIRE && !fled) { fled = 1; flee(t); } if (fled && (tick -= dt) <= 0) { tick = 0.5; crowd(t); } return t; }
   function step(dt) {
-    const t = Math.min(END, L.run.fairSec += dt); L.run.fairSec = t;
+    const t = world(dt);
     lights(t); leave(t); fire.set(s.district === 'fair' ? t : 0);
     let e = null; while (idx < EVENTS.length && t >= EVENTS[idx][0]) e = EVENTS[idx++]; if (e) L._phaseBanner({ name: e[1] + ' · ' + watch(t), at: null, say: e[2] });
     while (note < NOTES.length && t >= NOTES[note][0]) { if (t < NOTES[note][0] + 5) hud.showToast(NOTES[note][1]); note++; }
-    if (t >= FIRE && !fled) { fled = 1; flee(t); } if (fled && (tick -= dt) <= 0) { tick = 0.5; crowd(t); }
     heat(dt, t); aboard(dt); if (L.mode === 'live') signs(); if (t >= END && L.mode === 'live') finish(null);
   }
-  return { begin, step, look, after(dt) { if (L.mode === 'staging' && now() > 0) { L.run.fairSec = 0; begin(); lights(300); }   // back at the menu: a new evening
+  /** Ours to move from now on (Match.js). */
+  const wake = (n) => { if (now() >= FIRE && !n.way) { n.stopIdx = 0; n._leg = null; } };
+  return { begin, step, world, wake, look, after(dt) { if (L.mode === 'staging' && now() > 0) { L.run.fairSec = 0; begin(); lights(300); }   // back at the menu: a new evening
     if (L.mode === 'payout') { lights(now()); fire.set(now()); leave(now()); look(dt); } }, finish, get away() { return !!view; }, get state() { return { t: now(), air, boarding: boarding?.t, fled, watching: M.npcs.filter((n) => n.way && !n.way.id).length, at: Object.fromEntries(WAYS.map((w) => [w.id, M.npcs.filter((n) => n.way === w && inside(w, n.pos)).length])), stashed: M.npcs.filter((n) => n.stashed).length }; } };
 }

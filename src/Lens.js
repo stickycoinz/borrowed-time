@@ -264,7 +264,7 @@ export class Lens {
   owner() {
     const L = this.living, r = this.r; let t = r.i.nearestPrompt; if (L?.mode !== 'live') return t ? t.kind === 'npc' ? 'person' : 'thing' : '';
     if (r.p.isHiding) return 'thing';
-    const at = t?.worldPos, far = at ? this.off(at[0], at[2]) : Infinity, way = t && (t.kind === 'door' || t.kind === 'hide' || t.kind?.startsWith('lift'));   // a crowd in a doorway must not keep you from the door
+    const at = t?.worldPos, far = at ? this.off(at[0], at[2]) : Infinity, way = t && (t.kind === 'door' || t.kind === 'ride' || t.kind === 'hide' || t.kind?.startsWith('lift'));   // a crowd in a doorway must not keep you from the door
     if (t && !way && far > 1.5 && t.dist > 1) t = null;
     const fixed = L._canInteractSafe?.() ? ['safe', L.strongboxPos] : L._canExtract?.() ? ['boat', null] : null;
     if (fixed) return fixed[1] && t && far + 0.35 < this.off(fixed[1].x, fixed[1].z) ? 'thing' : fixed[0];

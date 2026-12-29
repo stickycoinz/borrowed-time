@@ -1,7 +1,8 @@
 // Borrowed Time · WHO DID THIS TO YOU: a gold mark on another player, for as long as you have a reason to look for them.
 // Poisoned: until one of you is dead. A hand in your pocket: a few seconds. Everybody else still sees an ordinary passenger.
 import { THREE as T } from './three.js?v=20261223-wheel1';
-const DECKS = ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], v = new T.Vector3();
+import { FAIR, STACK as DECKS, floorName } from './Place.js?v=20261223-wheel1';
+const v = new T.Vector3();
 export class Hunt {
   constructor(P) {
     Object.assign(this, { P, L: P.L, seat: null, until: 0 });
@@ -13,14 +14,14 @@ export class Hunt {
   clear() { this.seat = null; this.mark.hidden = this.box.hidden = true; }
   /** Which way, for somebody on another deck. */
   where(n) {
-    const p = this.L.player, a = DECKS.indexOf(n.deck), b = DECKS.indexOf(p.currentDeck), name = n.deck === 'Boat' ? 'Boat Deck' : n.deck === 'Lower' ? 'Lower deck' : n.deck + ' Deck';
+    const p = this.L.player, a = DECKS.indexOf(n.deck), b = DECKS.indexOf(p.currentDeck), name = FAIR ? floorName(n.deck) : n.deck === 'Boat' ? 'Boat Deck' : n.deck === 'Lower' ? 'Lower deck' : n.deck + ' Deck';
     if (n.deck !== p.currentDeck) return name + (a < 0 || b < 0 ? '' : a > b ? ' · above you' : ' · below you');
     return Math.max(1, Math.round(Math.hypot(n.pos.x - p.position.x, n.pos.z - p.position.z))) + ' m away';
   }
   after() {
     const s = this.P.sick, live = this.L.mode === 'live' && !this.P.finished && !this.P.dying, told = live && s?.told, seat = told ? s.by : live && performance.now() < this.until ? this.seat : null, r = seat == null ? null : this.P.list.get(seat);
     this.box.hidden = !told; if (!r || r.dead || r.left || r.done) { this.mark.hidden = true; if (told) this.box.querySelector('span').textContent = ''; if (!told) return; }
-    if (told) { const t = String(Math.max(1, Math.ceil(s.t))), b = this.box.querySelector('b'), w = !r || r.done ? 'They have left the ship' : (this.P.hidden(r) ? 'Hiding · ' : '') + this.where(r.n), e = this.box.querySelector('span'); if (b.textContent !== t) b.textContent = t; if (e.textContent !== w) e.textContent = w; }
+    if (told) { const t = String(Math.max(1, Math.ceil(s.t))), b = this.box.querySelector('b'), w = !r || r.done ? (FAIR ? 'They have left the Fair' : 'They have left the ship') : (this.P.hidden(r) ? 'Hiding · ' : '') + this.where(r.n), e = this.box.querySelector('span'); if (b.textContent !== t) b.textContent = t; if (e.textContent !== w) e.textContent = w; }
     if (!r || r.dead || r.left || r.done) return;
     if (r.n.deck !== this.L.player.currentDeck) { this.mark.hidden = true; return; }
     const W = innerWidth, H = innerHeight; v.copy(r.n.pos); v.y += 1.95; v.project(this.L.camera); let x = v.x, y = v.y; const behind = v.z > 1; if (behind) { x = -x; y = -1; }

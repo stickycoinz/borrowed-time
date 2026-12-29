@@ -11,15 +11,16 @@ import { Net, Offset, between, now } from './Net.js?v=20261223-wheel1';
 import { Lobby } from './Lobby.js?v=20261223-wheel1';
 import { BT29Actor, loadBT29, isFemaleBody } from './BT29.js?v=20261223-wheel1';
 import { dealing, dice, hashOf, seeded } from './Seed.js?v=20261223-wheel1';
-import { FAIR } from './Place.js?v=20261223-wheel1';
+import { FAIR, FLOORS, HOME, farOff, placeUrl } from './Place.js?v=20261223-wheel1';
 import { placeLink } from './FairGame.js?v=20261223-wheel1';
+import { START as GROUNDS, burnt } from './FairMatch.js?v=20261223-wheel1';
 import { World } from './MatchWorld.js?v=20261223-wheel1';
 import { Rivals } from './Rivals.js?v=20261223-wheel1';
 
-const DECK = ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], ACT = [null, 'Down', 'Struggle', 'Stagger', 'Search', 'SearchLow', 'Punch', 'Rise', 'GetUp', 'Crouch', 'Jab', 'Heavy', 'Shove', 'HitHead', 'Reel'];
+const DECK = FAIR ? Object.keys(FLOORS) : ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], ACT = [null, 'Down', 'Struggle', 'Stagger', 'Search', 'SearchLow', 'Punch', 'Rise', 'GetUp', 'Crouch', 'Jab', 'Heavy', 'Shove', 'HitHead', 'Reel'];
 const POSE_MS = 66, PEOPLE_MS = 100, ALL_MS = 2000, BEHIND = 110, BEHIND_CROWD = 200, FAR = 150, ME = 26, ONE = 11;
 const HID = 1, SAT = 2, LOW = 4, LIFT = 8, AWAY = 16, STAIR = 32, FISTS = 64, READY = 128;
-const START = [['D', 0.1, 7.6], ['C', -1.2, 8.4], ['B', -3.1, 6], ['A', -1.5, 5.2], ['D', -7.3, 19.5], ['C', -7.3, -25.4], ['B', 6.9, 12], ['A', -7.9, -10], ['D', -3.9, -5.2]];
+const START = FAIR ? GROUNDS : [['D', 0.1, 7.6], ['C', -1.2, 8.4], ['B', -3.1, 6], ['A', -1.5, 5.2], ['D', -7.3, 19.5], ['C', -7.3, -25.4], ['B', 6.9, 12], ['A', -7.9, -10], ['D', -3.9, -5.2]];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clampB = (v) => Math.max(0, Math.min(255, Math.round(v)));
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
@@ -34,13 +35,13 @@ export class Match {
     });
     this.world = new World(this); this.pvp = new Rivals(this);
     this.net.hear({
-      welcome: (m) => this._welcome(m), no: (m) => { if (this.on || this.phase === 'loading') { this.on = false; try { sessionStorage.removeItem('bt.match.mine'); sessionStorage.setItem('bt.match.say', m.say); } catch { /* private window */ } location.reload(); return; } this.watching = false; this.lobby.counting(''); this.lobby.door(m.say, true); this.phase = 'none'; }, room: (m) => this._room(m), deal: (m) => this._deal(m.deal), loading: (m) => { if (this.phase === 'loading') this.lobby.counting(m.got < m.of ? 'Waiting for everybody to come aboard · ' + m.got + ' of ' + m.of : 'Casting off'); },
+      welcome: (m) => this._welcome(m), no: (m) => { if (this.on || this.phase === 'loading') { this.on = false; try { sessionStorage.removeItem('bt.match.mine'); sessionStorage.setItem('bt.match.say', m.say); } catch { /* private window */ } location.reload(); return; } this.watching = false; this.lobby.counting(''); this.lobby.door(m.say, true); this.phase = 'none'; }, room: (m) => this._room(m), deal: (m) => this._deal(m.deal), loading: (m) => { if (this.phase === 'loading') this.lobby.counting(m.got < m.of ? (FAIR ? 'Waiting for everybody to come in · ' : 'Waiting for everybody to come aboard · ') + m.got + ' of ' + m.of : 'Casting off'); },
       go: (m) => this._go(m.in), host: (m) => this._host(m), ev: (m) => this.world.heard(m), snap: (m) => this.world.snap(m), past: () => { this.catching = true; }, caught: () => { this.catching = false; this.world.caughtUp(); }, gone: (m) => this._gone(m.seat),
       over: (m) => { if (this.watching) { this.watching = false; this.L.goals.absent(showRoom(m.seats, this.net.seat)); this.lobby.counting(''); this.net.text({ t: 'again' }); return; } this.pvp.over(m.seats); }, lost: (m) => this.world.lost(m), bin: (seat, kind, v, at) => this._bin(seat, kind, v, at), down: (m) => this._down(m), tick: () => { if (document.hidden) this.onTick?.(); }, unsent: (o) => this.world.unsent(o),
     });
     document.addEventListener('visibilitychange', () => { if (this.on) this.net.tick(document.hidden ? 33 : 0); });
     window.addEventListener('pagehide', () => this.world.keepMine());
-    this._button(); if (!FAIR) this._return();
+    this._button(); this._return();
   }
 
   get me() { return this.net.seat; }
@@ -57,22 +58,26 @@ export class Match {
 
   // ---------------------------------------------------------------- the lobby
   _button() {
-    placeLink(FAIR); if (FAIR) return;   // nobody plays the Fair together yet
+    placeLink(FAIR);
     const row = document.getElementById('btnStepAboard')?.parentElement; if (!row) return;
     const b = Object.assign(document.createElement('button'), { id: 'btnTogether', className: 'ls-ghost-btn', textContent: 'Play together', type: 'button' }); b.onclick = () => this.lobby.door(); row.append(b);
   }
   _return() {
     const code = new URLSearchParams(location.search).get('join'), kept = Net.kept();
+    if (kept && kept.place && kept.place !== (FAIR ? 'fair' : 'ship')) { this._elsewhere(kept.place === 'fair'); return; }
     if (kept) { this.back = true; this.lobby.counting('Going back to your match'); this.net.open(this.who(), kept); return; }
     try { const go = JSON.parse(sessionStorage.getItem('bt.match.go') || 'null'); sessionStorage.removeItem('bt.match.go'); if (go) { this.lobby.door(''); this.enter(...go); return; } } catch { /* start from the door */ }
     try { const s = sessionStorage.getItem('bt.match.say'); if (s) { sessionStorage.removeItem('bt.match.say'); this.lobby.door(s, true); return; } } catch { /* nothing to tell */ }
+    try { const d = sessionStorage.getItem('bt.match.door'); if (d) { sessionStorage.removeItem('bt.match.door'); this.lobby.door('', false, d === '1' ? '' : d); return; } } catch { /* nothing to open */ }
     if (code) this.lobby.door('', false, code.toUpperCase().slice(0, 6));
   }
   /** What the others will see of you: the body, its cloth, skin and hair. */
   look() {
     const A = this.P.anim, b = A.bt29, h = b?.hair || {}, s = A.currentSpec || {};
-    return { o: s.id, r: s.role, b: b?.tpl?.name, t: b?.tint ?? null, s: b?.skin ?? null, h: { style: h.style, face: h.face || 'none', color: h.color } };
+    return { ...(FAIR ? { p: 'fair' } : {}), o: s.id, r: s.role, b: b?.tpl?.name, t: b?.tint ?? null, s: b?.skin ?? null, h: { style: h.style, face: h.face || 'none', color: h.color } };
   }
+  /** The match is at the other place: over there, and straight in. */
+  _elsewhere(fair, go) { try { if (go) { this.net.forget(); sessionStorage.setItem('bt.match.go', JSON.stringify(go)); } } catch { /* private window */ } this.net.w?.postMessage({ k: 'close' }); this.lobby.counting(fair ? 'Going to the World’s Fair' : 'Going to the Titanic'); location.replace(placeUrl(fair)); }
   who(name) { try { if (name) localStorage.setItem('bt.match.name', name); name ||= localStorage.getItem('bt.match.name'); } catch { /* private window */ } return { name: name || 'Guest', look: this.look() }; }
   enter(name, how) {
     if (this.L.mode !== 'staging' || this.L._rigBusy) return;
@@ -84,6 +89,7 @@ export class Match {
 
   _welcome(m) {
     this.lobby.lan = m.lan || null;
+    const first = m.deal?.seats?.[0]?.look || m.seats?.find((s) => s.seat === m.host)?.look, fair = first?.p === 'fair'; if (!this.on && first && fair !== FAIR) { this._elsewhere(fair, [this.net.me?.name, { code: m.code, token: m.token }]); return; }   // whoever runs it is somewhere else
     this.lobby.counting(''); this.standing = m.state; this.phase = this.phase === 'play' ? 'play' : m.phase; this.offs.clear();
     if (!this.on && m.phase === 'play' && m.seats?.find((s) => s.seat === m.seat)?.res) { this.watching = true; this.lobby.counting('Your evening is over · Waiting for the others to finish theirs'); return; }
     if (m.phase === 'over' && !this.on) { if (m.seats?.find((s) => s.seat === m.seat)?.res) this.L.goals.absent(showRoom(m.seats, m.seat)); this.net.text({ t: 'again' }); this.phase = 'lobby'; return; }
@@ -96,14 +102,15 @@ export class Match {
     this.pvp.room(m);
   }
   _down(m) {
-    if (!this.on && this.phase !== 'loading') { if (!m.up && (m.tries || 0) > 2) { this.lobby.counting(''); this.net.close(); this.lobby.door('There is no match server here. You can still play alone: go back and step aboard.', true); this.phase = 'none'; } else this.lobby.say('The connection was lost. Trying again', true); return; }
+    if (!this.on && this.phase !== 'loading') { if (!m.up && (m.tries || 0) > 2) { this.lobby.counting(''); this.net.close(); this.lobby.door('There is no match server here. You can still play alone: go back and ' + (FAIR ? 'walk in.' : 'step aboard.'), true); this.phase = 'none'; } else this.lobby.say('The connection was lost. Trying again', true); return; }
     if (!this.saidDown) { this.saidDown = true; this.hud?.showToast?.('The connection was lost · Trying again'); setTimeout(() => { this.saidDown = false; }, 5000); }
   }
 
   // ---------------------------------------------------------------- setting out
   async _deal(deal) {
+    if (!deal.seats.some((s) => s.seat === this.me)) { this.lobby.door('That match has set out without you. You were not ready.', true); this.net.forget(); this.net.close(); this.phase = 'none'; return; }   // they stay behind
     if (this.phase === 'dealing' || this.on) return;
-    this.phase = 'dealing'; this.deal = deal; this.lobby.hide(); this.lobby.counting('Coming aboard');
+    this.phase = 'dealing'; this.deal = deal; this.lobby.hide(); this.lobby.counting(FAIR ? 'Coming in' : 'Coming aboard');
     try {
       await this.L.shipLoader.propSwapReady; this.L.shipLoader.propSwap?.solids?.();
       await this.dress(deal.seats.map((s) => s.look));
@@ -133,7 +140,7 @@ export class Match {
     const shadow = new T.Mesh(this.M._shadowGeo, this.M._shadowMat); shadow.position.y = 0.015; root.add(shadow, actor.model); root.visible = false; this.M.group.add(root);
     const crowd = this.M.npcs.filter((n) => n.role === (k.r || 'passenger')), like = crowd[Math.floor(roll() * crowd.length)];
     const n = { bt29: actor, base: { body: k.b, tint: k.t, skin: k.s, hair: { ...k.h }, female: tpl.female, guest: true, locked: true }, id, remote: s.seat, puppet: true, part: true, isStaticCrowd: true, stashed: true,
-      rig: k.o, name: like?.name || 'First-Class Guest', role: k.r || 'passenger', deck: 'D', root, model: actor.model, pos: root.position, facing: 0, speed: 1.3, routine: [], stopIdx: 0, waitTimer: 0, mixer: null, idleAction: null, walkAction: null, walkWeight: 0,
+      rig: k.o, name: like?.name || 'First-Class Guest', role: k.r || 'passenger', deck: HOME, root, model: actor.model, pos: root.position, facing: 0, speed: 1.3, routine: [], stopIdx: 0, waitTimer: 0, mixer: null, idleAction: null, walkAction: null, walkWeight: 0,
       visible: false, animAccum: 0, simAccum: 0, stuckTimer: 0, buf: [] };
     this.rivals.set(s.seat, { seat: s.seat, n, live: true, flags: 0, haul: 0 });
   }
@@ -147,7 +154,7 @@ export class Match {
   /** Where you come back: as far from the others as may be. */
   again() {
     const far = ([deck, x, z]) => Math.min(60, ...[...this.rivals.values()].filter((r) => r.live && !r.dead && !r.done).map((r) => Math.hypot(r.n.pos.x - x, r.n.pos.z - z) + (r.n.deck === deck ? 0 : 25))) + Math.random() * 6 - (deck === this.P.currentDeck && Math.hypot(this.P.position.x - x, this.P.position.z - z) < 15 ? 100 : 0);
-    const dry = (d) => { const w = wetAt(d[0], d[2]); return w == null || w - this.L.run.clockSec > 60; }, list = START.filter(dry), [deck, x, z] = (list.length ? list : START).map((s) => [far(s), s]).sort((a, b) => b[0] - a[0]).slice(0, 3)[Math.floor(Math.random() * 3)][1], y = this.L.shipLoader.getDeckFloor(deck), q = this.M._nearestFree(x, y, z);
+    const dry = FAIR ? (d) => !burnt(d[1], d[2], this.L.run.fairSec || 0) : (d) => { const w = wetAt(d[0], d[2]); return w == null || w - this.L.run.clockSec > 60; }, list = START.filter(dry), [deck, x, z] = (list.length ? list : START).map((s) => [far(s), s]).sort((a, b) => b[0] - a[0]).slice(0, 3)[Math.floor(Math.random() * 3)][1], y = this.L.shipLoader.getDeckFloor(deck), q = this.M._nearestFree(x, y, z);
     return [q[0], y, q[1], Math.atan2(-q[0], -q[1]), deck];
   }
   /** Everybody somewhere else, and nobody told where the others are. */
@@ -159,7 +166,7 @@ export class Match {
   }
   _go(ms) {
     const at = performance.now() + ms, step = () => {
-      const left = Math.ceil((at - performance.now()) / 1000); if (left > 0) { this.lobby.counting('Aboard in ' + left); return setTimeout(step, 100); }
+      const left = Math.ceil((at - performance.now()) / 1000); if (left > 0) { this.lobby.counting((FAIR ? 'The gates open in ' : 'Aboard in ') + left); return setTimeout(step, 100); }
       this.lobby.counting(''); this._aboard();
     }; if (this.phase === 'loading') { this.phase = 'going'; step(); }
   }
@@ -178,7 +185,7 @@ export class Match {
     for (const n of all) { const was = n.puppet; n.puppet = !this.mine(n); if (was && !n.puppet && n.remote == null) this._wake(n); if (!was && n.puppet) n.buf = []; }
   }
   /** Mine to move from now on: start from where they stand. */
-  _wake(n) { n.buf = []; n.huntSpeed = 0; n._leg = null; if (n.stagger < 0.3) n.stagger = 0; const left = ((n.flooredTill || 0) - performance.now()) / 1000; if (left > 0 && !n.dead && !(n.down > left)) { n.down = n.waitTimer = left; n.ko = true; n.stagger = 0; } if (this.M.evacuating) { if (n.deck === "Boat") n.out = true; if (n.climbing) { n.climbing = false; n.leaveAt = 0; } } }
+  _wake(n) { n.buf = []; this.L.night?.wake?.(n); n.huntSpeed = 0; n._leg = null; if (n.stagger < 0.3) n.stagger = 0; const left = ((n.flooredTill || 0) - performance.now()) / 1000; if (left > 0 && !n.dead && !(n.down > left)) { n.down = n.waitTimer = left; n.ko = true; n.stagger = 0; } if (this.M.evacuating && !FAIR) { if (n.deck === "Boat") n.out = true; if (n.climbing) { n.climbing = false; n.leaveAt = 0; } } }
 
   _host(m) {
     const was = this.net.host; this.net.host = m.host; if (!this.on) { if (this.room) { this.room.host = m.host; if (this.phase === 'lobby') this.lobby.show(this.room, this.me); } return; }
@@ -226,7 +233,7 @@ export class Match {
     if (kind === 1) {
       const r = this.rivals.get(seat); if (!r) return; const o = 2, t = v.getFloat64(o); r.at = at; r.last = t;
       (this.offs.get('p' + seat) || this.offs.set('p' + seat, new Offset()).get('p' + seat)).add(t, at);
-      const s = { t, deck: DECK[v.getUint8(o + 8)], f: v.getUint8(o + 9), act: ACT[v.getUint8(o + 10)], h: v.getInt16(o + 11) / 10000, s: v.getUint8(o + 13) / 25, hip: v.getUint8(o + 14) / 100, x: v.getInt16(o + 15) / 100, y: v.getInt16(o + 17) / 100, z: v.getInt16(o + 19) / 100 };
+      const s = { t, deck: DECK[v.getUint8(o + 8)], f: v.getUint8(o + 9), act: ACT[v.getUint8(o + 10)], h: v.getInt16(o + 11) / 10000, s: v.getUint8(o + 13) / 25, hip: v.getUint8(o + 14) / 100, x: v.getInt16(o + 15) / 100, y: v.getInt16(o + 17) / 100, z: v.getInt16(o + 19) / 100 }; s.z += farOff(s.deck);
       this._push(r.n, s); return;
     }
     if (kind === 2) {
@@ -235,7 +242,7 @@ export class Match {
       for (let o = 14; o + ONE <= v.byteLength; o += ONE) {
         const n = this.world.npc(v.getUint8(o)); if (!n || this.mine(n) || (n.owner ?? this.net.host) !== seat) continue;
         const b = v.getUint8(o + 1);
-        this._push(n, { t, from: seat, deck: DECK[b & 7], f: b >> 3, act: v.getUint8(o + 2), h: v.getUint8(o + 3) / 255 * Math.PI * 2 - Math.PI, s: v.getUint8(o + 4) / 25, x: v.getInt16(o + 5) / 100, y: v.getInt16(o + 7) / 100, z: v.getInt16(o + 9) / 100 });
+        this._push(n, { t, from: seat, deck: DECK[b & 7], f: b >> 3, act: v.getUint8(o + 2), h: v.getUint8(o + 3) / 255 * Math.PI * 2 - Math.PI, s: v.getUint8(o + 4) / 25, x: v.getInt16(o + 5) / 100, y: v.getInt16(o + 7) / 100, z: v.getInt16(o + 9) / 100 + farOff(DECK[b & 7]) });
       }
     }
   }
@@ -271,6 +278,7 @@ export class Match {
     const a = out.a; r.flags = a.f; n.pos.set(out.x, out.y, out.z); n.facing = n.model.rotation.y = out.h; n.deck = a.deck; n.huntSpeed = out.s;
     n.stashed = !!(a.f & (HID | LIFT | AWAY)) || r.gone || t - r.at > 8000; n.seated = !!(a.f & SAT); n.crouch = !!(a.f & LOW); n.act = a.act; n.onStair = !!(a.f & STAIR); n.squared = !!(a.f & FISTS); n.ready = !!(a.f & READY); if (!n.squared && !n.ready && n.bt29) n.bt29.back = false;
     if (n.seated) { n.seatHipFixed = a.hip || null; if (n.bt29 && a.hip) { n.bt29.seatStyle ||= 'SitTalk'; n.bt29.seatHip = a.hip; } }
+    if (!r.dead && !n.stashed) this.L.wheel?.carry(n, 'p' + n.remote);
     if (r.dead) { n.down = Infinity; n.dead = true; n.act = null; n.stashed = !!r.gone; }
     else if (n.deck === this.P.currentDeck && out.s > 0.2 && !n.seated) this.quietly(() => this.I.npcTouchNearbyDoors?.(n.deck, n.pos.x, n.pos.z));
   }
@@ -288,7 +296,7 @@ export class Match {
     const p = this.P, L = this.L, A = p.anim, act = A.bt29?.act, v = new DataView(new ArrayBuffer(22)), away = this.pvp.finished;
     let y = p.position.y, f = (p.isHiding ? HID : 0) | (p.isSeated ? SAT : 0) | (p.isCrouching ? LOW : 0) | (p.inLift ? LIFT : 0) | (away ? AWAY : 0) | (p.activeStair ? STAIR : 0) | (L.fists?.guarding ? FISTS : 0) | (L.fists?.ring.on ? READY : 0);
     v.setUint8(0, 1); v.setFloat64(1, t); v.setUint8(9, Math.max(0, DECK.indexOf(p.currentDeck))); v.setUint8(10, f); v.setUint8(11, Math.max(0, ACT.indexOf(act || null)));
-    v.setInt16(12, wrap(p.facing) * 10000); v.setUint8(14, clampB((p.isSeated || L.isModalOpen() ? 0 : p.speed || 0) * 25)); v.setUint8(15, clampB((A.bt29?.seatHip || 0) * 100)); v.setInt16(16, p.position.x * 100); v.setInt16(18, y * 100); v.setInt16(20, p.position.z * 100);
+    v.setInt16(12, wrap(p.facing) * 10000); v.setUint8(14, clampB((p.isSeated || L.isModalOpen() ? 0 : p.speed || 0) * 25)); v.setUint8(15, clampB((A.bt29?.seatHip || 0) * 100)); v.setInt16(16, p.position.x * 100); v.setInt16(18, y * 100); v.setInt16(20, (p.position.z - farOff(p.currentDeck)) * 100);
     this.net.bin(v);
     const look = JSON.stringify(this.look()); if (look !== this.lookSent && A.bt29) { this.lookSent = look; this.net.ev('p.look', this.look()); }
   }
@@ -298,7 +306,7 @@ export class Match {
     for (const n of this.M.npcs) {
       if (n.remote != null || !this.mine(n)) continue;
       const act = n.dead ? 2 : n.down > 0 || n.fallen ? 1 : n.stagger > 0 ? 3 : n.gesture > 0 ? 4 : n.inspection && n.check ? 5 : n.swing > 0.02 ? 6 : n.jab ? 8 : n.squared ? 7 : 0;
-      const sp = this._speed(n, t), rec = [n.id, Math.max(0, DECK.indexOf(n.deck)) | (n.seated ? 8 : 0) | (n.stashed ? 16 : 0) | (n.talking ? 32 : 0) | (n.isStaticCrowd ? 64 : 0) | (n.climbing ? 128 : 0), act, clampB((wrap(n.facing) + Math.PI) / (Math.PI * 2) * 255), clampB(sp * 25), Math.round(n.pos.x * 100), Math.round(n.pos.y * 100), Math.round(n.pos.z * 100)];
+      const sp = this._speed(n, t), rec = [n.id, Math.max(0, DECK.indexOf(n.deck)) | (n.seated ? 8 : 0) | (n.stashed ? 16 : 0) | (n.talking ? 32 : 0) | (n.isStaticCrowd ? 64 : 0) | (n.climbing ? 128 : 0), act, clampB((wrap(n.facing) + Math.PI) / (Math.PI * 2) * 255), clampB(sp * 25), Math.round(n.pos.x * 100), Math.round(n.pos.y * 100), Math.round((n.pos.z - farOff(n.deck)) * 100)];
       const key = rec.join(); if (!full && this.sent.get(n) === key) continue; this.sent.set(n, key); list.push(rec);
     }
     if (!list.length && !this.net.isHost) return;

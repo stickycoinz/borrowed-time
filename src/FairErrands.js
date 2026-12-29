@@ -6,6 +6,9 @@
 import { FairPlay } from './FairPlay.js?v=20261223-wheel1';
 import { SideQuests } from './SideQuests.js?v=20261223-wheel1';
 import { money } from './Play.js?v=20261223-wheel1';
+import { lightBox, prizeWatch, jewelCase } from './FairThings.js?v=20261223-wheel1';
+import { CAGE } from './FairLion.js?v=20261223-wheel1';
+const IRON = 'Castle3.vault.door';
 
 const NEAR = 5, SHOW = 13, ASK_AGAIN = 25, PEOPLE = ['letter', 'ride', 'keys', 'press'], GATE = [-180, -68.4];
 const second = (E) => E.on.some((S) => S.id !== 'side' && E.words?.some((w) => E.heard.has(S.id + ':' + w)) && [...E.heard].some((k) => k.startsWith(S.id + ':') && !E.words.includes(k.slice(S.id.length + 1))));
@@ -47,7 +50,7 @@ export class FairErrands extends FairPlay {
     const who = p.known ? p.full : p.n.name, q = this.q, keys = this.thing('keys'), go = (f) => () => { this.know(p.key); return f(); };
     if (p.key === 'ida') {
       if (q.letter.stage === 'open') return { who, open: 'My brother is building a house for a doctor, in Englewood. He writes every week. He has not written for five. Will you give him this? I cannot get away.', options: [{ text: 'I will take it to him.', tag: '[TAKE THE LETTER]', go: go(() => { q.letter.stage = 'on'; this.know('josef'); return { say: 'Josef Novak. He will be in the street there, he does not like it indoors. Thank you.', toast: 'A letter for Josef Novak · Take the train to Englewood' }; }) }] };
-      return { who, open: q.letter.stage === 'done' ? 'He is alive? He is well? Oh, thank you.' : 'It is one stop on the train. Please.', options: [] };
+      return { who, open: q.letter.stage === 'gone' ? 'Somebody has taken it for me already. You are kind.' : q.letter.stage === 'done' ? 'He is alive? He is well? Oh, thank you.' : 'It is one stop on the train. Please.', options: [] };
     }
     if (p.key === 'josef') {
       if (q.letter.stage !== 'on') return null;
@@ -57,7 +60,7 @@ export class FairErrands extends FairPlay {
     }
     if (p.key === 'may') {
       if (q.ride.stage === 'open') return { who, open: 'I have the money for it. I have had it in my hand since six o’clock. I cannot make myself get in alone.', options: [{ text: 'Then come up with me.', tag: '[TAKE HER UP THE WHEEL]', go: go(() => { q.ride.stage = 'on'; this.go('may', ['Fair', GATE[0] + 1, GATE[1] + 3.4, Math.PI], 1.4); return { say: 'Would you? I shall wait by the gate. Get in first, and I will follow you.', toast: 'May Ellery is waiting at the Wheel · Get into a car and she will follow' }; }) }] };
-      return { who, open: q.ride.stage === 'done' ? 'I could see the whole of it. I could see my own street.' : 'After you. I shall be right behind you.', options: [] };
+      return { who, open: ['done', 'gone'].includes(q.ride.stage) ? 'I could see the whole of it. I could see my own street.' : 'After you. I shall be right behind you.', options: [] };
     }
     if (p.key === 'crosby') {
       if (keys.holder === 'you') return { who, open: 'You have them. I can hear them.', options: [{ text: 'These are the ones, I think.', tag: '[HAND THEM OVER · $550]', go: go(() => { keys.holder = 'crosby'; keys.stage = 'kept'; this._finish('keys', 550 - keys.value); return { say: 'Those are the ones. Here, out of the first drawer I open. You never saw me, and I never saw a padlock.' }; }) }] };
@@ -76,26 +79,39 @@ export class FairErrands extends FairPlay {
   taken(x) { if (x.id === 'keys') this.L.run.guardKeys = true; }
 
   // ---- up the Wheel with her
-  *_up() {
-    const W = this.L.wheel, n = this.n('may'), car = W.riders.get('you').car, x0 = n.pos.x, z0 = n.pos.z, far = Math.hypot(x0 - GATE[0], z0 + 68.4) / 1.9; let u = 0; n.errand?.free();
+  *_up(by) {
+    const W = this.L.wheel, n = this.n('may'), me = W.riders.get(W.whose(by)); if (!me) { this.riding = false; yield () => false; return; } const car = me.car, x0 = n.pos.x, z0 = n.pos.z, far = Math.hypot(x0 - GATE[0], z0 + 68.4) / 1.9; let u = 0; n.errand?.free();
     yield (dt) => { W.held = Math.max(W.held, 2); u = Math.min(1, u + dt / Math.max(0.3, far)); n.pos.x = x0 + (GATE[0] - x0) * u; n.pos.z = z0 + (-68.4 - z0) * u; n.huntSpeed = 1.8; n.facing = n.model.rotation.y = Math.atan2(GATE[0] - x0, -68.4 - z0); return u === 1; };
     u = 0; yield (dt) => { W.held = Math.max(W.held, 2); u = Math.min(1, u + dt / 1.9); n.pos.x = GATE[0]; n.pos.z = -68.4 - 4.5 * u; n.pos.y = u > 0.6 ? 0.12 : 0; n.huntSpeed = 1.6; n.facing = n.model.rotation.y = Math.PI; return u === 1; };
-    n.huntSpeed = 0; n.seated = true; n.seatHipFixed = 0.6; if (n.bt29) { n.bt29.seatStyle = 'SitRest'; n.bt29.seatHip = 0.6; } const mine = W.riders.get('you').seat; W.board('may', [1, 2, 0, 3].find((k) => k !== mine), car);
+    n.huntSpeed = 0; n.seated = true; n.seatHipFixed = 0.6; if (n.bt29) { n.bt29.seatStyle = 'SitRest'; n.bt29.seatHip = 0.6; } const full = W.with(car).map((k) => W.riders.get(k).seat); W.board('may', [1, 2, 0, 3].find((k) => !full.includes(k)) ?? 1, car);
     yield () => W.round(car) > 0.12; yield* this.talkOver(['may', null, 'Oh. Oh, we are moving. Say something. Say anything at all.']); yield () => W.round(car) > 0.4;
-    yield* this.talkOver(['may', null, 'Look at it. All of that, and it is only plaster.'], ['may', null, 'Look, there. The two men outside the treasury are changing over. They do it at eight, and nobody minds the door.']); this.L.vault?.told();
+    yield* this.talkOver(['may', null, 'Look at it. All of that, and it is only plaster.'], ['may', null, 'Look, there. The two men outside the treasury are changing over. They do it at eight, and nobody minds the door.']); this.high = true;
     yield () => W.halted && W.low === car && W.round(car) < 0.03; W.held = Math.max(W.held, 7); this._down(n); u = 0; yield (dt) => { u = Math.min(1, u + dt / 2.2); W.held = Math.max(W.held, 2); n.pos.x = GATE[0] + 0.7 * u; n.pos.z = -72.9 + 5 * u; n.pos.y = u < 0.5 ? 0.12 : 0; n.huntSpeed = 1.7; n.facing = n.model.rotation.y = 0; return u === 1; };
-    n.huntSpeed = 0; n.pos.y = 0; this.riding = false; this._finish('ride', 400, 'She went up'); yield this.say('may', null, 'I did it. Take this, I was going to spend it on being frightened.'); this.rest('may'); yield () => false;
+    n.huntSpeed = 0; n.pos.y = 0; this.riding = false; this.landed = true; yield this.say('may', null, 'I did it. Take this, I was going to spend it on being frightened.'); this.rest('may'); yield () => false;
   }
   _down(n) { const W = this.L.wheel; W.leave('may'); n.seated = false; n.seatHipFixed = undefined; if (n.bt29) n.bt29.seatStyle = n.bt29.seatHip = null; }
   _wheel() {
     const W = this.L.wheel, p = this.people.may; if (!p || !W) return; const n = p.n;
     if (W.riders.has('may')) { const q = W.seat('may', this._q ??= {}); n.pos.set(q.x, q.y, q.z); n.root.position.copy(n.pos); n.facing = n.model.rotation.y = q.h; n.huntSpeed = 0; return; }
-    if (this.q.ride?.stage === 'on' && !this.riding && W.riders.has('you') && W.halted && W.low === W.riders.get('you').car && !this.gone('may') && !n.talking && Math.hypot(n.pos.x - GATE[0], n.pos.z - GATE[1]) < 9) { this.riding = true; this.cut('_up'); }
+    const q = this.q.ride, mine = this.with_ === (W.me?.() || 'you'); if (mine && this.high && !this._told) { this._told = true; this.L.vault?.told(); }
+    if (this.landed && q && ['on', 'open'].includes(q.stage)) { if (mine) this._finish('ride', 400, 'She went up'); else q.stage = 'gone'; }
+    if (this.q.ride?.stage === 'on' && !this.riding && !this.landed && W.riders.has('you') && W.halted && W.low === W.riders.get('you').car && !this.gone('may') && !n.talking && Math.hypot(n.pos.x - GATE[0], n.pos.z - GATE[1]) < 9) { this.riding = true; this.with_ = W.me?.() || 'you'; this.cut('_up', this.with_); }
   }
   immune(n) { return this.people.may?.n === n && this.riding; }
 
+  prop(o, x, y, z, h = 0) { o.position.set(x, y, z); o.rotation.y = h; this.L.wheel.group.parent.add(o); (this._stood ??= []).push(o); return o; }
+  /** What stands about the Fair stands there every evening, whether or not anything is going to happen to it. */
+  _furnish() {
+    if (this._set) return; this._set = true; const off = (id) => !this.E.on.some((s) => s.id === id), q = this.L.shipLoader.portalsById.get(IRON); if (q) q.strong = true;
+    if (off('lamp')) this.prop(lightBox(), -90, 1.1, -50).userData.lit(0); if (off('clock')) this.prop(prizeWatch(), -4.75, 1.1, -38, Math.PI).userData.open(false); if (off('lion')) this.prop(jewelCase(), -207.35, CAGE.floor, -26.45, 0.4);
+  }
+  /** The strong room at the hotel opens to patience, also on an evening when nobody is ever shown it (DoctorsGuest has its own way with it). */
+  reach(p) {
+    const I = this.L.interaction, q = this.L.shipLoader.portalsById.get(IRON); if (p.currentDeck !== 'Castle3' || !q?.locked || I.doorStates.get(IRON) || p.position.z > 617 || Math.hypot(p.position.x - 26, p.position.z - 616.4) > 1.7 || this.E.on.some((s) => s.id === 'guest')) return null;
+    return { say: 'Work the strong-room dial', hold: 9, go: () => { q.locked = false; I.setDoorOpen(IRON, true, true); this.E.step.toast('The strong room is open'); } };
+  }
   _mine(dt) {
-    const L = this.L; this._wheel(); if (L.mode !== 'live') return this._pins([]);
+    const L = this.L; this._furnish(); this._wheel(); if (L.mode !== 'live') return this._pins([]);
     if ((this.next = (this.next || 0) - dt) <= 0) {
       this.next = 0.5; for (const [id, d] of Object.entries(FAIR_DARES)) if (this.q[id]?.stage === 'open' && d.done(L, this.E)) this._finish(id, d.pay);
       for (const p of Object.values(this.people)) { if ((p.quiet = (p.quiet || 0) - 0.5) > 0 || !CALLS[p.key] || !this._wants(p) || this.gone(p.key) || p.n.talking || this.E.quietIn > 0 || !p.n.errand?.there) continue; if (this.E._away(p.n) < NEAR && this.E._near(p.n) && !L.isModalOpen() && !L.heat.chase && !L.wheel?.riders.has('you')) { p.quiet = ASK_AGAIN; this.E.say(p.n, p.n.name, CALLS[p.key], 4); } }
@@ -106,7 +122,7 @@ export class FairErrands extends FairPlay {
     }
     this._pins(show);
   }
-  end() { const n = this.people.may?.n; if (n && this.L.wheel?.riders.has('may')) this._down(n); super.end(); for (const e of this.pins || []) e.remove(); this.pins = []; }
+  end() { const n = this.people.may?.n; if (n && this.L.wheel?.riders.has('may')) this._down(n); super.end(); for (const e of this.pins || []) e.remove(); this.pins = []; for (const o of this._stood || []) o.removeFromParent(); this._stood = null; }
 
   rows() {
     const out = [], q = this.q, x = this.thing('keys'); if (q.letter?.stage === 'on') out.push([false, 'Letter for Josef Novak · ' + this._place('josef')]); if (q.ride?.stage === 'on') out.push([false, 'Take May Ellery up the Wheel']);

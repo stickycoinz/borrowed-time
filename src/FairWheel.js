@@ -79,24 +79,39 @@ export class Wheel {
   /** How far round a car has come since the platform: 0 to 1. */
   round(i) { return (((this._angle(i) + Math.PI / 2) % TAU + TAU) % TAU) / TAU; }
   /** Ask for the next car to stop, and to stand for that long. */
-  halt(sec = 6) { this.wanted = Math.max(this.wanted, sec); }
+  halt(sec = 6) { if (!this.quiet?.()) this.wanted = Math.max(this.wanted, sec); }
   go() { this.wanted = this.held = 0; }
   _place() {
     const m = this._m ??= new T.Matrix4(), p = {}; for (let i = 0; i < N; i++) { this.at(i, p); m.makeTranslation(p.x, p.y, p.z); for (const c of this.cars) c.setMatrixAt(i, m); } for (const c of this.cars) c.instanceMatrix.needsUpdate = true; this.turning.rotation.z = this.a;
   }
   /** key: a person, or 'you'. */
-  board(key, seat, i = this.low) { this.riders.set(key, { car: i, seat, far: 0 }); }
-  leave(key) { this.riders.delete(key); }
+  board(key, seat, i = this.low) { if (!this.quiet?.()) this.riders.set(key, { car: i, seat, far: 0 }); }
+  leave(key) { if (!this.quiet?.()) this.riders.delete(key); }
+  /** Any of the players, in that car. */
+  players(i) { return this.with(i).filter((k) => /^(you|p\d)$/.test(k)); }
+  /** What this page calls somebody a match calls p3. */
+  whose(k) { return k === this.me?.() ? 'you' : k; }
   with(i) { return [...this.riders].filter(([, r]) => r.car === i).map(([k]) => k); }
   seat(key, out = {}) { const r = this.riders.get(key), s = SEATS[r.seat]; this.at(r.car, out); out.x += s[0]; out.y += FLOOR; out.z += s[1]; out.h = s[2]; return out; }
+  _off() { this.halted = false; this.wanted = 0; for (const r of this.riders.values()) if (r.home) { r.home = false; r.far = 0; r.turns = (r.turns || 0) + 1; } }
+  _stopped(held) { this.stop = null; this.speed = 0; this.halted = true; this.held = held; for (const r of this.riders.values()) if (r.far && r.car === this.low) r.home = true; }
+  /** As the page that works the engine has it, age seconds ago. Small differences are made up on the way round. */
+  take(d, age, name) {
+    const turn = ((d.a + (d.on ? 0 : d.s * age) - this.a + Math.PI) % TAU + TAU) % TAU - Math.PI, near = Math.abs(turn) < 0.05 && !d.on; this.a = d.a + (d.on ? 0 : d.s * age) - (near ? turn : 0); this.fix = near ? turn : 0;
+    if (d.on && !this.halted) this._stopped(d.h - age); else if (!d.on && this.halted) this._off(); this.stop = d.stop; this.wanted = d.w; this.speed = d.s; this.held = d.on ? d.h - age : d.h;
+    const me = this.riders.get('you'); this.riders = new Map(d.r.map(([k, car, seat, far, home, turns]) => [name(k), { car, seat, far, home: !!home, turns }]).filter(([k]) => k !== 'you')); if (me) this.riders.set('you', me);
+  }
+  /** One of the other players is sitting in a car: exactly in it, not where it was a moment ago. */
+  carry(n, key) { if (!this.riders.has(key)) return; const q = this.seat(key, this._c ??= {}); n.pos.set(q.x, q.y, q.z); n.facing = n.model.rotation.y = q.h; n.huntSpeed = 0; n.seated = true; n.seatHipFixed = 0.6; if (n.bt29) { n.bt29.seatStyle = 'SitRest'; n.bt29.seatHip = 0.6; } }
   step(dt) {
-    if (this.halted) { if ((this.held -= dt) <= 0) { this.halted = false; this.wanted = 0; for (const r of this.riders.values()) if (r.home) { r.home = false; r.far = 0; r.turns = (r.turns || 0) + 1; } } }
+    if (this.fix) { const k = this.fix * Math.min(1, dt * 2.5); this.a += k; this.fix -= k; }
+    if (this.halted) { if ((this.held -= dt) <= 0) this._off(); }
     else {
       for (const r of this.riders.values()) { const f = this.round(r.car); if (f > 0.4 && f < 0.9) r.far = 1; if (r.far && !r.home && f > 1 - 1.3 / N) this.halt(7); }
       if (this.wanted) this.stop ??= Math.ceil(this.a / STEP + 0.45) * STEP;   // the first car it can still pull up for
       const next = this.stop, gap = next == null ? Infinity : next - this.a;
       this.speed = Math.min(PACE, this.speed + BRAKE * dt, this.wanted ? Math.sqrt(2 * BRAKE * Math.max(gap, 0)) + 0.0015 : PACE);
-      const d = this.speed * dt; if (this.wanted && gap - d < 0.0008) { this.a = next % TAU; this.stop = null; this.speed = 0; this.halted = true; this.held = this.wanted; for (const r of this.riders.values()) if (r.far && r.car === this.low) r.home = true; } else this.a += d;
+      const d = this.speed * dt; if (this.wanted && gap - d < 0.0008) { this.a = next % TAU; this._stopped(this.wanted); } else this.a += d;
     }
     this._place();
   }
@@ -107,8 +122,9 @@ export function installRide({ living: L, shipLoader: s, player: p, hud }) {
   const W = L.wheel = new Wheel(), at = {}, on = () => W.riders.has('you') && L.mode === 'live'; let waiting = 0;
   const near = () => p.currentDeck === 'Fair' && Math.hypot(p.position.x - HUB[0], p.position.z + 68.6) < 2.7, open = () => (L.run.fairSec || 0) < SHUT;
   const place = () => { const q = W.seat('you', at); p.position.set(q.x, q.y + HIP - 0.42, q.z); p.velocity?.set?.(0, 0, 0); p.speed = 0; p.isRunning = false; };
-  const get = () => { const i = W.low, taken = W.with(i).map((k) => W.riders.get(k).seat), seat = [3, 0, 2, 1].find((k) => !taken.includes(k)); if (seat == null) { hud.showToast('That car is full · Wait for the next one'); return; } W.board('you', seat, i); waiting = 0; L.tools?.reset?.(); p.isSeated = true; place(); L.tpCam.yaw = Math.atan2(-0.55 * Math.sign(SEATS[seat][2]), -0.83); L.tpCam.pitch = 0; W.held = Math.min(W.held, 2.4); L.audio?.playDoor?.(true); hud.showToast(taken.length ? 'Nobody looks pleased to see you' : 'Once round · Nobody can reach you up here'); };
-  const off = () => { W.leave('you'); p.isSeated = false; p.root.visible = true; p.teleport(HUB[0], 0, -68.4, 0, 'Fair'); L.tpCam.snapTo(p.position, Math.PI); };
+  const get = () => { const i = W.low, taken = W.with(i).map((k) => W.riders.get(k).seat), seat = [3, 0, 2, 1].find((k) => !taken.includes(k)); if (seat == null) { hud.showToast('That car is full · Wait for the next one'); return; } W.board('you', seat, i); W.ask?.('f.board', { seat, car: i }); waiting = 0; L.tools?.reset?.(); p.isSeated = true; place(); L.tpCam.yaw = Math.atan2(-0.55 * Math.sign(SEATS[seat][2]), -0.83); L.tpCam.pitch = 0; W.held = Math.min(W.held, 2.4); L.audio?.playDoor?.(true); hud.showToast(taken.length ? 'Nobody looks pleased to see you' : 'Once round · Nobody can reach you up here'); };
+  W.turnedOut = (seat) => { const r = W.riders.get('you'); if (!r) return; if (seat >= 0) r.seat = seat; else { off(); hud.showToast('That car is full · Wait for the next one'); } };   // somebody else sat down first
+  const off = () => { W.leave('you'); W.ask?.('f.leave', {}); p.isSeated = false; p.root.visible = true; p.teleport(HUB[0], 0, -68.4, 0, 'Fair'); L.tpCam.snapTo(p.position, Math.PI); };
   const pre = L.oneGlass.pre.bind(L.oneGlass); L.oneGlass.pre = (dt) => { if (!on()) return pre(dt); place(); return true; };
   const cam = L.tpCam, turn = cam.update.bind(cam); cam.update = (dt, who, keys) => {
     turn(dt, who, keys); if (!on()) return; const q = W.seat('you', at), c = L.camera, cp = Math.cos(cam.pitch); c.position.set(q.x, q.y + 1.22, q.z); c.lookAt(q.x - Math.sin(cam.yaw) * cp, q.y + 1.22 - Math.sin(cam.pitch), q.z - Math.cos(cam.yaw) * cp); p.root.visible = false;
@@ -116,10 +132,10 @@ export function installRide({ living: L, shipLoader: s, player: p, hud }) {
   const key = L.handleKeyDown.bind(L), PASS = ['Escape', 'KeyM', 'KeyJ', 'Tab', 'KeyF', 'KeyP']; L.handleKeyDown = (e) => { if (!on() || PASS.includes(e.code)) return key(e); if (e.code === 'KeyE' && W.halted && W.round(W.riders.get('you').car) < 0.01) off(); e.preventDefault?.(); return true; };
   const offers = s.ground.offers, take = s.ground.take;
   s.ground.offers = (q, consider) => { offers(q, consider); if (on() || !near()) return; const d = Math.hypot(q.position.x - HUB[0], q.position.z + 68.6); consider({ kind: 'ride', ride: { wheel: true }, label: !open() ? 'The engine men have run · The Wheel is finished' : waiting ? 'A car is coming down' : W.halted && W.with(W.low).length ? 'Get in with them' : 'Ride the Wheel · Once round' }, d, [HUB[0], 1.2, -69.6]); };
-  s.ground.take = (q) => { if (!q.wheel) return take(q); if (!open() || L.heat?.chase) { hud.showToast(open() ? 'Nobody will hold a car for you with the Guard behind you' : 'There is nobody left to work it'); return { ok: false }; } if (W.halted && W.held > 0.4) get(); else { waiting = 14; W.halt(6); } return { ok: true }; };
-  const reset = () => { W.reset(); waiting = 0; p.isSeated = false; };
+  s.ground.take = (q) => { if (!q.wheel) return take(q); if (!open() || L.heat?.chase) { hud.showToast(open() ? 'Nobody will hold a car for you with the Guard behind you' : 'There is nobody left to work it'); return { ok: false }; } if (W.halted && W.held > 0.4) get(); else { waiting = 14; W.halt(6); W.ask?.('f.halt', { s: 6 }); } return { ok: true }; };
+  const reset = () => {  W.reset(); waiting = 0; p.isSeated = false; };
   return { reset, off, on, step(dt) {
     W.step(dt); if (waiting > 0) { waiting -= dt; if (!near()) waiting = 0; else if (W.halted) get(); }
-    if (!on()) return; if (L.interaction) L.interaction.nearestPrompt = null; const r = W.riders.get('you'); if (r.home) off(); else if (L.takedown?.dead || L.takedown?.brig?.inside) W.leave('you');
+    if (!on()) return; if (L.interaction) L.interaction.nearestPrompt = null; const r = W.riders.get('you'); if (r.home) off(); else if (L.takedown?.dead || L.takedown?.brig?.inside || L.match?.on && L.match.pvp.dying) { W.leave('you'); W.ask?.('f.leave', {}); p.isSeated = false; p.root.visible = true; }
   } };
 }
