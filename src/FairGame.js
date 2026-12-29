@@ -82,7 +82,7 @@ function settle(M, s) {
     n.pos.set(m.pos[0], y(m), m.pos[2]); n.root.position.copy(n.pos); n.facing = n.model.rotation.y = face; n.seated = seated; n.isStaticCrowd = true; n._leg = null; n.seatHipFixed = undefined; n.stopIdx = 0;
   };
   const ms = s.data.markers, seats = ms.filter((m) => m.kind === 'seat' && pull.includes(m.room));
-  seats.filter((_, i) => i % 5 !== 4).slice(0, 18).forEach((m) => put(m, true, m.heading || 0));
+  seats.filter((_, i) => i % 5 !== 4).slice(0, 18).forEach((m) => put(m, true, (m.heading || 0) + Math.PI));   // the level's heading is the chair's back
   const pairs = new Map(); for (const m of ms) if (m.kind === 'meet' && m.group) (pairs.get(m.group) || pairs.set(m.group, []).get(m.group)).push(m);
   for (const [a, b] of pairs.values()) if (a && b) { put(a, false, Math.atan2(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2])); put(b, false, Math.atan2(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2])); }
 }

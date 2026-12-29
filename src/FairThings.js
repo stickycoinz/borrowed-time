@@ -63,7 +63,7 @@ function deskLamp() {
   return new Yard().turn('brass', [[0.001, 0], [0.085, 0], [0.09, 0.012], [0.05, 0.03], [0.02, 0.06], [0.018, 0.13], [0.03, 0.15], [0.065, 0.18], [0.068, 0.21], [0.03, 0.235], [0.028, 0.255], [0.001, 0.255]], V(0, 0, 0), 'y', 32).turn('bulb', [[0.001, 0.255], [0.012, 0.265], [0.016, 0.29], [0.008, 0.32], [0.001, 0.34]], V(0, 0, 0), 'y', 12)
     .turn('pane', [[0.026, 0.25], [0.036, 0.29], [0.024, 0.35], [0.022, 0.47]], V(0, 0, 0), 'y', 24).turn('shade', [[0.17, 0.27], [0.165, 0.3], [0.12, 0.38], [0.055, 0.42], [0.05, 0.425]], V(0, 0, 0), 'y', 36).ring('brass', 0.17, 0.004, V(0, 0.27, 0), 'y', 40).group('Desk lamp');
 }
-export const SWAP = { 'desk lamp': { all: true, make: deskLamp }, palm: { all: true, z: -0.7, make: palm }, sideboard: { only: 'china', make: () => dishes([-0.71, -0.46, -0.21, 0.04, 0.29, 0.54, 0.79], 0.9, -0.25) } };
+export const SWAP = { 'desk lamp': { all: true, make: deskLamp }, palm: { all: true, z: -0.7, make: palm } };
 /** That many of one thing, each where the level put it. */
 export function stood(name, list) { const g = kit[name] ??= SWAP[name].make(); return g.children.map((m) => { const o = new T.InstancedMesh(m.geometry, m.material, list.length); list.forEach((M, i) => o.setMatrixAt(i, M)); o.name = m.name; o.castShadow = o.receiveShadow = true; o.computeBoundingSphere?.(); return o; }); }
 
