@@ -88,7 +88,8 @@ export async function openFair(s) {
         const mat = fairMaterial(o.material), stands = STANDS.test(name), key = mat.uuid + stands + !!o.geometry.index;
         if (!bins.has(key)) bins.set(key, { mat, stands, bits: [] });
         let geo = new T.BufferGeometry(); const cube = /glow/.test(o.material.name) && o.geometry.attributes.position.count === 24 && (o.geometry.computeBoundingBox(), o.geometry.boundingBox), size = cube && cube.getSize(new T.Vector3()); if (size && Math.max(size.x, size.y, size.z) < 0.6 && Math.min(size.x, size.y, size.z) > 0.13) { const c = cube.getCenter(new T.Vector3()); geo = new T.SphereGeometry(0.5, 20, 14); geo.deleteAttribute('uv'); geo.scale(size.x, size.y, size.z); geo.translate(c.x, c.y, c.z); } else { for (const n of ['position', 'normal']) geo.setAttribute(n, o.geometry.attributes[n]); geo.setIndex(o.geometry.index); }
-        bins.get(key).bits.push({ geo, list: [o.matrixWorld.clone()] });
+        const list = [o.matrixWorld.clone()], c = list[0].elements; if (id === 'Castle2.hotel' && line.some((n) => /wainscot/.test(n.name)) && Math.abs(c[12] - 31) < 0.1 && c[14] > 610.5) { list.length = 0; for (const [at, k] of [[-1.35, 0.73], [4.35, 0.13]]) list.push(o.matrixWorld.clone().multiply(new T.Matrix4().makeTranslation(at, 0, 0)).multiply(new T.Matrix4().makeScale(k, 1, 1))); }   // the hidden panel takes its own piece of it along
+        bins.get(key).bits.push({ geo, list });
       });
       for (const { mat, stands, bits } of bins.values()) { const m = new T.Mesh(welded(bits), mat); m.name = id + ' · ' + mat.name; m.matrixAutoUpdate = false; m.receiveShadow = !mat.transparent; m.castShadow = stands && !mat.transparent; g.add(m); }
       for (const f of Object.values(jets)) g.add(spray(f.box, f.color));
@@ -162,7 +163,7 @@ function hang(s, g, p) {
     const pivot = new T.Group(), face = new T.Group(); pivot.position.set(x - sign * half * p.dx, y, z - sign * half * p.dz); pivot.rotation.y = Math.atan2(-p.dz * sign, p.dx * sign); pivot.add(face); g.add(pivot);
     const [wood, brass] = leafOf(pair ? half : p.width, p.height - 0.02);
     if (/vault\.door$/.test(p.id)) face.add(ironLeaf(pair ? half : p.width, p.height - 0.02));
-    else if (hidden) { const b = new T.Mesh(new T.BoxGeometry(1, 1, 1), stock('plaster', 0xffffff)), w = pair ? half : p.width; b.scale.set(w, p.height, 0.06); b.position.set(w / 2, p.height / 2, 0); b.receiveShadow = true; face.add(b); }   // from the corridor it is wall
+    else if (hidden) { const b = new T.Mesh(new T.BoxGeometry(1, 1, 1), stock('plaster', 0xffffff)), w = pair ? half : p.width; const H = 2.6; b.scale.set(w, H, 0.06); b.position.set(w / 2, H / 2, 0); b.receiveShadow = true; face.add(b); const out = -Math.sign(Math.sin(pivot.rotation.y) * p.dz + Math.cos(pivot.rotation.y) * p.dx) * side; for (const [y0, y1, d] of [[0, 1, 0.085], [1, 1.06, 0.12]]) { const m = new T.Mesh(new T.BoxGeometry(1, 1, 1), stock('dark_wood', 0x40261a)); m.scale.set(w, y1 - y0, d - 0.03); m.position.set(w / 2, (y0 + y1) / 2, out * (d + 0.03) / 2); m.receiveShadow = true; face.add(m); } }   // from the corridor it is wall
     else for (const [geo, mat] of [[wood, stock('dark_wood', 0x40261a)], [brass, stock('brass', 0xb88c40)]]) { const m = new T.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; face.add(m); }
     const zx = Math.sin(pivot.rotation.y), zz = Math.cos(pivot.rotation.y); v.leaves.push({ face, sign, turn: -Math.sign(zx * p.dz + zz * p.dx) * side * 1.5 });
   }
