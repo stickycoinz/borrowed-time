@@ -23,8 +23,6 @@ const CROWD = {
   'Fair.midway': 3, 'Fair.vienna': 1.8, 'Fair.beerhall': 1.8, 'Fair.ferris': 1.2, 'Fair.hagenbeck': 1.2, 'Fair.walkpier': 0.35, 'Fair.pier': 0.8, 'Fair.balloon': 0.6, 'Fair.moorish': 0.5, 'Fair.walkn': 0.4, 'Fair.walks': 0.4,
   'Fair.northwalk': 0.8, 'Fair.midwayw': 0.6, 'Fair.midwaygate': 0.9, 'Englewood.street': 1.3, 'Englewood.wallace': 0.7,
 };
-/** The strong-room door's frame is just as thick as its wall; a little more, and the two do not fight over the same place. */
-const PROUD = new T.Vector3(1, 1, 1.18);
 /** Things that throw a shadow: what stands in a room, not what the room is made of. */
 const STANDS = /furnish|table|bench|chair|stool|crate|sack|barrel|exhibit|stand|desk|counter|armoire|bed|post|pier|statue|column|piano|booth|stall|cart|awning|bin|furnace|animal|cage/i;
 
@@ -85,7 +83,7 @@ export async function openFair(s) {
         const mat = fairMaterial(o.material), stands = STANDS.test(name), key = mat.uuid + stands + !!o.geometry.index;
         if (!bins.has(key)) bins.set(key, { mat, stands, bits: [] });
         let geo = new T.BufferGeometry(); const cube = /glow/.test(o.material.name) && o.geometry.attributes.position.count === 24 && (o.geometry.computeBoundingBox(), o.geometry.boundingBox), size = cube && cube.getSize(new T.Vector3()); if (size && Math.max(size.x, size.y, size.z) < 0.6 && Math.min(size.x, size.y, size.z) > 0.13) { const c = cube.getCenter(new T.Vector3()); geo = new T.SphereGeometry(0.5, 20, 14); geo.deleteAttribute('uv'); geo.scale(size.x, size.y, size.z); geo.translate(c.x, c.y, c.z); } else { for (const n of ['position', 'normal']) geo.setAttribute(n, o.geometry.attributes[n]); geo.setIndex(o.geometry.index); }
-        bins.get(key).bits.push({ geo, list: [/vault.door.frame/i.test(o.name) ? o.matrixWorld.clone().scale(PROUD) : o.matrixWorld.clone()] });
+        bins.get(key).bits.push({ geo, list: [o.matrixWorld.clone()] });
       });
       for (const { mat, stands, bits } of bins.values()) { const m = new T.Mesh(welded(bits), mat); m.name = id + ' · ' + mat.name; m.matrixAutoUpdate = false; m.receiveShadow = !mat.transparent; m.castShadow = stands && !mat.transparent; g.add(m); }
       for (const f of Object.values(jets)) g.add(spray(f.box, f.color));

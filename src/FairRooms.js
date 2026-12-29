@@ -131,8 +131,11 @@ const HUNG = { hanging: [gasolier, lantern], clock: [wallClock], mirror: [glass]
 const DIR = { n: [0, -1, 0], s: [0, 1, PI], e: [1, 0, -PI / 2], w: [-1, 0, PI / 2] };
 
 const boxOf = (o) => { const b = new T.Box3(), inv = o.matrixWorld.clone().invert(); o.traverse((m) => { if (m.isMesh) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(m.matrixWorld))); } }); return b; };
+/** The strong room and its door frame are the vault job's own (FairVault.js). */
+const VAULT = /vault_door_frame|(Art_case|Coin_rack|Counting_table|Deposit_boxes|Jewel_trays|coin_sacks|gold_bars)/i;
 /** What stands in for a piece of the level: null, nothing at all, or its parts and where they go. */
 export function modelled(o, room) {
+  if (room?.(o.matrixWorld.elements[12], o.matrixWorld.elements[14])?.id === 'Fair.vault' || VAULT.test(o.name)) return null;
   const name = o.name; if (PART.test(name)) return { parts: [], m: o.matrixWorld }; let q = /^Furnishing_([a-z_]+)_[A-Z]/.exec(name);
   if (q) { const kind = q[1].replace(/_/g, ' '), k = KIT[kind]; if (!k) return null; const [make, deep, kinds] = k, b = boxOf(o), m = o.matrixWorld.clone(), n = kinds ? Math.abs(Math.round(m.elements[12] * 3 + m.elements[14] * 7)) % kinds : 0; if (b.max.z > 0.05) m.multiply(new T.Matrix4().makeTranslation(0, 0, deep / 2)); return { parts: piece(kind + n, make, n), m }; }
   q = /^Trim_furnishing_([a-z_]+)_[A-Z]/.exec(name); if (q && HUNG[q[1]]) { const L = HUNG[q[1]], e = o.matrixWorld.elements, i = q[1] === 'hanging' ? +(boxOf(o).min.y > -0.05) : Math.abs(Math.round(e[12] * 3 + e[14] * 5)) % L.length; return { parts: piece(q[1] + i, L[i], i), m: o.matrixWorld.clone() }; }
