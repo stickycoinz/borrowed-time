@@ -3,14 +3,16 @@
 //   The movements are fitted in pairs to these bodies (assets/anims/takedowns): where both stand, and every joint, thirty times a second.
 //   KNOCK OUT  from behind. Cold for two minutes; another player is down for eight seconds.
 //   KILL       from any side but in the open only if you like an audience. For good.
+//   FROM IN FRONT another player sees it coming: one moment, one key, and they have your arm and throw you off (wrench). From behind they do not.
 //   Which movement it is depends on where you are: behind them, face to face, seated, at the rail, in a cabin, a corridor or the lift.
 //   In a match one page says yes to each: the player it happens to, or the host for everybody else aboard. Then every page plays the same.
 import { THREE as T } from './three.js?v=20261223-wheel1';
 import { postPose } from './BT29.js?v=20261223-wheel1';
 import { hold, fingers } from './Blade.js?v=20261223-wheel1';
 import { reach, turnWorld } from './Grip.js?v=20261223-wheel1';
+import { keyFor } from './Keys.js?v=20261223-wheel1';
 
-const PATH = './assets/anims/takedowns/', KO_SECS = 120, OUT_SECS = 8, REACH = 1.9, IN = 0.34, OUT = 0.36, ASK = 1.4;
+const PATH = './assets/anims/takedowns/', KO_SECS = 120, OUT_SECS = 8, REACH = 1.9, IN = 0.34, OUT = 0.36, ASK = 1.4, LOOSE = 0.3, OPENS = 0.64, SHUTS = 0.1, WARY = 6000;
 const CREW = ['steward', 'officer', 'guard', 'purser', 'waiter', 'cook', 'bartender', 'porter', 'sailor'];
 // When the blow lands, when they notice, and when they are down, in seconds of the movement; bend: which way the blow folds them.
 const BEAT = {
@@ -36,7 +38,7 @@ function topple(c, [from, a, b]) {
 }
 const beat = (c) => BEAT[c.name] || { hit: c.secs * 0.4, wake: 0.2, down: c.secs * 0.75, bend: 0 };
 /** How fast the movement runs: quick to them, a held breath on the blow, heavy going down, quick away. */
-const pace = (c, t) => { const b = beat(c); if (b.slow && t > b.slow[0] && t < b.slow[1]) return 0.8; return t < b.hit - 0.1 ? 1.55 : t < b.hit + 0.1 ? 0.5 : t < b.down ? 1.3 : b.fall || 1.85; };
+const pace = (c, t, seen) => { const b = beat(c); if (seen && t < b.hit) return 0.95; if (b.slow && t > b.slow[0] && t < b.slow[1]) return 0.8; return t < b.hit - 0.1 ? 1.55 : t < b.hit + 0.1 ? 0.5 : t < b.down ? 1.3 : b.fall || 1.85; };
 const BLADE = new Set(['rear_stab_blend', 'front_hug_stab', 'bench_stab', 'barstool_kill', 'chloroform_takedown']);
 const V = T.Vector3, Q = T.Quaternion, UP = new V(0, 1, 0);
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), r2 = (x) => Math.round(x * 1000) / 1000;
@@ -189,12 +191,12 @@ class Figure {
 }
 
 export class Force {
-  constructor(L) { Object.assign(this, { L, takes: new Set(), laid: new Map(), asking: null, out: null, cut: new Set(), count: 0, refused: 0, log: [] }); loadForce().then(() => { this.ready = true; }).catch((e) => console.error('[Force]', e)); }
+  constructor(L) { Object.assign(this, { L, takes: new Set(), laid: new Map(), asking: null, out: null, cut: new Set(), count: 0, refused: 0, log: [], wary: new Map() }); this._ring(); loadForce().then(() => { this.ready = true; }).catch((e) => console.error('[Force]', e)); }
   get p() { return this.L.player; }
   get match() { const M = this.L.match; return M?.on ? M : null; }
   get mine() { for (const t of this.takes) if (t.a.me || t.v.me) return t; return null; }
   get busy() { return !!(this.mine || this.asking || this.out); }
-  reset() { for (const t of this.takes) this._drop(t); for (const n of [...this.laid.keys()]) this._rise(n, true); this.takes.clear(); this.cut.clear(); this.overside = false; this.kills = Math.floor(Math.random() * 4); for (const n of this.L.npcManager?.npcs || []) n.sunk = false; this.asking = this.out = null; }
+  reset() { for (const t of this.takes) this._drop(t); for (const n of [...this.laid.keys()]) this._rise(n, true); this.takes.clear(); this.cut.clear(); this.wary.clear(); this.wrist.classList.remove('on'); this.overside = false; this.kills = Math.floor(Math.random() * 4); for (const n of this.L.npcManager?.npcs || []) n.sunk = false; this.asking = this.out = null; }
 
   // ---------------------------------------------------------------- the wheel
   slots(n) { if (!this.ready || !n?.bt29 || n.dead || n.down) return []; return [{ id: 'ko', label: 'KNOCK OUT', icon: 5 }, { id: 'slay', label: 'KILL', icon: 6 }]; }
@@ -207,7 +209,7 @@ export class Force {
     if (n.flight || p.activeStair || n.onStair || p.inLift !== !!n.inLift && p.inLift) return 'NOT ON THE STAIRS';
     if (p.position.distanceTo(n.pos) > REACH) return 'MOVE CLOSER';
     if (kind === 'ko' && !this._behind(n)) return 'GET BEHIND THEM';
-    if (n.squared && !this._behind(n)) return 'THEIR FISTS ARE UP';
+    if (n.squared && !this._behind(n)) return 'THEIR FISTS ARE UP'; if (n.remote != null && !this._behind(n) && this.wary.get(n.remote) > performance.now()) return 'THEY ARE READY FOR YOU';
     const step = this.L.evening?.step; if (step?._protected(n)) return 'YOU STILL NEED THEM'; if (n.remote == null && step?.of(n)?.immune?.(n)) return 'NOT THIS ONE';
     return this.plan(kind, n) ? '' : 'NO ROOM HERE';
   }
@@ -269,6 +271,7 @@ export class Force {
     if (k === 'v.take') return this._judge(from, d);
     if (k === 'v.no') { if (this.asking) { this.asking = null; this._toast('They moved off'); } return; }
     if (k === 'p.pair') { if (d.s === from || d.s == null && from === M.net.host) this.start(d); }
+    if (k === 'p.free' && d?.s === from) for (const t of this.takes) if (t.d.s === d.s && t.d.by === d.by && t.d.f && t.broke == null) this._break(t);
   }
   _judge(from, d) {
     const M = this.match, no = (why) => { this.refused++; this.lastNo = why; if (from === M.me) { this.asking = null; this._toast('They moved off'); } else M.net.ev('v.no', {}, from); };
@@ -278,7 +281,9 @@ export class Force {
     if (d.s != null) {
       if (d.s !== M.me || M.pvp.finished || M.pvp.dying || M.pvp.safe || this.busy || this.L.mode !== 'live' && this.L.mode !== 'transition' || this.L.boarding || this.p.isHiding || this.p.activeStair || this.p.inLift || !M.pvp.reachable(from)) return no('cannot');
       if (flat({ x: d.at[0], z: d.at[2] }, this.p.position) > 4) return no('far');
-      if (this.L.fists?.stops(by.pos)) return no('guard');
+      if (this.L.fists?.stops(by.pos)) return no('guard'); if (this.L.fists?.ring.slip()) return no('stepped');
+      const p = this.p, q = flat(by.pos, p.position) || 1, seen = d.k === 'slay' && !p.isSeated && ((by.pos.x - p.position.x) * Math.sin(p.facing) + (by.pos.z - p.position.z) * Math.cos(p.facing)) / q > 0.25; if (seen && this.wary.get(from) > performance.now()) return no('ready');
+      M.net.ev('p.pair', { ...d, by: from, f: seen ? 1 : 0 }); return;
     } else {
       const n = M.world.npc(d.n); if (!n || n.dead || n.down || n.stashed || n.taken || n.flight || n.owner != null && n.owner !== from) return no('npc');
       if (from !== M.me && !M.world.near(r, n)) return no('far'); if (this.L.evening?.step.of(n)?.immune?.(n)) return no('immune');
@@ -299,6 +304,7 @@ export class Force {
     if (BLADE.has(d.c)) { t.knife = hold(a.actor); t.fa.fist = new Map(t.knife.userData.fist || []); }
     if (v.me) { const L = this.L; L._closeSocial?.(); L._closeSafe?.(); L._closePickpocket?.(); L.lens?.cancel?.(); L.mingle?.leave?.(true); L.clearInputs?.(); L.takedown?._endStruggle?.(); L.audio?.playDiscoverySting?.('high'); }
     if (a.me || v.me) { this.p.velocity?.set(0, 0, 0); this.p.speed = 0; }
+    if (d.by === me && d.f) this._toast('They have seen you · From in front they can throw you off');
     if (d.by === me && d.k === 'slay') this.kills = (this.kills || 0) + 1;
     this.takes.add(t); this.count++; this.log.push([d.c, d.by, d.s ?? 'n' + d.n]);
   }
@@ -310,8 +316,10 @@ export class Force {
   update(dt) {
     const L = this.L, p = this.p, M = this.match;
     if (this.asking && (this.asking.t += dt) > ASK) { this.asking = null; this._toast('They moved off'); }
+    this._wrist();
     for (const t of [...this.takes]) {
-      const { clip, a, v, d } = t, m = beat(clip); t.t += dt * pace(clip, t.t); if (!t.struck && t.t >= m.hit) { t.struck = true; const at = v.n ? v.n.pos : p.position; if (d.d === p.currentDeck && flat(at, p.position) < 7) L.audio?.playKnockout?.(); } const left = clip.secs - t.t;
+      if (t.broke != null) { this._loose(t, dt); continue; }
+      const { clip, a, v, d } = t, m = beat(clip); t.t += dt * pace(clip, t.t, d.f); if (!t.struck && t.t >= m.hit) { t.struck = true; const at = v.n ? v.n.pos : p.position; if (d.d === p.currentDeck && flat(at, p.position) < 7) L.audio?.playKnockout?.(); } const left = clip.secs - t.t;
       if (a.n && (a.n.bt29 !== a.actor) || v.n && v.n.bt29 !== v.actor || a.me && p.anim.bt29 !== a.actor) { this._drop(t); continue; }
       t.fa.w = ease(t.t / IN) * ease(left / OUT); t.fv.w = ease((t.t - m.wake + 0.3) / 0.4); if (t.knife) t.knife.visible = t.t > 0.25 && left > 0.5;
       // The page that moves somebody walks their place along under them, so the camera, the shadow and the others follow.
@@ -332,7 +340,7 @@ export class Force {
   /** Your own takedown, or the one done to you, seen from close beside. Called after the shoulder camera has had its say. */
   camera(cam) {
     if (this.overside) this.p.modelSlot.visible = false;
-    const t = this.mine; document.body.classList.toggle('bt-take', !!t && t.t < t.clip.secs - 0.5); if (!t || !t.a.actor.model.parent) return; const c = t.clip, left = c.secs - t.t, k = ease(t.t / 0.55) * ease(left / 0.6); if (k <= 0) return;
+    const t = this.mine; document.body.classList.toggle('bt-take', !!t && t.t < t.clip.secs - 0.5); if (!t || !t.a.actor.model.parent) return; const c = t.clip, left = c.secs - t.t, k = ease(t.t / 0.55) * ease(left / 0.6) * (t.broke == null ? 1 : 1 - ease(t.broke / LOOSE)); if (k <= 0) return;
     const N = this.L.npcManager, spot = (r, o) => { _w.setFromMatrixPosition(o.bones.Hips.matrixWorld); return _w.clone(); }, h0 = spot(0, t.a.actor), h1 = spot(1, t.v.actor), mid = h0.clone().lerp(h1, 0.55), floor = t.at.y;
     if (t.side == null) { t.side = 1.35; t.far = 1.15; let best = -1; const m = c.name === 'front_hug_stab' || c.name === 'elevator_ambush_takedown_v1' ? 1.35 : 1.95; const h = FACE[c.name] && heading(c, 1, Math.round(beat(c).hit * 30)), f = FACE[c.name]; for (const s of f ? [h + f, h - f, h + f + 0.35, h - f - 0.35, h + f - 0.35, h - f + 0.35] : [m, -m, m + 0.3, -m - 0.3, m - 0.4, 0.4 - m, m - 0.8, 0.8 - m]) { let d = 0.45; while (d < 2.2 && N._free(mid.x + Math.sin(t.angle + s) * d, floor, mid.z + Math.cos(t.angle + s) * d)) d += 0.15; if (d > best + 0.25) { best = d; t.side = s; } } t.seat = c.name === 'barstool_kill'; t.far = Math.max(t.seat ? 1.95 : 1.1, Math.min(2.5, best - 0.1)); t.mid = mid.clone(); }
     t.mid.lerp(mid, 0.12); const low = ease((t.t - beat(c).hit - 0.2) / 1.1), x = t.t - beat(c).hit, jolt = x > 0 && x < 0.5 ? Math.exp(-x * 9) * 0.035 : 0, a = t.angle + t.side * (1 - 0.05 * t.t);
@@ -341,6 +349,34 @@ export class Force {
     t.unseen ||= new Set(); for (const o of N.npcs) { if (o === t.a.n || o === t.v.n || !o.root) continue; const ax = o.pos.x - eye.x, az = o.pos.z - eye.z, bx = t.mid.x - eye.x, bz = t.mid.z - eye.z, u = (ax * bx + az * bz) / (bx * bx + bz * bz || 1), near2 = u > -0.5 && u < 0.95 && Math.hypot(ax - bx * Math.max(0, u), az - bz * Math.max(0, u)) < 1.05 && Math.abs(o.pos.y - floor) < 1.5;
       if (near2 && o.root.visible) { o.root.visible = false; t.unseen.add(o); } else if (!near2 && t.unseen.delete(o)) o.root.visible = true; }
     const was = cam.quaternion.clone(); cam.position.lerp(eye, k); cam.up.set(0, 1, 0); const m = new T.Matrix4().lookAt(eye, see, UP); cam.quaternion.copy(was.slerp(new Q().setFromRotationMatrix(m), k)); cam.updateMatrixWorld();
+  }
+  // ---------------------------------------------------------------- somebody comes at you with a knife, and you see it
+  _ring() {
+    const css = document.createElement('style'); css.textContent = '#wrist{position:fixed;left:50%;bottom:17%;transform:translateX(-50%);z-index:40;width:340px;text-align:center;pointer-events:none;opacity:0;transition:opacity .12s;font:600 15px/1.3 "Segoe UI",system-ui,sans-serif;color:#f3ead6;text-shadow:0 1px 4px #000}#wrist.on{opacity:1}#wrist .o{position:relative;width:64px;height:64px;margin:34px auto 38px}#wrist .o i{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 1.5px #e8c66a}#wrist .o b{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px #f3ead6}#wrist.now .o i{background:#e8c66a55;box-shadow:0 0 0 3px #ffd890}#wrist.no .o{opacity:.35}#wrist kbd{font:700 13px "Segoe UI",system-ui,sans-serif;color:#1a1408;background:#e8c66a;border-radius:3px;padding:2px 7px;margin-right:7px;text-shadow:none}';
+    const u = this.wrist = document.createElement('div'); u.id = 'wrist'; u.innerHTML = '<div class="o"><i></i><b></b></div><div class="w"></div>'; document.head.append(css); document.body.append(u);
+  }
+  _due(t) { const h = beat(t.clip).hit; return t.t < h - OPENS ? -1 : t.t > h - SHUTS ? 1 : 0; }
+  _wrist() {
+    const t = this.mine, u = this.wrist, on = !!t && !!t.v.me && !!t.d.f && t.broke == null && this._due(t) < 1; u.classList.toggle('on', on); if (!on) return; const mid = beat(t.clip).hit - (OPENS + SHUTS) / 2;
+    u.classList.toggle('now', !t.tried && !this._due(t)); u.classList.toggle('no', !!t.tried); u.querySelector('b').style.transform = 'scale(' + Math.max(0.55, 1 + 1.7 * (mid - t.t) / mid).toFixed(3) + ')';
+    const s = t.tried ? 'Too soon' : keyFor('GunFire'); if (u.dataset.s !== s) { u.dataset.s = s; u.lastChild.innerHTML = t.tried ? 'Too soon' : '<kbd>' + s + '</kbd>Grab their arm as the rings meet'; }
+  }
+  /** Your one try. True when the key was meant for this. */
+  wrench(code) {
+    const t = this.mine; if (code !== 'GunFire' || !t?.v.me || !t.d.f || t.broke != null) return false; const w = this._due(t); if (t.tried || t.sent || w > 0) return true;
+    if (w) t.tried = true; else { t.sent = true; this.match?.net.ev('p.free', { s: t.d.s, by: t.d.by }); } return true;
+  }
+  _break(t) {
+    const L = this.L, W = L.blows, w = performance.now() + WARY; t.broke = 0; t.w0 = [t.fa.w, t.fv.w]; if (t.knife) t.knife.visible = false; if (t.a.me || t.v.me) { L.audio?.playKnockout?.(); W?.jolt(1.4, t.a.me ? -1 : 1); }
+    if (t.v.me) { this.wary.set(t.d.by, w); L.goals.tally.threwOff = (L.goals.tally.threwOff || 0) + 1; this._toast('You threw them off · Hit back, or run'); }
+    if (t.a.me) { this.wary.set(t.d.s, w); this._toast('They threw you off'); if (t.seen.size) L.heat?.add?.(45); }
+  }
+  /** Both of them come out of it over a third of a second, one reeling. */
+  _loose(t, dt) {
+    t.broke += dt; const k = 1 - ease(t.broke / LOOSE), L = this.L, F = L.fists; t.fa.w = t.w0[0] * k; t.fv.w = t.w0[1] * k; const a = t.a.n?.pos || this.p.position, v = t.v.n?.pos || this.p.position;
+    if (t.broke < LOOSE) return; this._drop(t); const away = new V(a.x - v.x, 0, a.z - v.z); if (away.lengthSq() < 1e-4) away.set(0, 0, 1); L.blows?.flinch(t.a.actor, away, 1, 0.6);
+    if (t.a.me) { L.blows?.slide('me', this.p.position, away, 0.8); F.foe = t.v.n; F.foeAt = performance.now(); F.ring.touch(t.v.n); F.daze = 1.25; F.swing = null; t.a.actor.setAct('Stagger', true); }
+    if (t.v.me) { F.foe = t.a.n; F.foeAt = performance.now(); F.ring.touch(t.a.n); F.cool = 0; F.next = 'Punch'; F.nextAt = performance.now() + 900; this.p.facing = this.p.modelSlot.rotation.y = Math.atan2(a.x - v.x, a.z - v.z); }
   }
   _drop(t) { for (const f of [t.fa, t.fv]) { postPose.delete(f); f.done(); } t.knife?.removeFromParent(); for (const o of t.unseen || []) o.root.visible = true; t.cord?.removeFromParent(); t.cord?.geometry.dispose(); if (t.a.n) t.a.n.paired = false; if (t.v.n) { t.v.n.taken = null; t.v.n.paired = false; if (t.owner) t.v.n.isStaticCrowd = t.v.n.saved3?.isStaticCrowd; } this.takes.delete(t); }
   _rise(n, now) { const s = this.laid.get(n); if (!s) return; if (now) { postPose.delete(s.f); s.f.done(); this.laid.delete(n); } }

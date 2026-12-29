@@ -120,6 +120,9 @@ export class ThirdPersonCamera {
       player.position.z
     );
 
+    const two = this.pair;   // a fight: the picture is of both of them (Ring.js)
+    if (two) rawPivot.lerp(new THREE.Vector3(two.at.x, player.position.y + 1.26, two.at.z), two.k);
+
     if (!this._initialized) {
       this.smoothPivot.copy(rawPivot);
       this._initialized = true;
@@ -137,12 +140,12 @@ export class ThirdPersonCamera {
     const sideGoal = this.smoothPivot.clone().addScaledVector(rightVec, side * probe);
     const freeSide = probe * this.collisionWorld.castCameraRay(this.smoothPivot, sideGoal, 0.14, true);
     const allowed = Math.max(0, Math.min(this.baseShoulderOffset, freeSide - 0.30));
-    const targetShoulder = side * allowed;
+    const targetShoulder = side * allowed * (1 - (two?.k || 0));
     const shrinking = Math.abs(targetShoulder) < Math.abs(this.currentShoulder);
     this.currentShoulder += (targetShoulder - this.currentShoulder) * Math.min(1, dt * (shrinking ? 14 : 4));
     const shoulderOrigin = this.smoothPivot.clone().addScaledVector(rightVec, this.currentShoulder);
 
-    const corridorMaxDist = player.inLift ? 1.05 : this.desiredDistance;
+    const corridorMaxDist = player.inLift ? 1.05 : two ? this.desiredDistance + (Math.max(two.far, this.desiredDistance) - this.desiredDistance) * two.k : this.desiredDistance;
 
     // Spherical orbit vector behind shoulderOrigin
     const backDir = new THREE.Vector3(sinY * cosP, sinP, cosY * cosP);

@@ -182,7 +182,7 @@ export class World {
     if (k === 'tell' && host) return this.E.step.toast(d.x);
     if (k === 'caught' && host) return this.L._caught(d.by, d.o);
     if (k.startsWith('glass')) return this.glass(k, from, d);
-    if (k === 'v.take' || k === 'v.no' || k === 'p.pair') return this.L.force?.heard(from, k, d);
+    if (k === 'v.take' || k === 'v.no' || k === 'p.pair' || k === 'p.free') return this.L.force?.heard(from, k, d);
     if (/^(p\.(aim|shot|hit)|v\.(shot|miss))$/.test(k)) return this.L.gun?.heard(from, k, d);
     if (k === 'v.fist' || k === 'p.fist') return this.L.fists?.heard(from, k, d);
     if (k === 'p.lock') { if (!mine) this.L.takedown?.shut(d.i, !!d.on); return; }
