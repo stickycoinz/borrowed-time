@@ -112,8 +112,8 @@ export class Ring {
   // ---------------------------------------------------------------- what the screen says
   draw(keyFor) {
     const on = !!this.on && !this.L.force?.busy; this.ui.classList.toggle('on', on); if (on !== this.shown) { this.shown = on; document.body.classList.toggle('bt-fight', on); } if (!on) return; this.bar.style.transform = 'scaleX(' + this.breath.toFixed(3) + ')'; this.ui.classList.toggle('w', this.winded);
-    const hurt = this.F.hurt, s = [this.winded, hurt, keyFor('Space'), keyFor('Guard'), keyFor('ShiftLeft')].join(); if (s === this.said) return; this.said = s;
+    const hurt = this.F.hurt, s = [this.winded, hurt, keyFor('Space'), keyFor('Guard'), keyFor('KeyX'), keyFor('ShiftLeft')].join(); if (s === this.said) return; this.said = s;
     this.word.textContent = this.winded ? 'OUT OF BREATH' : hurt ? 'BREATH · ' + (hurt === 1 ? 'HURT' : 'BADLY HURT') : 'BREATH';
-    this.keys.innerHTML = [['Guard', 'Block'], ['Space', 'Step away'], ['ShiftLeft', 'Run']].map(([k, w]) => '<span><kbd>' + keyFor(k) + '</kbd>' + w + '</span>').join('');
+    this.keys.innerHTML = [['Guard', 'Block'], ['Space', 'Step away'], ['KeyX', 'Shove'], ['ShiftLeft', 'Run']].map(([k, w]) => '<span><kbd>' + keyFor(k) + '</kbd>' + w + '</span>').join('');
   }
 }

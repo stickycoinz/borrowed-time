@@ -103,7 +103,7 @@ export async function retarget(tpl, url, clipName, opts = {}) {
   hipsParent.updateMatrixWorld(true);
   invHipParent.copy(invRoot).multiply(hipsParent.matrixWorld).invert();
   const world = new Map(), _q = new THREE.Quaternion(), _p = new THREE.Vector3();
-  let p0 = null;
+  let p0 = null; const travel = opts.travel ? new Float32Array(N) : null; let z0 = 0;
   for (let i = 0; i < N; i++) {
     const t = Math.min(dur, i / fps);
     times[i] = t;
@@ -124,6 +124,7 @@ export async function retarget(tpl, url, clipName, opts = {}) {
     if (!p0) p0 = _p.clone();
     const d = _p.clone().sub(sRest.Hips.p).applyQuaternion(G).multiplyScalar(ks);
     if (opts.lockXZ) { d.x = 0; d.z = 0; }
+    if (travel) { if (!i) z0 = d.z; travel[i] = d.z - z0; d.z = z0; }   // how far they walk belongs to the person, not to the hips (Moves.js)
     const hp = tRest.Hips.p.clone().add(d).applyMatrix4(invHipParent);
     hp.toArray(pv, i * 3);
   }
@@ -143,5 +144,5 @@ export async function retarget(tpl, url, clipName, opts = {}) {
   }
   const tracks = [new THREE.VectorKeyframeTrack(T.Hips.name + '.position', times, pv)];
   for (const n of mapped) tracks.push(new THREE.QuaternionKeyframeTrack(T[n].name + '.quaternion', times, qv[n]));
-  return new THREE.AnimationClip(opts.name || clip.name, dur, tracks);
+  const made = new THREE.AnimationClip(opts.name || clip.name, dur, tracks); if (travel) made.travel = travel; return made;
 }

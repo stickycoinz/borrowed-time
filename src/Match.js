@@ -16,7 +16,7 @@ import { placeLink } from './FairGame.js?v=20261223-wheel1';
 import { World } from './MatchWorld.js?v=20261223-wheel1';
 import { Rivals } from './Rivals.js?v=20261223-wheel1';
 
-const DECK = ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], ACT = [null, 'Down', 'Struggle', 'Stagger', 'Search', 'SearchLow', 'Punch', 'Rise', 'GetUp', 'Crouch', 'Jab'];
+const DECK = ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], ACT = [null, 'Down', 'Struggle', 'Stagger', 'Search', 'SearchLow', 'Punch', 'Rise', 'GetUp', 'Crouch', 'Jab', 'Heavy', 'Shove', 'HitHead', 'Reel'];
 const POSE_MS = 66, PEOPLE_MS = 100, ALL_MS = 2000, BEHIND = 110, BEHIND_CROWD = 200, FAR = 150, ME = 26, ONE = 11;
 const HID = 1, SAT = 2, LOW = 4, LIFT = 8, AWAY = 16, STAIR = 32, FISTS = 64, READY = 128;
 const START = [['D', 0.1, 7.6], ['C', -1.2, 8.4], ['B', -3.1, 6], ['A', -1.5, 5.2], ['D', -7.3, 19.5], ['C', -7.3, -25.4], ['B', 6.9, 12], ['A', -7.9, -10], ['D', -3.9, -5.2]];
@@ -178,7 +178,7 @@ export class Match {
     for (const n of all) { const was = n.puppet; n.puppet = !this.mine(n); if (was && !n.puppet && n.remote == null) this._wake(n); if (!was && n.puppet) n.buf = []; }
   }
   /** Mine to move from now on: start from where they stand. */
-  _wake(n) { n.buf = []; n.huntSpeed = 0; n._leg = null; if (n.stagger < 0.3) n.stagger = 0; if (this.M.evacuating) { if (n.deck === "Boat") n.out = true; if (n.climbing) { n.climbing = false; n.leaveAt = 0; } } }
+  _wake(n) { n.buf = []; n.huntSpeed = 0; n._leg = null; if (n.stagger < 0.3) n.stagger = 0; const left = ((n.flooredTill || 0) - performance.now()) / 1000; if (left > 0 && !n.dead && !(n.down > left)) { n.down = n.waitTimer = left; n.ko = true; n.stagger = 0; } if (this.M.evacuating) { if (n.deck === "Boat") n.out = true; if (n.climbing) { n.climbing = false; n.leaveAt = 0; } } }
 
   _host(m) {
     const was = this.net.host; this.net.host = m.host; if (!this.on) { if (this.room) { this.room.host = m.host; if (this.phase === 'lobby') this.lobby.show(this.room, this.me); } return; }

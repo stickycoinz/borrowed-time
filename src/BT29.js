@@ -43,10 +43,15 @@ Object.assign(EXTRA, {
   Rise: [MX + 'ual1_core.glb', 'Sitting_Exit', {}],             // standing up from a chair
   Struggle: [MX + 'ual1_core.glb', 'Push_Loop', { lockXZ: true }],
   Stagger: [MX + 'ual1_core.glb', 'Hit_Chest', {}], // flinch after you break free (UAL2 Hit_Knockback ends on the floor)
+  // Moves.js: the heavy punch (and the bottle and the tray), the shove, and what they do to people.
+  Heavy: [MX + 'Boxing_10.glb', null, { maxDur: 1.5, travel: true }],
+  Shove: [MX + 'LongStepForward.glb', null, { from: 0.12, maxDur: 1, travel: true }],
+  HitHead: [MX + 'BigHitToHead.glb', null, { from: 0.06, maxDur: 1.6, travel: true }],
+  Reel: [MX + 'ReceivingAnUppercut.glb', null, { from: 0.12, maxDur: 1.5, travel: true }],
 });
 export const SIT_LOOPS = ['SitRest', 'SitCards', 'SitTalk', 'SitType'];
-export const ACTS = ['Search', 'SearchLow', 'Punch', 'Down', 'GetUp', 'Rise', 'Struggle', 'Stagger', 'Jab'];
-const ONCE = ['Punch', 'Jab', 'Down', 'GetUp', 'Rise', 'Stagger'];
+export const ACTS = ['Search', 'SearchLow', 'Punch', 'Down', 'GetUp', 'Rise', 'Struggle', 'Stagger', 'Jab', 'Heavy', 'Shove', 'HitHead', 'Reel'];
+const ONCE = ['Punch', 'Jab', 'Down', 'GetUp', 'Rise', 'Stagger', 'Heavy', 'Shove', 'HitHead', 'Reel'];
 
 /**
  * Build 29 characters (BT-29-Grok-Handoff): four approved Mixamo characters (65 joints, clips
