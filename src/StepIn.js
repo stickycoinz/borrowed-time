@@ -140,7 +140,7 @@ export class StepIn {
     const b = this.bodies.find((q) => !q.gone && !q.searched && q.t > 1.2 && q.n.deck === p.currentDeck && flat(q.n.pos, p.position) < 1.7 && Math.abs(q.n.pos.y - p.position.y) < 1);   // also from the foot of the stairs
     if (b) return { say: 'Search the body', go: () => this._search(b) };
     for (const S of this.E.on) { const r = S.reach?.(p); if (r) return r; }
-    return L.match?.on ? L.match.pvp.reach(p) : null;
+    return (L.match?.on ? L.match.pvp.reach(p) : null) || L.fists?.moves.reach(p) || null;
   }
 
   press(code) {

@@ -15,6 +15,7 @@ import { HAND_RIGS_CATALOG, loadAnimationBank } from './AnimationController.js?v
 import { BT29_ENABLED, BT29_CAST, loadBT29, BT29Actor, bt29For, isFemaleBody } from './BT29.js?v=20261223-wheel1';
 import { getLook, skinHex, baseTone, outfitTint, crowdLook, hash01 } from './Look.js?v=20261223-wheel1';
 import { seeded } from './Seed.js?v=20261223-wheel1';
+import { Moves } from './Moves.js?v=20261223-wheel1';
 
 
 
@@ -102,6 +103,7 @@ export class NPCManager {
   _actFor(n) {
     const swingStart = n.swing > 0.02 && !(n._swung > 0.02);
     n._swung = n.swing || 0;
+    if (n.react) { const a = Moves.act(n); if (a) return a; }   // a blow is still going through him
     if (n.down > 0 || n.fallen) return ['Down', false];
     if (n.remote != null) return [n.act || null, false];   // another player (Match.js)
     if (n.grappling) return [null, false];   // standing; Grip.js poses the hands
