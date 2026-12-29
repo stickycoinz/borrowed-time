@@ -11,12 +11,13 @@
 //   stealing    a theft seen by a guest: they shout, and the nearest crewman comes to LOOK where it happened.
 //               He only gives chase if he spots you, so walk off, blend in or change deck before he arrives.
 //               No crew on the deck: nobody comes, but the heat stays on you.
-//   Escape      stay out of their sight for 5 s, or hide where they can't see you go in. Heat drops to 35.
-//               Stairs don't end it: they follow you up and down (Pursuit.js). The lift does.
+//   Escape      stay out of their sight for 5 s, get 12 m ahead of them for as long, or hide where they can't see you go in.
+//               Heat drops to 35. Stairs don't end it by themselves: they follow (Pursuit.js), but well ahead you lose them there.
+//               On another deck nobody has heard yet: walk, and only crew who know your face will stop you.
 //   Caught      they keep a hand on you for 1.6 s (stay within 1.3 m in view): a struggle (Takedown.js), and
 //               they tear part of the haul off you.
-//   Faces       crew who have chased or held you know your face for the rest of the voyage (run.faces). Let one
-//               get a good look at you and it starts again. Blend in, keep away, or change clothes.
+//   Faces       crew who have chased or held you know your face (run.faces) until you have kept out of trouble for
+//               75 s. Let one get a good look at you before that and it starts again. Blend in, keep away, or change clothes.
 import { sees, walk } from './Social.js?v=20261223-wheel1';
 import { Pursuit } from './Pursuit.js?v=20261223-wheel1';
 
@@ -34,7 +35,9 @@ const LOOK_SPEED = 2.7, LOOK_RANGE = 8, LOOK_MAX = 26;
 // He knows where it happened, not who did it. Seconds of being watched before he is sure it was you:
 // standing where it happened, running or sneaking, or crowding him. Walking away calmly gives nothing away.
 const LOOK_HEADSTART = 2.5, SURE_SPOT = 1.2, SURE_RUN = 0.5, SURE_CLOSE = 2.5, SPOT_R = 2.5;
-const FACE_RANGE = 9, FACE_CALM = 8;   // how far off crew know you again; seconds of peace after a chase
+const CHASE_SIGHT = 12;   // further ahead than this, one back among many, the man after you loses you
+const FACE_FADES = 75;    // seconds without a chase before the crew stop looking for your face
+const FACE_RANGE = 9, FACE_CALM = 15;   // how far off crew know you again; seconds of peace after a chase
 const AGAIN = ['You again! Stop right there!', 'That is the one! Stop!', 'I know that face! Hold it!'];
 const isCrew = (n) => CREW.includes(n.role);
 const SHOUTS = ['Thief! Stop that thief!', 'That one! Hand in a pocket, I saw it!', 'Steward! Steward! A thief!', 'I saw that! Somebody stop them!'];
@@ -83,12 +86,13 @@ export class Heat {
 
   // ---- Crew remember you ----
   get faces() { const r = this.L.run; return r ? (r.faces ??= new Set()) : new Set(); }
-  remember(n) { if (n && isCrew(n)) this.faces.add(n); }
-  forget() { this.faces.clear(); this.know.clear(); }
+  remember(n) { if (n && isCrew(n)) { this.faces.add(n); this._quiet = 0; } }
+  forget() { this._quiet = 0; this.faces.clear(); this.know.clear(); }
 
   _faceTick(dt) {
     const L = this.L, p = L.player, faces = this.faces;
     if (this._calm > 0) this._calm -= dt;
+    if (faces.size && !L.takedown?.struggle && (this._quiet = (this._quiet || 0) + dt) >= FACE_FADES) { this.forget(); L.hud?.showToast?.('The crew have stopped looking for you'); return; }
     if (!faces.size || p.isHiding || L.takedown?.struggle || L.boarding) return;
     for (const n of faces) {
       // Men at the lifeboats have their hands full.
@@ -238,7 +242,9 @@ export class Heat {
       this.value = this.value - dt * (p.isHiding || L.raid?.blending ? DECAY_HIDDEN : DECAY);
       if (this.value >= WANTED_AT && !L.takedown?.struggle && (this._seek -= dt) <= 0) {
         this._seek = 1;
-        const w = this.witnesses(9).find((n) => this._able(n));
+        // Word has not reached another deck yet: there they only stop somebody who runs, or whose face they know.
+        const news = this.deck === p.currentDeck || (p.isRunning && p.speed > 2);
+        const w = this.witnesses(9).find((n) => this._able(n) && (news || this.faces.has(n)));
         if (w) this._start(w);
         else if (this.deck === p.currentDeck) {   // nobody can see you: they go to where you were last seen
           this._start(this.where ? this._nearest(this.where) : null);
@@ -270,7 +276,7 @@ export class Heat {
     this.remember(n);
     if (L.run) L.run.mistakes++;   // no clean-getaway bonus once they have come after you
     L.audio?.playDiscoverySting?.('medium');
-    L.hud?.showToast?.(`WANTED · ${n.name} is coming for you. Get out of sight or hide (E). They will follow you on the stairs.`);
+    L.hud?.showToast?.(`WANTED · ${n.name} is coming for you. Run, get out of sight or hide (E). Get well ahead and they lose you, then walk.`);
   }
 
   _hunt(dt) {
@@ -285,7 +291,7 @@ export class Heat {
       return;   // he is searching the cabin you hid in (Hiding.js)
     } else {
       // Blending in breaks their line of sight unless they're right on top of you.
-      const visible = sees(raid, n, c.searching ? LOOK_RANGE : 16) && (!raid.blending || n.pos.distanceTo(b) < BLEND_CREW_RANGE);
+      const visible = sees(raid, n, c.searching ? LOOK_RANGE : CHASE_SIGHT) && (!raid.blending || n.pos.distanceTo(b) < BLEND_CREW_RANGE);
       if (c.searching) {
         c.t += dt;
         const sure = !visible || c.t < LOOK_HEADSTART ? 0
@@ -334,7 +340,7 @@ export class Heat {
     this.value = Math.max(this.value, 60);
     this._say(c.n, ORDERS);
     L.audio?.playDiscoverySting?.('high');
-    L.hud?.showToast?.(`WANTED · ${c.n.name} has spotted you. Get out of sight or hide (E). They will follow you on the stairs.`);
+    L.hud?.showToast?.(`WANTED · ${c.n.name} has spotted you. Run, get out of sight or hide (E). Get well ahead and they lose you, then walk.`);
   }
 
   _escape(msg) {
@@ -343,7 +349,7 @@ export class Heat {
     this._release();
     this._calm = FACE_CALM;
     this.value = Math.min(this.value, COOL_TO);
-    this.L.hud?.showToast?.(msg + ' Heat cooling.' + (this.faces.has(n) ? ' They know your face now: keep away, or change clothes in a wardrobe.' : ''));
+    this.L.hud?.showToast?.(msg + ' Heat cooling.' + (this.faces.has(n) ? ' They know your face for now: keep away from them, or change clothes.' : ''));
   }
 
   _release() {

@@ -95,7 +95,7 @@ export class Contracts {
     this.owe.delete(from); this.R.paid.add(from); if (lines.length) this._card(mine ? 'Contract done' : 'One thief fewer', lines);
   }
   _card(title, lines) {
-    const sum = lines.reduce((n, l) => n + l[1], 0); this.L._awardHaul(sum, '+' + money(sum)); this.lines = [title, ...lines];
+    const sum = lines.reduce((n, l) => n + l[1], 0); this.L._awardHaul(sum, '+' + money(sum)); this.L.run.fees = (this.L.run.fees || 0) + sum;   /* the crew cannot take it off you (Takedown.js) */ this.lines = [title, ...lines];
     this.card.replaceChildren(el('h4', {}, title, el('i', { textContent: money(sum) })), ...lines.map(([w, n]) => el('p', {}, w, el('i', { textContent: money(n) }))));
     clearTimeout(this.hide); this.card.className = 'on'; this.hide = setTimeout(() => { this.card.className = ''; }, 6500);
   }
@@ -103,7 +103,7 @@ export class Contracts {
   // ---------------------------------------------------------------- every frame
   after(dt) {
     const L = this.L, p = L.player, live = L.mode === 'live' && !this.R.finished, home = document.getElementById('gl'); if (home && this.box.parentElement !== home) home.append(this.box, this.card);
-    if ((p.speed || 0) > RUN) this.ran = now();
+    if ((p.speed || 0) > RUN) this.ran = now(); const run = this.L.run; if (run?.fees > run?.haul) run.fees = run.haul;
     const t = L.force?.mine; if (t?.a.me && t.d.s != null) { if (this.take?.of !== t) this.take = { of: t, s: t.d.s, calm: this.calm }; this.take.seen = [...t.seen].filter((w) => w.remote == null).length; this.take.t = now(); }
     if ((this.t -= dt) > 0) return; const step = 0.1 - this.t; this.t = 0.1; if (this.M.isHost) this._give(); if (live) this._innocent();
     const r = this.R.list.get(this.target), show = live && !!r && !r.dead && !r.left && !this.R.dying; this.box.hidden = !(show || this.near && live); this.box.classList.toggle('none', !show);
