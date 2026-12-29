@@ -9,13 +9,14 @@ import { fairMaterial } from './FairLook.js?v=20261223-wheel1';
 const V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), I = new T.Quaternion();
 const paint = (name, color, rough = 0.5, more = {}) => { const m = new T.MeshStandardMaterial({ color, roughness: rough, metalness: 0, envMapIntensity: 0.9, ...more }); m.name = name; return m; };
 let made;
-const mats = () => (made ??= {
+export const mats = () => (made ??= {
   white: paint('ship white', 0xd9d4c6, 0.45), boot: paint('boot top', 0x3a1712, 0.6), buff: paint('funnel buff', 0xb98a45, 0.5), black: paint('japan black', 0x101114, 0.35), green: paint('coach green', 0x1c2b22, 0.32), maroon: paint('cab lacquer', 0x33100f, 0.25),
   bay: paint('bay horse', 0x33190e, 0.62), lit: paint('lit window', 0x3a2a14, 0.4, { emissive: new T.Color(1, 0.66, 0.3), emissiveIntensity: 0.95 }), lamp: paint('oil lamp', 0x40301a, 0.4, { emissive: new T.Color(1, 0.62, 0.24), emissiveIntensity: 3.4 }),
+  pane: Object.assign(paint('carriage glass', 0x9fb2bd, 0.12), { transparent: true, opacity: 0.09, depthWrite: false }), china: paint('glazed china', 0xe6e2d6, 0.18), pot: paint('terracotta', 0x8a4a2e, 0.85), soil: paint('soil', 0x1e150e, 1), husk: paint('palm husk', 0x4a3524, 0.95), stem: paint('palm stem', 0x44602c, 0.7), frond: Object.assign(paint('palm leaf', 0x2f5226, 0.6), { side: T.DoubleSide }), shade: Object.assign(paint('milk glass', 0xd8c79a, 0.35, { emissive: new T.Color(1, 0.62, 0.28), emissiveIntensity: 0.75 }), { side: T.DoubleSide }), silk: paint('red silk', 0x7a221c, 0.55), glow: paint('lamplit lacquer', 0x5a2a18, 0.5, { emissive: new T.Color(1, 0.5, 0.2), emissiveIntensity: 0.09 }), velvet: paint('lamplit velvet', 0x5a1f1c, 0.9, { emissive: new T.Color(1, 0.4, 0.2), emissiveIntensity: 0.1 }), panel: paint('wheel lacquer', 0x3d100d, 0.3, { emissive: new T.Color(0.9, 0.2, 0.1), emissiveIntensity: 0.018 }), gun: paint('gunmetal', 0x4a4f57, 0.42), plate: paint('strap iron', 0x2b2f36, 0.5), bulb: paint('electric bulb', 0x40301a, 0.4, { emissive: new T.Color(1, 0.78, 0.45), emissiveIntensity: 5 }),
   wood: fairMaterial({ name: 'dark_wood' }), deck: fairMaterial(paint('oak', 0x8a6a44)), brass: fairMaterial(paint('brass', 0xb88c40)), steel: fairMaterial(paint('steel', 0x5a5e66)), canvas: fairMaterial(paint('canvas', 0xcabf9f)), glass: fairMaterial({ name: 'glass' }), leather: paint('leather', 0x17110d, 0.5),
 });
 /** Shapes gathered by what they are made of, then welded: one mesh for each material. */
-class Yard {
+export class Yard {
   constructor() { this.bits = {}; }
   put(mat, geo, m = new T.Matrix4()) { const g = geo.index ? geo.toNonIndexed() : geo; g.deleteAttribute('uv'); (this.bits[mat] ??= []).push({ geo: g, list: [m] }); return this; }
   box(mat, x0, x1, y0, y1, z0, z1) { return this.put(mat, new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), new T.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); }
@@ -115,6 +116,17 @@ async function cabs() {
   for (const [z, h] of [[-57.5, 0], [-51.6, 0.03], [-45.6, -0.02]]) { const c = one.clone(); c.position.set(-253.7, 0, z); c.rotation.y = h; g.add(c); } return g;
 }
 
-export async function rides(s) { s.rides = { steamer: steamer(), train: train(), cabs: await cabs() }; return Object.values(s.rides); }
+/** The captive balloon: a silk envelope in gores under its net, a ring, a wicker car and the winch rope down to the ground. */
+function balloon() {
+  const y = new Yard(), R = 4.6, C = V(-148, 27, -66), N = 24, prof = (t) => { const a = t * Math.PI, r = Math.sin(a) * R; return t < 0.62 ? [r, Math.cos(a) * R] : [0.42 + (Math.sin(0.62 * Math.PI) * R - 0.42) * (1 - (t - 0.62) / 0.38) ** 1.25, Math.cos(0.62 * Math.PI) * R - (t - 0.62) / 0.38 * 4.6]; };
+  for (let k = 0; k < 2; k++) for (let i = k; i < N; i += 2) { const g = new T.BufferGeometry(), P = [], ix = [], n = 26, m = 4; for (let u = 0; u <= n; u++) for (let v = 0; v <= m; v++) { const [r, h] = prof(u / n), f = v / m, a = (i + f) / N * Math.PI * 2, b = r * (1 + 0.018 * Math.sin(f * Math.PI)); P.push(Math.cos(a) * b, h, Math.sin(a) * b); } for (let u = 0; u < n; u++) for (let v = 0; v < m; v++) { const q = u * (m + 1) + v; ix.push(q, q + 1, q + m + 1, q + 1, q + m + 2, q + m + 1); } g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals(); y.put(k ? 'canvas' : 'silk', g, new T.Matrix4().makeTranslation(C.x, C.y, C.z)); }
+  const at = (a, t, k = 1.02) => { const [r, h] = prof(t); return V(C.x + Math.cos(a) * r * k, C.y + h * 1.004, C.z + Math.sin(a) * r * k); }, car = C.y - 9.4;
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; for (let j = 0; j < 9; j++) y.rod('leather', at(a, 0.02 + j * 0.065), at(a, 0.02 + (j + 1) * 0.065), 0.014, 5); y.rod('leather', at(a, 0.605), V(C.x + Math.cos(a) * 0.75, car + 2.3, C.z + Math.sin(a) * 0.75), 0.014, 5); if (i % 2) y.rod('leather', V(C.x + Math.cos(a) * 0.75, car + 2.3, C.z + Math.sin(a) * 0.75), V(C.x + Math.cos(a) * 0.92, car + 1.05, C.z + Math.sin(a) * 0.92), 0.014, 5); }
+  y.ring('wood', 0.75, 0.035, V(C.x, car + 2.3, C.z), 'y', 32).turn('wood', [[0.001, 0], [0.82, 0], [0.86, 0.2], [0.93, 1.02], [0.88, 1.04], [0.8, 0.08], [0.001, 0.08]], V(C.x, car, C.z), 'y', 32).ring('leather', 0.92, 0.045, V(C.x, car + 1.04, C.z), 'y', 32);
+  for (const h of [0.3, 0.55, 0.8]) y.ring('wood', 0.87 + h * 0.055, 0.018, V(C.x, car + h, C.z), 'y', 32); y.turn('lamp', [[0.001, -0.13], [0.08, -0.08], [0.09, 0.06], [0.001, 0.13]], V(C.x, car + 1.9, C.z), 'y', 14);
+  y.rod('leather', V(C.x, 0.9, C.z), V(C.x, car, C.z), 0.03, 8).turn('steel', [[0.001, -0.9], [0.55, -0.9], [0.55, -0.82], [0.3, -0.8], [0.3, 0.8], [0.55, 0.82], [0.55, 0.9], [0.001, 0.9]], V(C.x, 0.85, C.z), 'z', 28); for (const s of [-1, 1]) y.rod('wood', V(C.x - 0.7, 0, C.z + s * 1.1), V(C.x, 0.95, C.z + s * 1.0), 0.07, 8).rod('wood', V(C.x + 0.7, 0, C.z + s * 1.1), V(C.x, 0.95, C.z + s * 1.0), 0.07, 8);
+  return y.group('Captive balloon');
+}
+export async function rides(s) { s.rides = { steamer: steamer(), train: train(), cabs: await cabs(), balloon: balloon() }; return Object.values(s.rides); }
 /** What the level's own plain shapes for these are called, so they can be left out. */
-export const PLAIN = /^(Cab rank hansoms|Lake steamer|Englewood train)/;
+export const PLAIN = /^(Cab rank hansoms|Lake steamer|Englewood train|Captive balloon|Ferris (axle|car|rim|spoke|tower))/;

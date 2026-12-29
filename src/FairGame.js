@@ -1,5 +1,7 @@
 import { THREE as T } from './three.js?v=20261223-wheel1';
 import { installNight } from './FairNight.js?v=20261223-wheel1';
+import { fairBook } from './FairStories.js?v=20261223-wheel1';
+import { installRide } from './FairWheel.js?v=20261223-wheel1';
 import { placeUrl } from './Place.js?v=20261223-wheel1';
 
 /**
@@ -16,15 +18,18 @@ export function installFair({ living: L, shipLoader: s, lighting, npcManager: M,
   const fresh = L._freshRun.bind(L);
   L._freshRun = () => { const r = fresh(); Object.defineProperty(r, 'clockSec', { get: () => 0, set: nothing, enumerable: true }); r.fairSec = 0; return r; };
   L.run = L._freshRun();
-  L._assignCast = () => { L.cast = { gossipA: null, gossipB: null, ashworth: null, holders: [] }; night.begin(); settle(M, s); };
+  L._assignCast = () => { L.cast = { gossipA: null, gossipB: null, ashworth: null, holders: [] }; L.casting.release(); wheel.reset(); night.begin(); settle(M, s); };
   L.strongboxPos.set(9999, 0, 9999); L.gossipMidPos.set(9999, 0, 9999); for (const o of L.propGroup.children) o.visible = false;
   still(L.reception, 'newVoyage', 'update'); L.reception.block = () => '';
-  still(L.oneGlass, 'newVoyage', 'update'); still(L.evening, 'newVoyage', 'update'); L.evening.rooms = () => [];
+  still(L.oneGlass, 'newVoyage'); L.oneGlass.update = (dt) => talk(L, dt);   // of Celia Venn's evening only the talk panel is wanted
+  // The Fair's own stories, on the Fair's own clock. Parts go to people who are near where a story starts.
+  L.evening.move(fairBook(L)); const cast = L.casting.take.bind(L.casting); L.casting.take = (woman, dice) => { const near = L.casting.near, all = M.npcs; if (!near) return cast(woman, dice); const by = all.filter((n) => n.deck === 'Fair' && !n.part).map((n) => [Math.hypot(n.pos.x - near[0], n.pos.z - near[1]), n]).sort((a, b) => a[0] - b[0]).map((q) => q[1]); for (let k = 24; k <= by.length + 24; k += 24) { M.npcs = by.slice(0, k); let n = null; try { n = cast(woman, dice); } finally { M.npcs = all; } if (n) return n; } return null; };
+  const hears = L.evening._near.bind(L.evening); L.evening._near = (n) => { const W = L.wheel, me = W.riders.get('you'); if (!me) return hears(n); const r = [...W.riders].find(([k]) => L.evening.on.some((q) => q.people?.[k]?.n === n))?.[1], d = r ? Math.abs(r.car - me.car) % 36 : 9; return L.mode === 'live' && Math.min(d, 36 - d) < 2; };
   still(L.goals, 'newVoyage', 'update'); still(L.hunter, 'update'); L.muster = { update: nothing, reset: nothing, handOver: nothing };
   still(L, '_updateOverhearing', '_waterNews', '_boatCover'); L.boats = [];
 
   // ---- what the screen says
-  const tick = L.update.bind(L); L.update = (dt, step = dt) => { if (L.mode === 'live') night.step(step); tick(dt, step); night.after(step); };
+  const tick = L.update.bind(L); L.update = (dt, step = dt) => { if (L.mode === 'live') { night.step(step); wheel.step(Math.min(step, 0.25)); } else if (L.mode === 'staging') L.wheel.step(dt); L.wheel.group.visible = s.district === 'fair' && !night.indoors; tick(dt, step); night.after(step); };
   const page = L.dom.stage, when = page.querySelector('.ls-when'); if (when) when.textContent = 'World’s Fair, Chicago · 1893';
   const aboard = document.getElementById('btnStepAboard'); if (aboard) aboard.textContent = 'Enter the fair';
   document.getElementById('btnClassicContract')?.remove(); document.getElementById('btAgain')?.remove();
@@ -44,7 +49,14 @@ export function installFair({ living: L, shipLoader: s, lighting, npcManager: M,
   // By lamplight a white city glows from below: pale stone and pale floors throw the light back up.
   Object.assign(R.out, { hemi: 0.95, sky: c(0x9aa0b4), ground: c(0xc79a66), keyI: 0.8, key: c(0xd6d3dc), fill: 0.7, fog: c(0x12131a), fogD: 0.003 });
   Object.assign(R.in, { hemi: 1.05, sky: c(0xffe2c0), ground: c(0xc9a57c), keyI: 2.1, fogD: 0.004, env: 0.5 });
+  const wheel = installRide({ living: L, shipLoader: s, player, hud }); scene.add(L.wheel.group); s.walkers = () => M.npcs;
   const night = installNight({ living: L, shipLoader: s, lighting, npcManager: M, player, hud, scene }); L.night = night;
+}
+
+/** Lines and answers run on the game's clock, and nobody grows more suspicious of you while you stand and talk (OneGlass.js). */
+function talk(L, dt) {
+  const O = L.oneGlass, k = O.talk; if (O.busy) { if (O.calm == null) O.calm = L.heat.value; else if (L.heat.value > O.calm) L.heat.value = O.calm; } else O.calm = null;
+  if (k && !k.opts && (k.left -= dt) <= 0) O._next();
 }
 
 // ---- the crowd ------------------------------------------------------------------------------------------------

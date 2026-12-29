@@ -188,7 +188,7 @@ export class Raid{
   const tail=near&&((b.x-q.pos.x)*Math.sin(q.facing)+(b.z-q.pos.z)*Math.cos(q.facing)>0)
   let prompt='',action='',duration=1,complete,held=false
   this.door=nearestDoor(this)
-  const locked=this.door&&!canEnter(this,this.door)?this.door:null
+  const locked=this.door&&!canEnter(this,this.door)&&!this.door.strong?this.door:null
   if(locked&&!p.isHiding&&!this.cross.active){
     action='lock'+locked.id;held=keys.KeyF;duration=2.4;prompt='Hold F · Pick lock '+(this.witnesses.length?' · Watched':' · Clear')
     complete=()=>{this.i.keysHeld.add(locked.key||locked.id);this.crime(13);this.hud.showToast('Lock released · E to open')}

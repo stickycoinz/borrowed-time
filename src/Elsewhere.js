@@ -7,7 +7,8 @@
 import { THREE as T } from './three.js?v=20261223-wheel1';
 import { walk, flight } from './Social.js?v=20261223-wheel1';
 
-const DEPTH = { Lower: 0, F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, Boat: 7 };
+const DEPTH = { Lower: 0, F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, Boat: 7, Fair: 0, Intramural: 1, CastleCellar: 0, Englewood: 1, Castle2: 2, Castle3: 3 };
+const STATION = { fair: 'Fair.platform.board', englewood: 'Englewood.station.board' }, RIDE = 7;   // between the Fair and Englewood they take the train: seconds out of sight
 const PLAN_EVERY = 2;          // at most one path search (3 ms or less) every so many frames, and only if nobody near you needs it
 const WAYS = 3;                // ways remembered to each stop
 const known = new WeakMap();   // stop -> [{ x, z, target, pts }]
@@ -107,6 +108,7 @@ export class Errand {
 
   step(dt) {
     const { M, n, to } = this;
+    if (this.rail) { this._rail(dt); return; }
     if (n.down > 0 || n.ko || n.dead || n.stashed || n.stagger > 0 || n.talking) { n.huntSpeed = 0; return; }
     const R = { c: n.visible ? M.collisionWorld : OPEN };
     if (n.flight) {
@@ -125,6 +127,7 @@ export class Errand {
     if (!this.path.length) {
       if (this.find || this.via?.length) { n.huntSpeed = 0; this._plan(); return; }
       if (this.st) { flight(n, this.st, this.up); this.stuck = 0; return; }
+      if (this.train) { this.rail = { t: 0, from: n.pos.clone(), to: this.train }; this.train = null; n.huntSpeed = 0; return; }
       this.there = true; n.huntSpeed = 0; return;
     }
     const q = this.path[0];
@@ -135,8 +138,16 @@ export class Errand {
     else if (n.huntSpeed < 0.1 && (this.stuck += dt) > 2) { this.stuck = 0; if (++this.tries > 3) this.path.shift(); else { this.path = null; this.via = null; this.find = null; } }
   }
 
+  /** Across the edge of the platform into the carriage, away, and out at the other end. */
+  _rail(dt) {
+    const { M, n, rail: r } = this, S = M.shipLoader, fair = r.to === 'englewood', walkIn = 1.6; r.t += dt;
+    if (r.t < walkIn) { const v = fair ? [-1, 0] : [0, -1]; n.pos.x += v[0] * 1.5 * dt; n.pos.z += v[1] * 1.5 * dt; n.facing = n.model.rotation.y = Math.atan2(v[0], v[1]); n.huntSpeed = 1.5; return; }
+    n.huntSpeed = 0; if (r.t < walkIn + RIDE) { n.deck = 'Rail'; return; }
+    const m = S.markersById.get(STATION[r.to]); n.deck = m.deck; n.pos.set(m.pos[0] + (n.id % 5 - 2) * 0.7, S.getDeckFloor(m.deck), m.pos[2] + (n.id % 3) * 0.5); [n.pos.x, n.pos.z] = M._nearestFree(n.pos.x, n.pos.y, n.pos.z); n.root.position.copy(n.pos); this.rail = null; this._drop();
+  }
+
   _plan() {
-    const { M, n, to } = this, now = performance.now();
+    const { M, n } = this, S = M.shipLoader, home = S.districtOf?.(n.deck), there = S.districtOf?.(this.to.deck), far = home !== there, stop = far && S.markersById.get(STATION[home]), to = far ? { deck: stop.deck, x: stop.pos[0], z: stop.pos[2], crew: this.to.crew } : this.to, now = performance.now();
     if (this.find) {
       const way = this.find.run(); if (way === undefined) return;
       this.path = [...(way || []), this.find.to]; this.find = null; return;
@@ -145,6 +156,7 @@ export class Errand {
     planAt = now;
     if (!this.via) {
       let aim;
+      this.train = far && n.deck === to.deck ? there : null;
       if (n.deck === to.deck) { this.st = null; aim = M._nearestFree(to.x, n.pos.y, to.z); }
       else {
         this.up = DEPTH[to.deck] > DEPTH[n.deck];

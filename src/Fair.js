@@ -3,6 +3,7 @@ import { lampPool, welded } from './Kit.js?v=20261223-wheel1';
 import { beamOf, spray, stirAir } from './FairAir.js?v=20261223-wheel1';
 import { PLAIN, rides } from './FairRides.js?v=20261223-wheel1';
 import { fairMaterial } from './FairLook.js?v=20261223-wheel1';
+import { SWAP, coatStand, ironLeaf, overcoat, stood } from './FairThings.js?v=20261223-wheel1';
 
 /**
  * The World's Fair, Chicago, 1893, and the hotel in Englewood: the same loader as the ship's, given other ground.
@@ -58,7 +59,7 @@ export async function openFair(s) {
     if (s.loadedChunks.has(id)) return Promise.resolve(s.loadedChunks.get(id));
     if (s.loadingPromises.has(id)) return s.loadingPromises.get(id);
     const job = loadGLB(DIR + s.chunksById.get(id).glb).then(async (gltf) => {
-      const meta = s.chunksById.get(id), g = new T.Group(), bins = new Map(), jets = {}; g.name = id; g.visible = false; gltf.scene.updateMatrixWorld(true);
+      const meta = s.chunksById.get(id), g = new T.Group(), bins = new Map(), jets = {}, pegs = new Set(), swap = {}; g.name = id; g.visible = false; gltf.scene.updateMatrixWorld(true);
       gltf.scene.traverse((o) => {
         if (o.isLight) {
           const p = o.getWorldPosition(new T.Vector3()), u = o.userData, warm = Math.max(o.color.r, 0.01);
@@ -67,16 +68,22 @@ export async function openFair(s) {
         if (!o.isMesh) return;
         let q = o, name = ''; while (q && q !== gltf.scene) { name = q.name || name; q = q.parent; } name = name.replace(/_/g, ' ');
         if (/^Moving bench/.test(name) || id === 'Fair.scenery' && PLAIN.test(name)) return;
+        // Things that are modelled here instead: the iron doors, and the coat stands.
+        let own = o; while (own && !/^(Trim.vault.(door.leaf|dial)|Furnishing.coat.stand)/.test(own.name)) own = own.parent; if (own) { if (/coat/.test(own.name)) pegs.add(own); return; }
+        own = o; let kind = null; while (own && !(kind = /^(?:Furnishing|Trim.office).(palm|sideboard|desk.lamp)/.exec(own.name))) own = own.parent;
+        if (kind) { const id2 = kind[1].replace(/[^a-z]/g, ' '), k = SWAP[id2]; if (k.all || o.material.name === k.only) { const m = own.matrixWorld.clone(), centred = k.all && (o.geometry.computeBoundingBox(), o.geometry.boundingBox.max.z > 0.05 && o.geometry.boundingBox.min.z > -0.95); (swap[id2] ??= new Map()).set(own, k.z && !centred ? m.multiply(new T.Matrix4().makeTranslation(0, 0, k.z)) : m); return; } }
         const jet = /^Electric fountain (\d)/.exec(name); if (jet && /^glow/.test(o.material.name)) { const f = jets[jet[1]] ??= { box: new T.Box3(), color: o.material.color }; f.box.expandByObject(o); return; }
         if (o.material.name === 'iron' && (/^Rail.fence/.test(o.name) || /^Rail.fence/.test(o.parent.name))) { railing(bins, o); return; }
         if (o.material.name === 'beam') { g.add(beamOf(o)); return; }
         const mat = fairMaterial(o.material), stands = STANDS.test(name), key = mat.uuid + stands + !!o.geometry.index;
         if (!bins.has(key)) bins.set(key, { mat, stands, bits: [] });
-        const geo = new T.BufferGeometry(); for (const n of ['position', 'normal']) geo.setAttribute(n, o.geometry.attributes[n]); geo.setIndex(o.geometry.index);
+        let geo = new T.BufferGeometry(); const cube = /glow/.test(o.material.name) && o.geometry.attributes.position.count === 24 && (o.geometry.computeBoundingBox(), o.geometry.boundingBox), size = cube && cube.getSize(new T.Vector3()); if (size && Math.max(size.x, size.y, size.z) < 0.6 && Math.min(size.x, size.y, size.z) > 0.13) { const c = cube.getCenter(new T.Vector3()); geo = new T.SphereGeometry(0.5, 20, 14); geo.deleteAttribute('uv'); geo.scale(size.x, size.y, size.z); geo.translate(c.x, c.y, c.z); } else { for (const n of ['position', 'normal']) geo.setAttribute(n, o.geometry.attributes[n]); geo.setIndex(o.geometry.index); }
         bins.get(key).bits.push({ geo, list: [o.matrixWorld.clone()] });
       });
       for (const { mat, stands, bits } of bins.values()) { const m = new T.Mesh(welded(bits), mat); m.name = id + ' · ' + mat.name; m.matrixAutoUpdate = false; m.receiveShadow = !mat.transparent; m.castShadow = stands && !mat.transparent; g.add(m); }
       for (const f of Object.values(jets)) g.add(spray(f.box, f.color));
+      for (const o of pegs) hangers(s, g, o);
+      for (const k in swap) g.add(...stood(k, [...swap[k].values()]));
       if (id === 'Fair.sidewalk') benches(s, g, gltf);
       if (id === 'Fair.scenery') g.add(...await rides(s));
       // The doors of a floor hang with the first chunk that has its walls.
@@ -91,12 +98,18 @@ export async function openFair(s) {
   s.ground = { offers: (p, consider) => offers(s, p, consider), take: (q) => ride(s, q), update: (dt, p) => { stirAir(dt); pavement(s, dt, p); } };
 }
 
+/** A stand with a coat or two on it, where the level has one. */
+const WOOL = [0x3b3228, 0x23262e, 0x4a3324, 0x2f3a33, 0x54483c];
+function hangers(s, g, o) {
+  const p = o.getWorldPosition(new T.Vector3()), n = Math.abs(Math.round(p.x * 7 + p.z * 13)), k = coatStand(); k.position.copy(p); g.add(k); s.coats ??= [];
+  const his = Math.hypot(p.x + 157.88, p.z + 41.85) < 0.5; for (let i = 0; i < (his ? 1 : n % 3); i++) { const c = overcoat(his ? 0x5a4a34 : WOOL[(n + i) % 5]), a = his ? Math.PI / 2 : n + i * 2.6; c.position.set(p.x + Math.sin(a) * 0.13, p.y + 0.02, p.z + Math.cos(a) * 0.13); c.rotation.y = a; g.add(c); if (his) s.hisCoat = c; }
+}
 /** Iron railings along the line of a fence: posts, two rails and a bar every hand's breadth. */
 const bar = new T.BoxGeometry(1, 1, 1).toNonIndexed(); bar.deleteAttribute('uv');
 function railing(bins, o) {
-  const b = new T.Box3().setFromObject(o), x = b.min.x + b.max.x, z = b.min.z + b.max.z, long = b.max.x - b.min.x > b.max.z - b.min.z, l = long ? b.max.x - b.min.x : b.max.z - b.min.z, h = b.max.y - b.min.y, mat = fairMaterial(o.material), key = 'railing' + mat.uuid, list = [];
+  const b = new T.Box3().setFromObject(o), x = b.min.x + b.max.x, z = b.min.z + b.max.z, long = b.max.x - b.min.x > b.max.z - b.min.z, l = long ? b.max.x - b.min.x : b.max.z - b.min.z, h = b.max.y - b.min.y, gate = Math.abs(z / 2 + 69.96) < 0.1 && Math.abs(x / 2 + 180) < 0.1 ? 1.5 : 0, mat = fairMaterial(o.material), key = 'railing' + mat.uuid, list = [];
   const put = (at, y0, y1, w, d) => list.push(M4(x / 2 + (long ? at : 0), b.min.y + (y0 + y1) / 2, z / 2 + (long ? 0 : at), long ? w : d, y1 - y0, long ? d : w));
-  put(0, h - 0.05, h, l, 0.06); put(0, 0.12, 0.155, l, 0.035); const n = Math.max(1, Math.round(l / 2)), k = Math.max(1, Math.round(l / 0.15)); for (let i = 0; i <= n; i++) put(l * (i / n - 0.5), 0, h + 0.09, 0.07, 0.07); for (let i = 1; i < k; i++) put(l * (i / k - 0.5), 0.14, h - 0.04, 0.016, 0.016);
+  for (const [at, w] of gate ? [[-(l / 2 + gate) / 2, l / 2 - gate], [(l / 2 + gate) / 2, l / 2 - gate]] : [[0, l]]) { put(at, h - 0.05, h, w, 0.06); put(at, 0.12, 0.155, w, 0.035); } const n = Math.max(1, Math.round(l / 2)), k = Math.max(1, Math.round(l / 0.15)); for (let i = 0; i <= n; i++) if (Math.abs(l * (i / n - 0.5)) > gate) put(l * (i / n - 0.5), 0, h + 0.09, 0.07, 0.07); for (let i = 1; i < k; i++) if (Math.abs(l * (i / k - 0.5)) > gate) put(l * (i / k - 0.5), 0.14, h - 0.04, 0.016, 0.016);
   if (!bins.has(key)) bins.set(key, { mat, stands: true, bits: [] }); bins.get(key).bits.push({ geo: bar, list });
 }
 const doorChunk = (s, p) => ({ Fair: 'Fair.admin', Englewood: 'Englewood.castle', Castle2: 'Castle2.hotel', Castle3: 'Castle3.hotel', CastleCellar: 'CastleCellar.cellar', Intramural: 'Intramural.rail' })[p.deck];
@@ -126,7 +139,8 @@ function hang(s, g, p) {
   for (const sign of pair ? [1, -1] : [1]) {
     const pivot = new T.Group(), face = new T.Group(); pivot.position.set(x - sign * half * p.dx, y, z - sign * half * p.dz); pivot.rotation.y = Math.atan2(-p.dz * sign, p.dx * sign); pivot.add(face); g.add(pivot);
     const [wood, brass] = leafOf(pair ? half : p.width, p.height - 0.02);
-    if (hidden) { const b = new T.Mesh(new T.BoxGeometry(1, 1, 1), stock('plaster', 0xffffff)), w = pair ? half : p.width; b.scale.set(w, p.height, 0.06); b.position.set(w / 2, p.height / 2, 0); b.receiveShadow = true; face.add(b); }   // from the corridor it is wall
+    if (/vault\.door$/.test(p.id)) face.add(ironLeaf(pair ? half : p.width, p.height - 0.02));
+    else if (hidden) { const b = new T.Mesh(new T.BoxGeometry(1, 1, 1), stock('plaster', 0xffffff)), w = pair ? half : p.width; b.scale.set(w, p.height, 0.06); b.position.set(w / 2, p.height / 2, 0); b.receiveShadow = true; face.add(b); }   // from the corridor it is wall
     else for (const [geo, mat] of [[wood, stock('dark_wood', 0x40261a)], [brass, stock('brass', 0xb88c40)]]) { const m = new T.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; face.add(m); }
     const zx = Math.sin(pivot.rotation.y), zz = Math.cos(pivot.rotation.y); v.leaves.push({ face, sign, turn: -Math.sign(zx * p.dz + zz * p.dx) * side * 1.5 });
   }
@@ -159,6 +173,7 @@ const push = {};
 function pavement(s, dt, p) {
   const b = s.belt; if (!b || s.district !== 'fair' || s.powerOff) return;
   const near = p.position.x > 30; if (near) roll(b, dt);
+  if (near && s.walkers) for (const n of s.walkers()) { const v = n.deck === 'Fair' && n.pos.x > 72 && !n.down && !n.seated && !n.errand && !n.puppet && lane(b.q, n.pos.x, n.pos.z, push); if (v) { const r = p.collisionWorld.resolveCapsuleXZ(n.pos.x + v.x * dt, n.pos.y, n.pos.z + v.z * dt, 0.265, 1.7, null, true); n.pos.x = r.x; n.pos.z = r.z; } }
   if (!near || p.currentDeck !== 'Fair' || p.isHiding || !lane(b.q, p.position.x, p.position.z, push)) return;
   const r = p.collisionWorld.resolveCapsuleXZ(p.position.x + push.x * dt, p.position.y, p.position.z + push.z * dt, p.capsuleRadius, p.height, null, true); p.position.x = r.x; p.position.z = r.z;
 }
