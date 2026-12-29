@@ -892,7 +892,7 @@ body:has(#ogTalk:not([hidden])) #mingleTip{visibility:hidden}
 
   _atBar(dt, t) {
     const L = this.L, p = L.player, n = this.celia;
-    if (!this.has.has('card') && !this.has.has('met') && this.carded && t >= this.cardAt && t < LAST_CALL - 20 && !L.isModalOpen()) {
+    if (!this.has.has('card') && !this.has.has('met') && this.carded && t >= this.cardAt && t < LAST_CALL - 20 && !L.isModalOpen() && !L.first?.on) {
       this.has.add('card'); L.audio?.playCluePing?.();
       L.hud?.showToast?.('A steward slips you a card · “Palm Court bar, A Deck. I have a bet on you. C. Venn”');
     }

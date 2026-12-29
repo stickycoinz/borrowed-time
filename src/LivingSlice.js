@@ -2,6 +2,7 @@ import { FAIR, HOME } from './Place.js?v=20261223-wheel1';
 import { FAIR_FROM } from './FairGame.js?v=20261223-wheel1';
 import { GUNS, STARTER, gunWords } from './Gun.js?v=20261223-wheel1';
 import { seeded, stage } from './Seed.js?v=20261223-wheel1';
+import { FirstJob } from './FirstJob.js?v=20261223-wheel1';
 import { engravedRing } from './BoatDeck.js?v=20261223-wheel1';
 import {sit} from './Sit.js?v=20261223-wheel1';
 import {patrons} from './Salon.js?v=20261223-wheel1';
@@ -208,6 +209,7 @@ export class LivingSlice {
     this.hideout = new Title({ camera: this.camera, player: this.player, npcs: () => this.npcManager?.npcs || [] });   // the way in: the hall itself (Title.js)
     this.activeHideoutTab = 'title';
     this.skills = new Skills(this);        // what you are good at
+    this.first = new FirstJob(this);       // a newcomer's first job, and what the card in the corner says
     this.goals = new Goals(this);          // your goal, what you know about people, achievements
     this._enterStaging();
   }
@@ -488,10 +490,10 @@ export class LivingSlice {
 
           <div id="lsPaneOverview" class="ls-tab-pane">
             <div class="ls-section" data-on="overview">
-              <p class="ls-why">You’re a thief from 2074. Steal what you can, and board a starboard lifeboat once the alarm sounds at 12:05. The last one lowers at 12:38.</p>
+              <p class="ls-why">${FAIR ? 'You’re a thief from 2074. Steal what you can, and get on a ride out once the fire starts at 8:11 PM. The notes say when each one leaves.' : 'You’re a thief from 2074. Steal what you can, and board a starboard lifeboat once the alarm sounds at 12:05. The last one lowers at 12:38.'}</p>
               <div class="ls-terminal-card">
-                <div class="ls-term-row"><span>You arrive</span><strong>11:40 PM, first-class reception, deck D</strong></div>
-                <div class="ls-term-row"><span>You leave</span><strong>Boat deck, starboard lifeboats, 12:05 to 12:38 AM</strong></div>
+                <div class="ls-term-row"><span>You arrive</span><strong>${FAIR ? '7:45 PM, off the Englewood train' : '11:40 PM, first-class reception, deck D'}</strong></div>
+                <div class="ls-term-row"><span>You leave</span><strong>${FAIR ? 'By any ride still running, from 8:11 PM' : 'Boat deck, starboard lifeboats, 12:05 to 12:38 AM'}</strong></div>
                 <div class="ls-term-row"><span>You wear</span><strong id="lsTermOutfit">Dinner Jacket</strong></div>
                 <div class="ls-term-row"><span>You carry</span><strong id="lsTermWeapon">Leather sap</strong></div>
               </div>
@@ -503,6 +505,9 @@ export class LivingSlice {
             <div class="ls-section" data-on="disguises">
               <div class="ls-sec-title">Tailor and barber</div>
               <div id="lsTailor" class="ls-tailor"></div>
+            </div>
+            <div class="ls-section" data-on="overview">
+              <button id="btnFirstJob" class="ls-primary-btn" type="button" style="width:100%">Show me on a first job</button>
             </div>
             <div class="ls-section" data-on="overview">
               <div class="ls-sec-title">What you can do</div>
@@ -660,7 +665,7 @@ export class LivingSlice {
             <button id="btnSafeRight" class="ls-ghost-btn">+1 ▶</button>
           </div>
           <div class="ls-mini-actions" style="margin-top:8px">
-            <button id="btnSafeUseKey" class="ls-gold-key-btn" hidden>Open it with the brass key</button>
+            <button id="btnSafeUseKey" class="ls-gold-key-btn" hidden>Use the brass key <kbd>E</kbd></button>
             <button id="btnSafeClose" class="ls-ghost-btn">Leave<kbd>Esc</kbd></button>
           </div>
         </div>
@@ -772,6 +777,7 @@ export class LivingSlice {
       btnPayDebt: q('btnPayDebt'), btnPayDebt2: q('btnPayDebt2'),
     };
 
+    q('btnFirstJob').onclick = () => { this.first.again(); this.stepAboard(); };
     this._renderToolsStatic();
     this._buildSafeWheelSVG();
     this._bindEvents();
@@ -1243,6 +1249,7 @@ export class LivingSlice {
       patrons(this.raid,false);
     }
     stage('diners'); this.mingle.newVoyage();   // after the club has taken its patrons
+    this.first.begin(match); this._elbowRoom();
     document.body.classList.remove('contractLive');
     document.body.classList.add('livingLive');
 
@@ -1271,8 +1278,16 @@ export class LivingSlice {
     this.dom.liveHud.hidden = false;
     this._updateLiveHudText();
     if (match) this.hud?.showToast?.((match.deal.seats.length > 1 ? match.deal.seats.length + (FAIR ? ' thieves are here' : ' thieves are aboard') + ', and they look like anybody' : FAIR ? 'You are the only thief here' : 'You are the only thief aboard') + (FAIR ? ' · The rides out start at 8:11 PM' : ' · The boats open at 12:05'));
+    else if (this.first.on) { /* the card says it, once */ }
     else if (FAIR) this.hud?.showToast?.('The World’s Fair · Fill your pockets. The rides out start at 8:11 PM');
     else this.hud?.showToast?.('The two guests ahead are talking about ' + (this._gossipJob() ? this._gossipJob().holderName : this.run.tale.owner) + '. Stand beside them, out of their sight, and listen.');
+  }
+
+  /** Nobody starts the evening standing inside somebody else: a step or two to one side, where there is room. */
+  _elbowRoom() {
+    const p = this.player, M = this.npcManager, q = p.position, free = (x, z) => M.npcs.every((n) => n.deck !== p.currentDeck || n.dead || Math.abs(n.pos.y - q.y) > 1.5 || Math.hypot(n.pos.x - x, n.pos.z - z) > 1);
+    if (!M || free(q.x, q.z)) return;
+    for (let r = 0.5; r <= 3; r += 0.5) for (let a = 0; a < 12; a++) { const x = q.x + Math.cos(a * Math.PI / 6) * r, z = q.z + Math.sin(a * Math.PI / 6) * r; if (free(x, z) && M._free(x, q.y, z) && M._clear(q.y, q.x, q.z, x, z)) { q.x = x; q.z = z; p.root.position.copy(q); return; } }
   }
 
   returnToStaging() {
@@ -1317,6 +1332,7 @@ export class LivingSlice {
     if (this.safe.open) {
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') { e.preventDefault(); this._rotateSafe(-1); return true; }
       if (e.code === 'KeyD' || e.code === 'ArrowRight') { e.preventDefault(); this._rotateSafe(1); return true; }
+      if (e.code === 'KeyE' && !e.repeat && !this.dom.btnSafeUseKey.hidden) { e.preventDefault(); this._openSafeWithKey(); return true; }
       if (e.code === 'Space') { e.preventDefault(); this._attemptSafeTumbler(); return true; }
       if (e.code === 'Escape') { e.preventDefault(); this._closeSafe(); return true; }
       return true;
@@ -1435,6 +1451,7 @@ export class LivingSlice {
     this.reception.update(dt);
     this.oneGlass.update(dt);
     this.evening.update(dt, voyageStep);
+    this.first.update(voyageStep);
     this.goals.update(voyageStep);
     if (this.mode !== 'live') return;
     this.lockpick.update(dt, this.keys);
@@ -1533,7 +1550,8 @@ export class LivingSlice {
     }
     const dist = this.player.position.distanceTo(this.gossipMidPos);
     const shy = dist <= 4.5 ? this._gossipShy(dt) : '';
-    if (shy && this.player.speed > 0.6 && !this.run.overhearProgress) { this.dom.whisperBar.hidden = true; }   // only walking past
+    if (shy && this.first.on && !this.first.moved) { this.dom.whisperBar.hidden = true; if (this.player.speed > 0.6) this.first.moved = true; }   // they have not had a chance yet
+    else if (shy && this.player.speed > 0.6 && !this.run.overhearProgress) { this.dom.whisperBar.hidden = true; }   // only walking past
     else if (shy) {
       this.dom.whisperBar.hidden = false;
       if (this.dom.whisperTag) this.dom.whisperTag.textContent = 'THEY HAVE STOPPED TALKING';
@@ -2104,7 +2122,8 @@ export class LivingSlice {
       el.classList.toggle('active', idx === this.safe.tumblerIdx && !this.safe.locked[idx]);
     });
 
-    if (this.run.knowsPartialCombo && this.safe.tumblerIdx === 0) {
+    if (!this.dom.btnSafeUseKey.hidden) this.dom.safeTip.textContent = 'You have the key. Press E, and never mind the dial.';
+    else if (this.run.knowsPartialCombo && this.safe.tumblerIdx === 0) {
       this.dom.safeTip.textContent = 'The first number is ' + this.run.combo[0] + '. Turn to it with A and D.';
     } else {
       const slips = this.run.safeSlips;

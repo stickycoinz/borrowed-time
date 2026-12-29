@@ -238,7 +238,7 @@ export class Goals {
   update(dt) {
     const L = this.L; if (L.mode !== 'live' || !this.goal) return;
     this.t += dt; if (L.heat?.chase) this.chased = true;
-    if (!this.told && this.t > BANNER_AT && !document.body.classList.contains('gl-fight')) { this.told = true; L._phaseBanner({ name: this.goal.title.toUpperCase(), say: 'Your goal tonight. ' + this.goal.say + ' ' + money(this.goal.pay) + ' if you escape. Nobody else knows.' }); }
+    if (!this.told && this.t > BANNER_AT && !L.first?.on && !document.body.classList.contains('gl-fight')) { this.told = true; L._phaseBanner({ name: this.goal.title.toUpperCase(), say: 'Your goal tonight. ' + this.goal.say + ' ' + money(this.goal.pay) + ' if you escape. Nobody else knows.' }); }
     if (this.offer && (this.offer.left -= dt) <= 0) { this.offer = null; this._draw(); }
     if ((this.next -= dt) > 0) return; this.tally.look(EVERY); this.next = EVERY;
     this._listen(); this._recognise(); this._meet(); this._goal(); this._award();

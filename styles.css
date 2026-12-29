@@ -57,6 +57,10 @@ kbd {
 .boot-overlay.gone { opacity: 0; pointer-events: none; }
 .boot-overlay video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .boot-says { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.boot-overlay video.dim { filter: brightness(0.6); }
+.boot-tale { position: absolute; left: 50%; bottom: 24vh; transform: translateX(-50%); width: min(720px, 88vw); margin: 0; text-align: center; text-shadow: 0 2px 10px #000; font-size: 19px; line-height: 1.5; }
+.boot-tale span { display: block; }
+.boot-tale span:first-child { font-size: 28px; font-weight: 600; color: #ecc878; margin-bottom: 8px; }
 .boot-load { position: absolute; left: 28px; bottom: 24px; width: min(260px, 60vw); transition: opacity 0.3s; }
 .boot-status { margin-bottom: 7px; text-shadow: 0 1px 6px #000; }
 .boot-bar { height: 3px; border-radius: 2px; background: rgba(255, 226, 166, 0.24); overflow: hidden; }

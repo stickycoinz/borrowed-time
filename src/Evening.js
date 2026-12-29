@@ -64,7 +64,7 @@ export class Evening {
     this.L = L; this.book = SHIP; this.on = []; this.log = []; this.heard = new Set(); this.cast = new Set(); this.seed = 0; this.used = new Set();
     try { this.mem = JSON.parse(localStorage.getItem(MEMORY)) || {}; } catch { this.mem = {}; }
     const css = document.createElement('style');
-    css.textContent = '#evHeard{position:fixed;left:50%;bottom:calc(28vh + 58px);transform:translateX(-50%);max-width:min(560px,86vw);z-index:26;pointer-events:none;text-align:center;color:#fff4dc;font:italic 500 17px/1.4 Georgia,serif;text-shadow:0 1px 3px #000,0 0 12px #000;opacity:0;transition:opacity .35s}';
+    css.textContent = '#evHeard{position:fixed;left:50%;bottom:138px;transform:translateX(-50%);width:max-content;max-width:min(520px,50vw);box-sizing:border-box;padding:8px 16px;border-radius:8px;background:rgba(9,14,18,.8);z-index:30;pointer-events:none;text-align:center;text-wrap:balance;color:#fff4dc;font:500 16px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;opacity:0;transition:opacity .35s}body:has(.ar-subtitle:not([hidden])) #evHeard{bottom:192px}@media(max-height:560px){#evHeard{bottom:112px;font-size:14px}}';
     this.dom = document.createElement('div'); this.dom.id = 'evHeard'; this.dom.setAttribute('aria-live', 'polite');
     document.head.append(css); document.body.append(this.dom);
     this.step = new StepIn(this);
