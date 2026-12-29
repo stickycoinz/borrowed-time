@@ -19,9 +19,9 @@ export const GROUPS = [
     ['KeyE', 'Talk, take, open, hide, board. Hold: more with a person', ['KeyE']], ['KeyF', 'Hold: pick a lock, drag a body', ['KeyF']],
     ['KeyZ', 'Hide a body you are dragging', ['KeyZ']], ['KeyB', 'Follow somebody', ['KeyB']], ['KeyL', 'Sit down', ['KeyL']], ['KeyT', 'Talk at the table', ['KeyT']],
     ['Digit1', 'Throw coins, or first answer', ['Digit1']], ['Digit2', 'Quick change, or second answer', ['Digit2']], ['Digit3', 'Snuff, or third answer', ['Digit3']],
-    ['KeyY', 'Swap your goal', ['KeyY']], ['KeyX', 'Give up, once you are in the water', ['KeyX']],
+    ['KeyY', 'Swap your goal', ['KeyY']], ['KeyX', 'Shove somebody away. In the water: give up', ['KeyX']],
   ]],
-  ['Fighting', [['GunAim', 'Hold: draw and aim', ['Mouse2', 'KeyG']], ['GunFire', 'Punch. While aiming: fire', ['Mouse0']], ['Guard', 'Hold: put your fists up', ['KeyR', 'Mouse3']]]],
+  ['Fighting', [['GunAim', 'Hold: draw and aim', ['Mouse2', 'KeyG']], ['GunFire', 'Punch. Hold: a heavy one. While aiming: fire', ['Mouse0']], ['Guard', 'Hold: put your fists up', ['KeyR', 'Mouse3']]]],
   ['The screen', [
     ['KeyJ', 'Notes', ['KeyJ']], ['KeyM', 'Deck plan', ['KeyM']], ['KeyV', 'Mute', ['KeyV']], ['KeyH', 'Hide the screen', ['KeyH']],
     ['Enter', 'Step aboard, from the menu', ['Enter']], ['Escape', 'This menu, or go back', ['Escape']],

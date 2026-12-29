@@ -185,6 +185,7 @@ export class World {
     if (k === 'v.take' || k === 'v.no' || k === 'p.pair' || k === 'p.free') return this.L.force?.heard(from, k, d);
     if (/^(p\.(aim|shot|hit)|v\.(shot|miss))$/.test(k)) return this.L.gun?.heard(from, k, d);
     if (k === 'v.fist' || k === 'p.fist') return this.L.fists?.heard(from, k, d);
+    if (k === 'v.pick' || k === 'p.pick' || k === 'p.drop') return this.L.fists?.moves.heard(from, k, d);
     if (k === 'p.lock') { if (!mine) this.L.takedown?.shut(d.i, !!d.on); return; }
     this.M.pvp.heard(from, k, d);
   }
