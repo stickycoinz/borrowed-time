@@ -157,7 +157,7 @@ const GONE = 0.28;
 export function stockShip(L) {
   const i = L.interaction;
   for (const m of L.shipLoader.data.markers) {
-    if (m.kind !== 'loot' || m.job || /^VAULT STATION/.test(m.label || '')) continue;
+    if (m.kind !== 'loot' || m.job || m.fixed || /^VAULT STATION/.test(m.label || '')) continue;
     if (m.usual === undefined) m.usual = m.value ?? null;
     const base = m.usual ?? 150, f = 0.6 + Math.random() * 0.9;
     m.value = Math.max(20, Math.round(base * f / 10) * 10);

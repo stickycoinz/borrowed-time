@@ -3,6 +3,7 @@ import { lampPool, welded } from './Kit.js?v=20261223-wheel1';
 import { beamOf, spray, stirAir } from './FairAir.js?v=20261223-wheel1';
 import { PLAIN, rides } from './FairRides.js?v=20261223-wheel1';
 import { fairMaterial } from './FairLook.js?v=20261223-wheel1';
+import { strongRoom } from './FairVault.js?v=20261223-wheel1';
 import { SWAP, coatStand, ironLeaf, overcoat, stood } from './FairThings.js?v=20261223-wheel1';
 import { furnished, inSight } from './FairShop.js?v=20261223-wheel1';
 import { bench, piece } from './FairKit.js?v=20261223-wheel1';
@@ -54,6 +55,7 @@ export async function openFair(s) {
   // The benches of the moving pavement ride it, so nothing solid stays where they were built.
   d.colliders = d.colliders.filter((c) => !/^col\.Moving bench/.test(c.id));
 
+  for (const [id, x, z, w, q] of [['back', -214, -55.55, 3.3, 0.1], ['left', -215.6, -54, 0.12, 3.2], ['right', -212.4, -54, 0.12, 3.2], ['counter', -214, -52.6, 3.3, 0.55]]) d.colliders.push({ id: 'col.Stall ' + id, type: 'static', deck: 'Fair', piece: 'fore', room: 'Fair.midway', center: [x, 1.1, z], size: [w, 2.2, q] });
   d.colliders.push({ id: 'col.Gangway', type: 'static', deck: 'Fair', piece: 'fore', room: 'Fair.pier', center: [98.6, 1, 0], size: [2.6, 2, 1.6] });
 
   // A chunk: everything of one cloth welded into one mesh.
@@ -71,8 +73,8 @@ export async function openFair(s) {
         if (!o.isMesh) return;
         let q = o, name = ''; const line = []; while (q && q !== gltf.scene) { name = q.name || name; line.unshift(q); q = q.parent; } name = name.replace(/_/g, ' ');
         if (/^Moving bench/.test(name) || id === 'Fair.scenery' && PLAIN.test(name)) return;
-        // Things that are modelled here instead: the iron doors, and the coat stands.
-        let own = o; while (own && !/^(Trim.vault.(door.leaf|dial)|Furnishing.coat.stand)/.test(own.name)) own = own.parent; if (own) { if (/coat/.test(own.name)) pegs.add(own); return; }
+        // Things that are modelled here instead: the iron doors, the coat stands, and all that is in the vault.
+        let own = o; while (own && !/^(Trim.vault.(door.leaf|dial|door.frame)|Vault.door.frame|Art.case|Coin.rack|Counting.table|Deposit.boxes|Jewel.trays|Trim.coin.sacks|Trim.gold.bars|Trim.furnishing.notice.Fair.?vault|Furnishing.coat.stand)/.test(own.name)) own = own.parent; if (own) { if (/coat/.test(own.name)) pegs.add(own); return; }
         own = o; let kind = null; while (own && !(kind = /^(?:Furnishing|Trim.office).(palm|desk.lamp)/.exec(own.name))) own = own.parent;
         if (kind) { const id2 = kind[1].replace(/[^a-z]/g, ' '), k = SWAP[id2]; if (k.all || o.material.name === k.only) { const m = own.matrixWorld.clone(), centred = k.all && (o.geometry.computeBoundingBox(), o.geometry.boundingBox.max.z > 0.05 && o.geometry.boundingBox.min.z > -0.95); (swap[id2] ??= new Map()).set(own, k.z && !centred ? m.multiply(new T.Matrix4().makeTranslation(0, 0, k.z)) : m); return; } }
         // The furniture the level drew as plain blocks is made in FairKit.js and FairRooms.js, to the same measure.
@@ -90,6 +92,7 @@ export async function openFair(s) {
       const pieces = furnished([...made.values()].filter((k) => k?.parts.length), where); s.furniture.set(id, pieces); if (pieces.length) g.add(...pieces);
       for (const o of pegs) hangers(s, g, o);
       for (const k in swap) g.add(...stood(k, [...swap[k].values()]));
+      if (id === 'Fair.admin') { s.strong = strongRoom(s); g.add(s.strong.g); }
       if (id === 'Fair.sidewalk') benches(s, g, gltf);
       if (id === 'Fair.scenery') g.add(...await rides(s));
       // The doors of a floor hang with the first chunk that has its walls.

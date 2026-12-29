@@ -9,6 +9,9 @@
 import { savedSkills } from './Skills.js?v=20261223-wheel1';
 import { Tally } from './Tally.js?v=20261223-wheel1';
 import { cabinName, prizeName } from './Jobs.js?v=20261223-wheel1';
+import { keyFor } from './Keys.js?v=20261223-wheel1';
+import { FAIR } from './Place.js?v=20261223-wheel1';
+import { fairGoals, ABOARD } from './FairGoals.js?v=20261223-wheel1';
 const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
 const EVERY = 0.4, BANNER_AT = 5, OFFER = 60, KNOWN_AT = 6.5;      // real seconds between looks; when the goal is announced; how long an offer stands; metres
 const thing = (g, id) => g.things().find((x) => x.id === id);
@@ -17,7 +20,7 @@ const alive = (g, story, key, safe) => { const s = g.story(story), p = s?.people
 const SHARE = { byrne: 'Oscar Byrne', archer: 'Hugh Archer', wood: 'Philip Wood', ward: 'Anna Ward', palmer: 'Sybil Palmer', vale: 'Lillian Vale' };
 
 // can: whether it can be dealt tonight. look: { done, failed, line }.
-export const GOALS = {
+const SHIP_GOALS = {
   stone: { title: 'The stone', pay: 1200, say: 'Somebody aboard is carrying a stone. Leave with it, or sell it to somebody it was meant for.', can: (g) => !!g.story('share'), look: (g) => ({ done: got(g, 'stone') > 0 }) },
   pair: { title: 'Two of the three', pay: 1500, say: 'A stone, stolen wages and a photograph change hands tonight. Take any two.', can: (g) => !!g.story('share'), look: (g) => { const n = got(g, 'stone', 'wages', 'photo'); return { done: n > 1, line: n + ' of 2' }; } },
   doors: { title: 'Three locks', pay: 1500, say: 'Empty the Reception strongbox and both cabins.', can: (g) => g.L.run.jobs.length > 1, look: (g) => { const r = g.L.run, n = (r.safeCracked ? 1 : 0) + r.jobs.filter((j) => j.stage === 'done').length; return { done: n > 2, line: n + ' of 3' }; } },
@@ -38,7 +41,7 @@ export const GOALS = {
 // Any of these will do. { id: twist }: not when the story has that twist, because it is worth nothing then.
 function prizes(title, pay, say, ...ids) { return { title, pay, say, look: (g) => ({ done: ids.some((i) => typeof i === 'string' ? got(g, i) : Object.entries(i).some(([id, not]) => got(g, id) && !g.E.on.some((s) => s.shape?.twist === not))) }) }; }
 // What a story offers instead, once you know somebody in it.
-const SWAPS = {
+const SHIP_SWAPS = {
   share: { title: 'All three', pay: 2600, say: 'Take the stone, the wages and the photograph.', look: (g) => { const n = got(g, 'stone', 'wages', 'photo'); return { done: n > 2, line: n + ' of 3' }; } },
   nightcap: { title: 'What her evening is worth', pay: 1900, say: 'Leave with something from Celia Venn’s evening: her comb, a pocketbook or a bank draft.', look: (g) => ({ done: g.L.oneGlass.has.has('comb') && !thing(g, 'comb') || got(g, 'comb', 'book', 'draft') > 0 }) },
   nine: { title: 'What the doctor was hiding', pay: 1900, say: 'Leave with whatever is behind the doctor’s trouble.', look: (g) => ({ done: got(g, 'ledger', 'takings', 'case') > 0 && !!g.story('nine')?.things.some((x) => ['ledger', 'takings', 'case'].includes(x.id) && (x.holder === 'you' || g.sold(x))) }) },
@@ -60,7 +63,7 @@ const SWAPS = {
 // ---------------------------------------------------------------- dirt
 const V = (k) => 'nightcap|' + k, K = (k) => 'clock|' + k, W = (k) => 'wax|' + k, R = (k) => 'register|' + k, S = (k) => 'soup|' + k;
 // heard: any one of these. in: [story, part], who they are on another night. pays, sells: to them, to Silas Tully. gives: the favour.
-export const DIRT = [
+const SHIP_DIRT = [
   { id: 'viola', who: 'Viola Dent', what: 'kept the doors shut while her husband died', in: ['nine', 'viola'], pays: 650, gives: 'key', heard: [K('repeat.turn.0|val|')] },
   { id: 'lydia', who: 'Lydia Park', what: 'knows who hurt the doctor, and lied about it', in: ['nine', 'lydia'], pays: 500, gives: 'key', heard: [K('account.turn.0|sister|'), 'nine:It was his wife. She said she would see to my papers if I said it was me.', 'nine:It was the boy, for the takings. He told me nobody would believe a nurse.'] },
   { id: 'pip', who: 'Pip Marsh', what: 'had his hands in the concert takings', in: ['nine', 'pip'], pays: 450, gives: 'key', heard: ['nine:It was the boy, for the takings. He told me nobody would believe a nurse.', 'nine:I heard him call out. I let the board go, so nobody else would.'] },
@@ -91,17 +94,18 @@ export const DIRT = [
   { id: 'fenn', who: 'Josiah Fenn', what: 'buried a bank’s silver with a stranger', in: ['weight', 'fenn'], pays: 700, gives: 'key', heard: ['weight:Grief is heavy. Leave it alone until we are ashore.', 'weight:Cherbourg. You were at lunch.'] },
   { id: 'pell', who: 'Martha Pell', what: 'has a man in a cabin that is down as empty', in: ['stow', 'pell'], pays: 400, gives: 'key', heard: ['stow:Eat it while it is hot. It is the captain’s.', 'stow:I have a large appetite, and nobody to impress.'] },
   { id: 'coombes', who: 'Ruth Coombes', what: 'writes to a man who is not her husband', in: ['side', 'coombes'], pays: 400, gives: 'key', heard: ['side:letter'] },
-].map((d) => ({ ...d, sells: Math.round(d.pays * 0.6 / 10) * 10 }));
-const FAVOUR = { key: ['There is a cabin I want to get into.', '[A CABIN KEY]'], word: ['There is a room with a password.', '[THE RED ROOM’S WORD]'], seat: ['Have a word with the officer at the boats.', '[A SEAT AT HALF PRICE]'] };
+];
+const FAVOUR = { key: ['There is a cabin I want to get into.', '[A CABIN KEY]'], word: ['There is a room with a password.', '[THE RED ROOM’S WORD]'], seat: ['Have a word with the officer at the boats.', '[A SEAT AT HALF PRICE]'],
+  half: ['There is a vault with a number. I want the first half of it.', '[HALF THE VAULT’S NUMBER]'], watch: ['When does nobody stand outside the treasury vault?', '[WHEN THE GUARDS CHANGE]'] };
 
 // ---------------------------------------------------------------- achievements
 const said = (g, s) => g.E.log.some((l) => l[2].includes(s)), out = (g) => g.how === 'escaped';
 const dosed = (g) => g.E.step.bodies.filter((b) => b.mine && !g.L.force?.cut.has(b.n.id) && !g.L.gun?.killed.has(b.n.id));   // poisoned, not stabbed or shot
-export const ACHIEVEMENTS = [
+const SHIP_ACHIEVEMENTS = [
   ['light', 'Thieves', 'Light fingers', 'Twenty-five clean thefts, over any number of voyages', (g) => g.stat('clean') + (g.how ? 0 : g.L.style.book.clean) >= 25],
   ['clean', 'Thieves', 'Never touched it', 'Escape after five thefts, none of them seen', (g) => out(g) && g.L.style.book.thefts > 4 && g.L.style.book.thefts === g.L.style.book.clean],
   ['ear', 'Thieves', 'By ear', 'Open the strongbox without its key', (g) => g.L.run.safeCracked && !g.L.run.hasAshworthKey],
-  ['locks', 'Thieves', 'No lock aboard', 'Empty the strongbox and both cabins in one voyage', (g) => GOALS.doors.can(g) && GOALS.doors.look(g).done],
+  ['locks', 'Thieves', 'No lock aboard', 'Empty the strongbox and both cabins in one voyage', (g) => SHIP_GOALS.doors.can(g) && SHIP_GOALS.doors.look(g).done],
   ['heavy', 'Thieves', 'Heavy coat', 'Escape carrying $8,000', (g) => out(g) && g.L.run.carried >= 8000],
   ['stone', 'Thieves', 'The twelfth share', 'Have the stone in your pocket', (g) => thing(g, 'stone')?.holder === 'you'],
   ['drink', 'Killers', 'Something in the glass', 'Poison somebody', (g) => dosed(g).length > 0],
@@ -173,12 +177,21 @@ export const ACHIEVEMENTS = [
   ['drown', 'Everybody', 'You knew how it ended', 'Go down with the ship', (g) => g.how === 'sunk'],
   ['ten', 'Everybody', 'A regular', 'Sail ten voyages', (g) => (g.p.runs || 0) + (g.how ? 1 : 0) >= 10],
   ['free', 'Everybody', 'Nobody owns you', 'Pay off the debt', (g) => !!g.p.debtPaid],
-].map(([id, group, title, rule, test]) => ({ id, group, title, rule, test }));
+];
+// ---------------------------------------------------------------- tonight's place
+const THERE = fairGoals({ got, alive, thing, said, out });
+export const GOALS = FAIR ? THERE.GOALS : SHIP_GOALS;
+const SWAPS = FAIR ? THERE.SWAPS : SHIP_SWAPS;
+// Both places' secrets and achievements are always known here: a save goes from one to the other and must lose neither.
+export const DIRT = [...SHIP_DIRT, ...THERE.DIRT].map((d) => ({ ...d, sells: Math.round(d.pays * 0.6 / 10) * 10 }));
+export const ACHIEVEMENTS = [...SHIP_ACHIEVEMENTS, ...THERE.ACHIEVEMENTS].map(([id, group, title, rule, test]) => ({ id, group, title, rule, test, here: FAIR ? !ABOARD.has(id) : !id.startsWith('f.') }));
+/** The same words, for people who came by train. */
+const place = (s) => FAIR ? s.replace('off the ship', 'out').replace('later voyage', 'later evening').replace('another voyage', 'another evening').replace('even if you drown', 'even if you do not get out') : s;
 
 /** What an old or damaged save is missing. */
 export function progress(saved = {}) {
   const ids = (a, all) => Array.isArray(a) ? [...new Set(a)].filter((v) => all.some((q) => q.id === v)) : [], s = saved.stats || {};
-  return { skills: savedSkills(saved.skills), dirt: ids(saved.dirt, DIRT), achievements: ids(saved.achievements, ACHIEVEMENTS), stats: { clean: Math.max(0, +s.clean || 0), goals: Math.max(0, +s.goals || 0), known: ids(s.known, DIRT), ...Object.fromEntries(['kills', 'escapes', 'earned', 'tops'].map((k) => [k, Math.max(0, +s[k] || 0)])) } };
+  return { skills: savedSkills(saved.skills), dirt: ids(saved.dirt, DIRT), achievements: ids(saved.achievements, ACHIEVEMENTS), stats: { clean: Math.max(0, +s.clean || 0), goals: Math.max(0, +s.goals || 0), known: ids(s.known, DIRT), ...Object.fromEntries(['kills', 'escapes', 'earned', 'tops', 'fairs'].map((k) => [k, Math.max(0, +s[k] || 0)])) } };
 }
 
 export class Goals {
@@ -232,23 +245,23 @@ export class Goals {
   }
   _goal() {
     const s = this.look();
-    if (s.done && !this.settled) { this.settled = true; this.L.audio?.playLeadTriggered?.(); this.E.step.toast('Goal done · ' + this.goal.title + ' · ' + money(this.goal.pay) + ' if you get off the ship'); }
+    if (s.done && !this.settled) { this.settled = true; this.L.audio?.playLeadTriggered?.(); this.E.step.toast('Goal done · ' + this.goal.title + ' · ' + money(this.goal.pay) + place(' if you get off the ship')); }
     this._draw(s);
   }
   _draw(s = this.look()) {
     const g = this.goal; if (!g) return;
     const say = JSON.stringify([g.title, s, this.offer?.id]); if (say === this.was) return; this.was = say;
     const b = document.createElement('b'); b.textContent = 'GOAL';
-    this.ui.replaceChildren(b, g.title + (g.who ? ' · ' + g.name(g.who) : '') + (s.done ? ' · done, now get off the ship' : s.line ? ' · ' + s.line : '') + ' · ' + money(g.pay));
+    this.ui.replaceChildren(b, g.title + (g.who ? ' · ' + g.name(g.who) : '') + (s.done ? place(' · done, now get off the ship') : s.line ? ' · ' + s.line : '') + ' · ' + money(g.pay));
     this.ui.className = s.done ? 'done' : s.failed ? 'failed' : ''; this.ui.hidden = false;
-    if (this.offer) { const i = document.createElement('i'), k = document.createElement('kbd'); k.textContent = 'Y'; i.append(k, 'Swap it for “' + SWAPS[this.offer.id].title + '” · ' + money(SWAPS[this.offer.id].pay)); i.title = SWAPS[this.offer.id].say; this.ui.append(i); }
+    if (this.offer) { const i = document.createElement('i'), k = document.createElement('kbd'); k.textContent = keyFor('KeyY'); i.append(k, 'Swap it for “' + SWAPS[this.offer.id].title + '” · ' + money(SWAPS[this.offer.id].pay)); i.title = SWAPS[this.offer.id].say; this.ui.append(i); }
   }
   /** The first name you learn in a story brings its offer. */
   _meet() {
     for (const s of this.E.on) {
       if (this.met.has(s.id) || !SWAPS[s.id] || !Object.entries(s.people || {}).some(([k, p]) => p.known && !this.seen.has(s.id + k))) continue;
       this.met.add(s.id); if (this.swapped || this.look().done || SWAPS[s.id].look(this).done) continue;
-      this.offer = { id: s.id, left: OFFER }; this._draw(); this.E.step.toast('Another goal, if you want it · Press Y');
+      this.offer = { id: s.id, left: OFFER }; this._draw(); this.E.step.toast('Another goal, if you want it · Press ' + keyFor('KeyY'));
     }
   }
 
@@ -259,7 +272,7 @@ export class Goals {
       this.tonight.add(d.id); const p = this.p, before = p.dirt.includes(d.id);
       if (!p.stats.known.includes(d.id)) p.stats.known.push(d.id);
       if (!before) { p.dirt.push(d.id); this.fresh.push(d); this.L._saveProfile(); }
-      this.E.step.toast((before ? 'You knew that already · ' : 'A secret · ') + d.who + ' ' + d.what + (before ? '' : ' · Yours to use on a later voyage'));
+      this.E.step.toast((before ? 'You knew that already · ' : 'A secret · ') + d.who + ' ' + d.what + (before ? '' : place(' · Yours to use on a later voyage')));
     }
   }
   has(d) { return this.old?.has(d.id) && this.p.dirt.includes(d.id) && !this.gave.has(d.id); }
@@ -282,9 +295,11 @@ export class Goals {
     const [s, p] = this.person(d); if (!p.known || s.things.some((x) => x.stage === 'passing' && s._pair?.(x).some((q) => q.n === n))) return base;
     const L = this.L, options = [{ text: 'You ' + d.what.replace(/^was /, 'were ').replace(/^is /, 'are ').replace(/^has /, 'have ').replace(/^knows /, 'know ').replace(/^(sells|moves|settles|writes|reads|poisons)/, (w) => w.slice(0, -1)).replace(/not his$/, 'not yours').replace(/\bhis\b|\bher\b/g, 'your').replace(/\bhe\b|\bshe\b/g, 'you') + '.', tag: '[' + money(d.pays) + ' TO KEEP QUIET]', go: () => { this._spend(d, 'pays to keep it quiet'); L._awardHaul(d.pays, '+' + money(d.pays) + ' · ' + d.who); return { say: 'Who told you that? Here. That is the end of it.' }; } }];
     const j = L.run.jobs.find((q) => ['unknown', 'known'].includes(q.stage)), f = FAVOUR[d.gives];
-    const ok = d.gives === 'key' ? !!j : d.gives === 'word' ? !L.oneGlass.knowsWord && !!L.oneGlass.word : !L.run.halfSeat;
+    const ok = d.gives === 'half' ? !L.vault?.v.a : d.gives === 'watch' ? !!L.vault && !L.vault.v.roster : d.gives === 'key' ? !!j : d.gives === 'word' ? !L.oneGlass.knowsWord && !!L.oneGlass.word : !L.run.halfSeat;
     if (ok) options.push({ text: 'I know about you. ' + f[0], tag: f[1], go: () => {
       this._spend(d, 'does you a favour');
+      if (d.gives === 'half') { L.vault.learn('a', 'told'); return { say: 'It is in the treasurer’s day book. I have seen it open. Now leave me be.' }; }
+      if (d.gives === 'watch') { L.vault.told(); return { say: 'At eight. They walk off before the others walk up. You never asked me.' }; }
       if (d.gives === 'word') { L.oneGlass._learn(d.who); return { say: 'Then you did not hear it from me.' }; }
       if (d.gives === 'seat') { L.run.halfSeat = true; return { say: 'He owes me one. Say my name to him, quietly.', toast: 'A seat in the lifeboats will cost you half' }; }
       L.interaction.keysHeld.add(j.room); j.stage = 'key'; L._updateLiveHudText?.();
@@ -297,7 +312,7 @@ export class Goals {
   _award() {
     if (this.L.match?.on && this.L.match.world.unsettled) return;   // the ship has yet to say whose it is
     for (const a of ACHIEVEMENTS) {
-      if (this.p.achievements.includes(a.id)) continue;
+      if (!a.here || this.p.achievements.includes(a.id)) continue;
       let ok = false; try { ok = a.test(this); } catch (e) { console.warn('[Goals]', a.id, e); }
       if (!ok) continue;
       this.p.achievements.push(a.id); this.won.push(a); this.L._saveProfile();
@@ -336,10 +351,10 @@ export class Goals {
     if (!this.goal || this.how) return 0;
     this.how = how; this._listen();
     const s = this.look(), pay = how === 'escaped' && s.done ? this.goal.pay : 0, book = this.L.style.book, [n, of] = this.story('side')?.count() || [0, 0];
-    const st = this.p.stats; this.tally.look(0); if (pay) st.goals++; if (how === 'escaped') { st.escapes++; st.earned += Math.round(this.L.run.carried || 0); } st.kills += this.tally.players;
+    const st = this.p.stats; this.tally.look(0); if (pay) st.goals++; if (how === 'escaped' && FAIR) st.fairs = (st.fairs || 0) + 1; else if (how === 'escaped') { st.escapes++; st.earned += Math.round(this.L.run.carried || 0); } st.kills += this.tally.players;
     st.clean += book.clean; this._award(); this.ui.hidden = true;
     const row = (head, text) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = head + ' · '; li.append(b, text); return li; };
-    this.sum.replaceChildren(row('Goal', this.goal.title + ' · ' + (pay ? '+' + money(pay) : s.done ? 'done, but you never got off the ship' : 'not done')), ...(of ? [row('Side quests', n + ' of ' + of)] : []),
+    this.sum.replaceChildren(row('Goal', this.goal.title + ' · ' + (pay ? '+' + money(pay) : s.done ? place('done, but you never got off the ship') : 'not done')), ...(of ? [row('Side quests', n + ' of ' + of)] : []),
       ...this.fresh.map((d) => row('Secret kept', d.who + ' ' + d.what)), ...this.won.map((a) => row('Achievement', a.title)), row('Skill points', '+' + (how === 'escaped' ? 2 : 1) + ' · ' + (this.L.skills.points + 1) + ' to spend, under Skills in the menu'));
     return pay;
   }
@@ -351,14 +366,14 @@ export class Goals {
     const s = this.look(), side = this.story('side');
     return [['Your goal', [g.title + ' · ' + g.say + ' ' + money(g.pay) + ' if you escape.' + (s.done ? ' Done.' : s.line ? ' ' + s.line[0].toUpperCase() + s.line.slice(1) + '.' : '')]],
       ...(side ? [['Side quests', side.notes().map(([done, t]) => (done ? '✓  ' : '') + t)]] : []),
-      ...(this.p.dirt.length ? [['Secrets you hold', DIRT.filter((d) => this.p.dirt.includes(d.id)).map((d) => d.who + ' ' + d.what + (this.old.has(d.id) ? '' : ' · for a later voyage'))]] : [])];
+      ...(this.p.dirt.length ? [['Secrets you hold', DIRT.filter((d) => this.p.dirt.includes(d.id)).map((d) => d.who + ' ' + d.what + (this.old.has(d.id) ? '' : place(' · for a later voyage')))]] : [])];
   }
   /** For the hideout, under the trophies. */
   render(grid) {
     const p = this.p, head = (t) => { const h = document.createElement('h4'); h.textContent = t; return h; };
     const card = (on, title, tag, rule) => { const e = document.createElement('div'), top = document.createElement('div'), a = document.createElement('strong'), b = document.createElement('span'), c = document.createElement('small'); e.className = 'ls-trophy-row' + (on ? ' earned' : ''); top.className = 'ls-ob-top'; b.className = 'ls-ob-tag'; a.textContent = title; b.textContent = tag; c.textContent = rule; top.append(a, b); e.append(top, c); return e; };
     grid.classList.add('bt-ach');
-    grid.append(head('Secrets you hold · ' + p.dirt.length), ...(p.dirt.length ? DIRT.filter((d) => p.dirt.includes(d.id)).map((d) => card(true, d.who, 'worth ' + money(d.pays), d.who + ' ' + d.what + '. Find them on another voyage.')) : [card(false, 'None yet', '', 'Follow people who quarrel and hear what they say next. You keep a secret even if you drown.')]));
+    grid.append(head('Secrets you hold · ' + p.dirt.length), ...(p.dirt.length ? DIRT.filter((d) => p.dirt.includes(d.id)).map((d) => card(true, d.who, 'worth ' + money(d.pays), d.who + ' ' + d.what + place('. Find them on another voyage.'))) : [card(false, 'None yet', '', place('Follow people who quarrel and hear what they say next. You keep a secret even if you drown.'))]));
     for (const group of [...new Set(ACHIEVEMENTS.map((a) => a.group))]) { const all = ACHIEVEMENTS.filter((a) => a.group === group); grid.append(head(group + ' · ' + all.filter((a) => p.achievements.includes(a.id)).length + ' of ' + all.length), ...all.map((a) => { const on = p.achievements.includes(a.id); return card(on, a.title, on ? 'EARNED' : 'LOCKED', a.rule); })); }
   }
   state() { return { goal: this.goal?.id, who: this.goal?.who, look: this.look(), offer: this.offer?.id, tonight: [...this.tonight], dirt: this.p.dirt, won: this.won.map((a) => a.id) }; }
