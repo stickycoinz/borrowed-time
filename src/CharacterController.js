@@ -126,7 +126,7 @@ export class CharacterController {
 
       targetSpeed = this.isCrouching
         ? this.crouchSpeed
-        : (this.isRunning ? this.runSpeed : (this.isWalkingSlow ? this.walkSpeed : this.briskSpeed));
+        : (this.isRunning ? this.runSpeed : (this.isWalkingSlow ? this.walkSpeed : this.pace ?? this.briskSpeed));
 
       if(this.dragging){targetSpeed=Math.min(targetSpeed,1.14);this.isRunning=false}
       // Camera-relative movement: yaw=0 faces -Z (bow), right is +X

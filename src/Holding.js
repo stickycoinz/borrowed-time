@@ -17,9 +17,9 @@ const DEPTH = { Lower: 0, F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, Boat: 7 };
 export const lookalike = (n) => (n.echo?.includes('cut') ? 4 : 0) + (n.echo?.includes('hair') ? 2 : 0) + (n.echo?.includes('skin') ? 1 : 0);
 
 // Where each group stands: clear floor, off the stairs and away from the walls, groups at least 4 m apart.
-function spots(M, deck) {
+export function spots(M, deck, list = ROOMS[deck]) {
   const data = M.shipLoader.data, out = [];
-  for (const id of ROOMS[deck]) {
+  for (const id of list) {
     const room = data.rooms.find(r => r.id === id); if (!room) continue;
     let best = null;
     for (let seed = 1; seed <= 6; seed++) for (const s of M.navSystem._roomLoop(room, deck, seed * 31 + out.length, data) || []) {

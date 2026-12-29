@@ -184,6 +184,7 @@ export class World {
     if (k === 'act' && this.M.isHost) return this.judge(from, d);
     if (k === 'ack' && host) return this.answer(d);
     if (k === 'hold' && this.M.isHost) return this.held(from, d);
+    if (k === 'mix') { if (this.M.isHost) this.M.mixer.ask(from, d); return; }   // somebody has blended in (Knots.js)
     if (k === 'tell' && host) return this.E.step.toast(d.x);
     if (k === 'caught' && host) return this.L._caught(d.by, d.o);
     if (k.startsWith('glass')) return this.glass(k, from, d);

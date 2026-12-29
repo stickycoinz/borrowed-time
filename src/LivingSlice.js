@@ -91,6 +91,7 @@ import {seatStep,seatNext,LAST_BOATS,LAST_MIN,sinkPhase,boardBlock,boatLeft,cloc
 import { Title, HIDEOUT_WEAPONS, HIDEOUT_TROPHIES } from './Title.js?v=20261223-wheel1';
 import { renderTailor } from './Tailor.js?v=20261223-wheel1';
 import { getLook, saveLook } from './Look.js?v=20261223-wheel1';
+import { asBefore, PLAYER_PACE } from './Knots.js?v=20261223-wheel1';
 
 const plain = (s) => s.replace(/^T\d /, '');
 function money(n) {
@@ -1206,7 +1207,7 @@ export class LivingSlice {
     this.style.reset();
     this.evening.reset();
     this.hunter.reset();   // before resetVoyage: it puts his own routine back
-    this.npcManager.resetVoyage?.();
+    this.npcManager.resetVoyage?.(); asBefore(this.npcManager); this.player.pace = match && !FAIR ? PLAYER_PACE : null;   // in a match, players and guests walk alike (Knots.js)
     this.tilt?.reset?.();
     // Reset cast & run cleanly
     const lastRooms = new Set(match ? [] : (this.run?.jobs || []).map((j) => j.room));

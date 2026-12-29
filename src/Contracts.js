@@ -110,12 +110,13 @@ export class Contracts {
     const r = this.R.list.get(this.target), show = live && !!r && !r.dead && !r.left && !this.R.dying; this.box.hidden = !(show || this.near && live); this.box.classList.toggle('none', !show);
     for (const e of [this.pic, this.cap, this.what, this.ring]) e.style.display = show ? '' : 'none'; L.dealBox = this.box.hidden ? null : { right: this.box.offsetLeft + this.box.offsetWidth + 6, bottom: this.box.offsetTop + this.box.offsetHeight + 6 }; if (show) this._point(r.n); this._hunter(live && !this.R.dying && !this.R.safe, step);
   }
+  /** They are somewhere in the arc, and hardly ever in the middle of it: a line straight at them would undo every disguise. */
   _point(n) {
     const p = this.L.player, a = DECKS.indexOf(n.deck), b = DECKS.indexOf(p.currentDeck), d = flat(n.pos, p.position), f = this.L.tpCam.getForwardXZ(), x = n.pos.x - p.position.x, z = n.pos.z - p.position.z, other = n.deck !== p.currentDeck;
     const name = FAIR ? floorName(n.deck) : n.deck === 'Boat' ? 'Boat Deck' : n.deck === 'Lower' ? 'Lower deck' : n.deck === 'Fair' ? 'The Fair' : n.deck + ' Deck', say = other ? name + (a < 0 || b < 0 ? '' : a > b ? ', above' : ', below') : d < NEAR ? 'Very close' : d < 20 ? 'Close' : d < 45 ? 'Not far' : 'A long way off';
     if (this.what.textContent !== say) this.what.textContent = say;
     const lift = other && a >= 0 && b >= 0; this.step.setAttribute('transform', a > b ? '' : 'rotate(180)'); this.step.style.display = lift ? '' : 'none';
-    const turn = Math.atan2(x * -f.z + z * f.x, x * f.x + z * f.z), half = !other && d < NEAR ? 3.13 : other ? 0.3 : Math.min(1.5, 0.24 + 7 / d), at = (h) => (Math.sin(h) * 21).toFixed(3) + ' ' + (-Math.cos(h) * 21).toFixed(3);
+    const turn = Math.atan2(x * -f.z + z * f.x, x * f.x + z * f.z), half = !other && d < NEAR ? 3.13 : other ? 0.3 : Math.min(1.5, 0.24 + 7 / d), off = this.skew = other || d < NEAR ? 0 : half * 0.8 * Math.sin(now() / 5300 + this.serial * 2.1 + (this.target ?? 0) * 1.7) * Math.cos(now() / 13700 + this.serial), at = (h) => (Math.sin(h + off) * 21).toFixed(3) + ' ' + (-Math.cos(h + off) * 21).toFixed(3);
     this.arc.setAttribute('d', 'M' + at(turn - half) + 'A21 21 0 ' + (half > Math.PI / 2 ? 1 : 0) + ' 1 ' + at(turn + half)); this.arc.style.opacity = other ? 0.55 : 1;
   }
   /** Is whoever is after me close by, and did I just get away from them? */

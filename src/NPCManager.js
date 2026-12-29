@@ -7,6 +7,7 @@ import {commute, flight, walk} from './Social.js?v=20261223-wheel1'
 import { floodDepth } from './ShipTilt.js?v=20261223-wheel1';
 const DECK_DEPTH = { Lower: 0, F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, Boat: 7 };
 import {sit} from './Crossing.js?v=20261223-wheel1'
+import { doubles } from './Knots.js?v=20261223-wheel1'
 import {plan as planHold, gather, comeOut} from './Holding.js?v=20261223-wheel1'
 import {awayPass} from './Elsewhere.js?v=20261223-wheel1'
 import { FAIR, HOME } from './Place.js?v=20261223-wheel1';
@@ -375,9 +376,11 @@ export class NPCManager {
       const like = players.filter((p) => p.guest && n.base.guest && p.female === n.base.female);
       theirs.set(n, like.length ? like[(hash01(n.id, 23) < SHARE.cut * k || n.twin ? turn[n.base.female]++ : Math.floor(hash01(n.id, 51) * like.length)) % like.length] : players[Math.floor(hash01(n.id, 51) * players.length)]);
     }
+    const twins = players && doubles([...new Set([...this.npcs, ...this.reserve])].filter((q) => q.bt29 && q.base), players);   // whole doubles, coat and face (Knots.js)
     for (const n of new Set([...this.npcs, ...this.reserve])) {
       if (!n.bt29 || !n.base) continue;
-      const want = players ? crowdLook(n, theirs.get(n), k) : crowdLook(n, player);
+      const of = players?.[n.twinOf = twins?.get(n) ?? null];
+      const want = of ? { body: of.body, tint: of.tint, skin: of.skin, hair: { ...of.hair }, copied: ['skin', 'cut', 'hair'] } : players ? crowdLook(n, theirs.get(n), k / 2) : crowdLook(n, player);
       n.echo = want.copied;
       count.people++; for (const c of want.copied) count[c]++;
       if (want.body !== n.bt29.tpl.name) {

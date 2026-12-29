@@ -14,6 +14,7 @@ import { dealing, dice, hashOf, seeded } from './Seed.js?v=20261223-wheel1';
 import { FAIR, FLOORS, HOME, farOff, placeUrl } from './Place.js?v=20261223-wheel1';
 import { placeLink } from './FairGame.js?v=20261223-wheel1';
 import { START as GROUNDS, burnt } from './FairMatch.js?v=20261223-wheel1';
+import { gatherRound, Mixer } from './Knots.js?v=20261223-wheel1';
 import { apart, coatName, unlike } from './Wardrobe.js?v=20261223-wheel1';
 import { World } from './MatchWorld.js?v=20261223-wheel1';
 import { Rivals } from './Rivals.js?v=20261223-wheel1';
@@ -186,10 +187,13 @@ export class Match {
     this.phase = 'play'; this.on = true; this.lookSent = JSON.stringify(this.look());
     if (this.recoat) setTimeout(() => this.hud?.showToast?.('Somebody else has your coat on · Tonight you are in the ' + this.recoat, 6), 5000);
     for (const r of this.rivals.values()) this.M.npcs.push(r.n);
+    if (!FAIR) gatherRound(this.M, (n) => this._part(n)); this.mixer = new Mixer(this);
     this._puppets(); this.world.begin(this.late); this.pvp.begin();
     if (this.late) this.net.text({ t: 'loaded', round: this.deal.round });
     if (document.hidden) this.net.tick(33);
   }
+  /** Has something to do this evening, and is not there to make up a group. */
+  _part(n) { const L = this.L; return !!(n.part || n.errand || n.talking || n.base?.locked || L.casting?.kept.has(n) || L.evening?.cast?.has?.(n) || Object.values(L.cast || {}).flat().includes(n) || (L.run?.jobs || []).some((j) => j.holder === n) || n === this.raid?.quarry || n === this.raid?.hunter); }
   _puppets() {
     const all = new Set([...this.M.npcs, ...this.M.reserve]);
     for (const n of all) { const was = n.puppet; n.puppet = !this.mine(n); if (was && !n.puppet && n.remote == null) this._wake(n); if (!was && n.puppet) n.buf = []; }
@@ -298,7 +302,7 @@ export class Match {
   // ---------------------------------------------------------------- after the ship has moved
   after(dt) {
     if (!this.on) return;
-    const t = now(); this._claims(); this.world.after(dt); this.pvp.after(dt);
+    const t = now(); this._claims(); this.world.after(dt); this.pvp.after(dt); if (this.net.isHost) this.mixer.after();
     if (t - this.tPose >= POSE_MS) { this.tPose = t; this._sendMe(t); }
     if (t - this.tPeople >= PEOPLE_MS) { this.tPeople = t; this._sendPeople(t); }
   }

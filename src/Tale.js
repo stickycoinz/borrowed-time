@@ -113,7 +113,7 @@ export class Casting {
   /** Someone who has not had a part lately. Not one of your twins: a part must not be mistaken for the crowd. */
   take(woman, dice) {   // dice: an evening's own rolls (Evening.js), so the same seed picks alike
     const L = this.L, all = (L.npcManager?.npcs || []).filter((n) => n.bt29 && strolls(n, L) && !this.kept.has(n) && (woman == null || !!n.bt29.tpl.female === woman));
-    const score = (n) => (!dice && this.played.has(n.id) ? 0 : 4) + (n.echo?.includes('cut') ? 0 : 2) + (n.deck === 'D' ? 0 : 1.5) + (dice || Math.random)() * 2;
+    const score = (n) => (!dice && this.played.has(n.id) ? 0 : 4) + (n.twinOf != null ? -9 : n.echo?.includes('cut') ? 0 : 2) + (n.deck === 'D' ? 0 : 1.5) + (dice || Math.random)() * 2;
     const n = all.map((o) => [score(o), o]).sort((a, b) => b[0] - a[0])[0]?.[1];
     if (!n) return null;
     this.kept.set(n, { pos: n.pos.clone(), ...Object.fromEntries(KEEP.map((f) => [f, n[f]])) });

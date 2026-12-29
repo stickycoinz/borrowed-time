@@ -159,6 +159,12 @@ export class Mingle {
     return best;
   }
 
+  /** In a match: ask the page that runs the ship for a double or two beside you (Knots.js). */
+  _company(dt, every) {
+    const m = this.L.match, p = this.L.player; if (!m?.on || (this.mixT = (this.mixT || 0) - dt) > 0) return; this.mixT = every;
+    const d = { d: p.currentDeck, x: +p.position.x.toFixed(2), z: +p.position.z.toFixed(2) }; if (m.isHost) m.mixer?.ask(m.me, d); else m.net.ev('mix', d, -1);
+  }
+
   /** Runs before the player moves. Returns true when it drove the player this frame (follow / sit). */
   prepare(dt, k) {
     const L = this.L, p = L.player;
@@ -186,6 +192,7 @@ export class Mingle {
     }
 
     if (this.mode === 'follow') {
+      this._company(dt, 2);
       const n = this.leader;
       if (b || MOVE.some((c) => k[c])) { this.leave(false, 'You drift away from ' + n.name + '.'); return false; }
       // Trail a step behind and to the side of the way they are actually walking. While they stop (or turn on
@@ -244,6 +251,7 @@ export class Mingle {
     const crowd = this._crowd(this.mode === 'blend' ? CROWD_OUT : CROWD_IN);
     if (this.mode === 'blend') {
       if (crowd.length < 2 || p.isRunning) { this.leave(false, 'Out of the crowd.'); this._tip(''); return false; }
+      this._company(dt, 4);
       this._tip('Blended in the crowd   /   B  Follow a guest   ·   L  Sit down');
       return false;
     }
