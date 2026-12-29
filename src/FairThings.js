@@ -109,3 +109,11 @@ export function jewelCase() {
   for (const a of [-1, 1]) for (const b of [-1, 1]) y.box('brass', a * w - 0.014, a * w + 0.014, 0.002, 0.03, b * d - 0.014, b * d + 0.014); y.turn('brass', [[0.001, 0], [0.014, 0], [0.014, 0.006], [0.001, 0.008]], V(0, 0.06, d), 'z', 20).ring('brass', 0.022, 0.004, V(0, 0.112, 0), 'z', 24);
   const g = y.group('Jewel case'); g.rotation.x = -0.12; return g;
 }
+/** What a spoon leaves behind it: crumbs and broken pieces of cheddar, heaped against the tub. */
+export function cheeseCrumbs() {
+  const g = new T.Group(), geo = new T.DodecahedronGeometry(1, 1), p = geo.attributes.position, h = (n) => { const s = Math.sin(n * 91.7) * 43758.5; return s - Math.floor(s); }; g.name = 'Cheese crumbs';
+  for (let i = 0; i < p.count; i++) { const k = 0.72 + 0.42 * h(Math.round(p.getX(i) * 50) * 3 + Math.round(p.getY(i) * 50) * 7 + Math.round(p.getZ(i) * 50) * 13); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } geo.computeVertexNormals();
+  const n = 150, o = new T.InstancedMesh(geo, cloth(0xc69a4e), n), M = new T.Matrix4(), q = new T.Quaternion(), c = new T.Color();
+  for (let i = 0; i < n; i++) { const a = h(i) * 6.283, r = 0.52 * Math.pow(h(i + 200), 0.8), s = 0.008 + 0.034 * Math.pow(h(i + 400), 3); q.setFromEuler(new T.Euler(h(i + 1) * 6, h(i + 2) * 6, h(i + 3) * 6)); M.compose(new T.Vector3(Math.cos(a) * r * 1.5, s * 0.6 + 0.05 * Math.max(0, 1 - r / 0.3) * h(i + 5), Math.sin(a) * r * 0.42), q, new T.Vector3(s * 1.2, s, s)); o.setMatrixAt(i, M); o.setColorAt(i, c.setHSL(0.105, 0.55, 0.5 + 0.16 * h(i + 9))); }
+  o.castShadow = o.receiveShadow = true; g.add(o); return g;
+}

@@ -124,7 +124,7 @@ export class Heat {
   /** Someone saw you steal (or fumble). `seen`: the witnesses. Returns true if anyone will act on it. */
   theft(seen, delay = SHOUT_AFTER) {
     const L = this.L, p = L.player;
-    seen = (seen || []).filter((n) => n && !n.down);
+    seen = (seen || []).filter((n) => n && !n.down && !this.squared(n));
     if (L.hunter && !L.takedown?.busy) seen = L.hunter.theft(seen);   // the detective says nothing (Hunter.js)
     if (!seen.length || L.takedown?.busy) return false;
     this.deck = p.currentDeck; this.where = p.position.clone();
@@ -171,9 +171,12 @@ export class Heat {
     } else if ((c.wait -= dt) <= 0) this.cry = null;
   }
 
+  /** The Fair's guards have been told to look at something else (FairStories4.js, A Share for the Captain). */
+  squared(n) { return !!this.L.run?.squared && n.role === 'guard'; }
+
   _able(n) {
     const L = this.L, p = L.player;
-    return isCrew(n) && !L.match?.theirs(n) && n.visible && !n.down && !n.stashed && !n.stagger && !n.flight && n !== L.takedown?.brig?.guard && n !== L.takedown?.struggle?.n &&
+    return isCrew(n) && !this.squared(n) && !L.match?.theirs(n) && n.visible && !n.down && !n.stashed && !n.stagger && !n.flight && n !== L.takedown?.brig?.guard && n !== L.takedown?.struggle?.n &&
       n.deck === p.currentDeck && Math.abs(n.pos.y - p.position.y) < 1.25;
   }
 
@@ -206,7 +209,7 @@ export class Heat {
     const L = this.L, raid = L.raid, p = L.player;
     if (!raid || p.isHiding) return [];
     const blended = !!raid.blending;
-    return (L.npcManager?.npcs || []).filter(n => n.visible && !n.down && n.deck === p.currentDeck &&
+    return (L.npcManager?.npcs || []).filter(n => n.visible && !n.down && n.deck === p.currentDeck && !this.squared(n) &&
       (!blended || CREW.includes(n.role)) &&
       sees(raid, n, blended ? BLEND_CREW_RANGE : CREW.includes(n.role) ? range + 3 : range * (L.phase?.watch || 1)));   // panicking guests see less
   }

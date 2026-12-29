@@ -175,7 +175,7 @@ export class Lens {
     if (!n) return [];
     if (this.living?.mode === 'live') {
       const at = this.pocket(n), me = this.r.p.position, watch = this.living.phase.watch;
-      return this.r.npcs.npcs.filter((o) => noticesLift(this.r.c, o, n, me, at, watch));
+      return this.r.npcs.npcs.filter((o) => !(o.role === 'guard' && this.living.run?.squared) && noticesLift(this.r.c, o, n, me, at, watch));
     }
     const saved = this.key.position.clone();
     this.key.position.copy(this.pocket(n));
