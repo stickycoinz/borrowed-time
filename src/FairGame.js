@@ -15,7 +15,8 @@ const START = [-122, 0, 3, Math.PI / 2, 'Fair'];   // off the Englewood train, f
 export const FAIR_FROM = [START[0], START[2], START[3], START[4]];
 const nothing = () => {}, still = (o, ...names) => { for (const n of names) if (o && typeof o[n] === 'function') o[n] = nothing; };
 
-export function installFair({ living: L, shipLoader: s, lighting, npcManager: M, player, hud, scene }) {
+export function installFair({ living: L, shipLoader: s, lighting, npcManager: M, player, hud, scene, fx }) {
+  s.level = () => fx.quality;
   // ---- the ship's own business
   const fresh = L._freshRun.bind(L);
   L._freshRun = () => { const r = fresh(); Object.defineProperty(r, 'clockSec', { get: () => 0, set: nothing, enumerable: true }); r.fairSec = 0; return r; };

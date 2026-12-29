@@ -2,6 +2,7 @@ import { THREE as T, loadGLB } from './three.js?v=20261223-wheel1';
 import { lampPool, welded } from './Kit.js?v=20261223-wheel1';
 import { beamOf, spray, stirAir } from './FairAir.js?v=20261223-wheel1';
 import { floors, transoms } from './FairFabric.js?v=20261223-wheel1';
+import { mirrors } from './FairMirror.js?v=20261223-wheel1';
 import { PLAIN, rides } from './FairRides.js?v=20261223-wheel1';
 import { fairMaterial } from './FairLook.js?v=20261223-wheel1';
 import { strongRoom } from './FairVault.js?v=20261223-wheel1';
@@ -74,6 +75,7 @@ export async function openFair(s) {
         if (!o.isMesh) return;
         let q = o, name = ''; const line = []; while (q && q !== gltf.scene) { name = q.name || name; line.unshift(q); q = q.parent; } name = name.replace(/_/g, ' ');
         if (/^Moving bench/.test(name) || id === 'Fair.scenery' && PLAIN.test(name)) return;
+        if (line.some((n) => /^Partition.mirror/.test(n.name))) return;   // FairMirror.js
         // Things that are modelled here instead: the iron doors, the coat stands, and all that is in the vault.
         let own = o; while (own && !/^(Trim.vault.(door.leaf|dial|door.frame)|Vault.door.frame|Art.case|Coin.rack|Counting.table|Deposit.boxes|Jewel.trays|Trim.coin.sacks|Trim.gold.bars|Trim.furnishing.notice.Fair.?vault|Furnishing.coat.stand)/.test(own.name)) own = own.parent; if (own) { if (/coat/.test(own.name)) pegs.add(own); return; }
         own = o; let kind = null; while (own && !(kind = /^(?:Furnishing|Trim.office).(palm|desk.lamp)/.exec(own.name))) own = own.parent;
@@ -96,6 +98,7 @@ export async function openFair(s) {
       for (const o of pegs) hangers(s, g, o);
       for (const k in swap) g.add(...stood(k, [...swap[k].values()]));
       if (id === 'Fair.admin') { s.strong = strongRoom(s); g.add(s.strong.g); }
+      if (id === 'Fair.midway') g.add(s.glasses = mirrors([[-236, -40.06, -226, -40.05], [-220.06, -40, -220.05, -30], [-230, -36.06, -220, -36.05]], () => s.level?.() ?? 2));
       if (id === 'Fair.sidewalk') benches(s, g, gltf);
       if (id === 'Fair.scenery') g.add(...await rides(s));
       // The doors of a floor hang with the first chunk that has its walls.
