@@ -28,7 +28,7 @@ const CSS = `#btDeal{position:absolute;left:22px;top:62px;width:228px;box-sizing
 #btNear{position:fixed;inset:0;z-index:27;pointer-events:none;opacity:0;transition:opacity .7s;box-shadow:inset 0 0 90px 6px rgba(120,22,12,.42)}#btNear.on{opacity:.75}#btNear.run{opacity:1}
 #btPaid{position:absolute;top:236px;right:26px;min-width:206px;box-sizing:border-box;padding:10px 14px 11px;font-size:14px;line-height:1.55;opacity:0;transition:opacity .3s;${PLATE};border-left:3px solid #e8c67c}#btPaid.on{opacity:1}
 #btPaid h4{margin:0 0 3px;display:flex;justify-content:space-between;gap:20px;font-size:18px;font-weight:700;color:#fff}#btPaid p{margin:0;display:flex;justify-content:space-between;gap:20px}#btPaid i{font-style:normal;color:#e8c67c}
-body.gl:has(#btDeal:not([hidden])) .ar-sound-badge{top:176px}body.gl:has(#btDeal:not([hidden])) #btMedal#btMedal{top:206px}body.bt-take :is(#btDeal,#btPaid){visibility:hidden}
+body.gl:has(#btDeal:not([hidden])) .ar-sound-badge{top:176px}body.gl:has(#btDeal:not([hidden])) #btMedal#btMedal{top:236px}body.bt-take :is(#btDeal,#btPaid){visibility:hidden}body.gl:has(#btPaid.on) #stylePay{margin-top:128px}@media(max-height:760px){body:has(#btPaid.on) #arms{visibility:hidden}}
 @media(max-height:470px){#btDeal{top:56px;padding:6px;grid-template-columns:44px 1fr 42px}#btDeal canvas{width:44px;height:55px}#btDeal svg{width:42px;height:42px}#btPaid{top:180px}}`;
 
 export class Contracts {
@@ -108,7 +108,7 @@ export class Contracts {
     const t = L.force?.mine; if (t?.a.me && t.d.s != null) { if (this.take?.of !== t) this.take = { of: t, s: t.d.s, calm: this.calm }; this.take.seen = [...t.seen].filter((w) => w.remote == null).length; this.take.t = now(); }
     if ((this.t -= dt) > 0) return; const step = 0.1 - this.t; this.t = 0.1; if (this.M.isHost) this._give(); if (live) this._innocent();
     const r = this.R.list.get(this.target), show = live && !!r && !r.dead && !r.left && !this.R.dying; this.box.hidden = !(show || this.near && live); this.box.classList.toggle('none', !show);
-    for (const e of [this.pic, this.cap, this.what, this.ring]) e.style.display = show ? '' : 'none'; if (show) this._point(r.n); this._hunter(live && !this.R.dying && !this.R.safe, step);
+    for (const e of [this.pic, this.cap, this.what, this.ring]) e.style.display = show ? '' : 'none'; L.dealBox = this.box.hidden ? null : { right: this.box.offsetLeft + this.box.offsetWidth + 6, bottom: this.box.offsetTop + this.box.offsetHeight + 6 }; if (show) this._point(r.n); this._hunter(live && !this.R.dying && !this.R.safe, step);
   }
   _point(n) {
     const p = this.L.player, a = DECKS.indexOf(n.deck), b = DECKS.indexOf(p.currentDeck), d = flat(n.pos, p.position), f = this.L.tpCam.getForwardXZ(), x = n.pos.x - p.position.x, z = n.pos.z - p.position.z, other = n.deck !== p.currentDeck;
@@ -124,7 +124,8 @@ export class Contracts {
     for (const s of on ? this.hunters : []) {
       const r = this.R.list.get(s), n = r?.n; if (!r || r.dead || r.left || r.done || n.stashed) continue; const d = flat(n.pos, p.position), same = n.deck === p.currentDeck && Math.abs(n.pos.y - p.position.y) < 1.5, run = n.huntSpeed > RUN, clear = same && d < 18 && (d < 3 || L.raid?.clear?.(p.position, n.pos));
       const w = this.ways.get(s) || { ran: 0, by: 0, told: -1e9 }; this.ways.set(s, w); w.ran = run ? w.ran + dt : 0; w.by = clear && d < WARN && !run ? w.by + dt : Math.max(0, w.by - dt * 0.5);
-      if (clear && w.ran > DASH && d < SHOUT) level = 2; else if (w.by > LONG && t - w.told > 45000) { w.told = t; w.by = 0; this.uneasy = t + 4000; }
+      const was = w.d ?? d, nearer = was - d > 0.12; w.d = was + (d - was) * 0.2;   // running, and towards you
+      if (clear && w.ran > DASH && d < SHOUT && (nearer || this.near === 2 || d < 2)) level = 2; else if (w.by > LONG && t - w.told > 45000) { w.told = t; w.by = 0; this.uneasy = t + 4000; }
       const h = this.hot?.s === s ? this.hot : null; if (clear && run && d < 12) { if (!h) this.hot = { s, chased: dt, gone: 0 }; else { h.chased += dt; h.gone = 0; } }
       else if (h) { h.gone = clear && d < 18 ? 0 : h.gone + dt; if (h.gone > 8) { this.hot = null; if (h.chased > 1.5 && t - this.paidLost > 45000 && !this.R.finished) { this.paidLost = t; this._card('You lost them', [['Got away from your hunter', PAY.lost]]); } } }
     }
@@ -146,7 +147,8 @@ export class Contracts {
     const key = JSON.stringify([k.b, k.t, k.s, k.h]); if (this.pics.get(seat)?.key === key) return;
     try {
       const actor = new BT29Actor(await loadBT29(k.b), k.t, { ...k.h }, k.s), scene = new T.Scene(), g = this.M.renderer, W = 248, H = 312; actor.update(0.4, 0); actor.update(0.4, 0); scene.add(actor.model);
-      const sun = new T.DirectionalLight('#ffe2b8', 1.15), rim = new T.DirectionalLight('#9fb6c8', 0.7); sun.position.set(-1.4, 2.6, 2.4); rim.position.set(2, 2, -1.5); scene.add(sun, rim, new T.HemisphereLight('#fff1dc', '#4a3a2c', 0.42)); scene.environment = this.M.scene.environment; scene.environmentIntensity = 0.45; scene.background = new T.Color('#2a211a');
+      const c0 = new T.Color(k.s ?? 0xd9a989), dark = Math.min(1, Math.max(0, 1 - (0.2126 * c0.r + 0.7152 * c0.g + 0.0722 * c0.b) / 0.3));   // a dark face is lit until it can be read as easily as a pale one
+      const sun = new T.DirectionalLight('#ffe2b8', 1.15 + 3.2 * dark), rim = new T.DirectionalLight('#9fb6c8', 0.7); sun.position.set(-1.4, 2.6, 2.4); rim.position.set(2, 2, -1.5); scene.add(sun, rim, new T.HemisphereLight('#fff1dc', '#4a3a2c', 0.42 + 1.5 * dark)); scene.environment = this.M.scene.environment; scene.environmentIntensity = 0.45; scene.background = new T.Color('#4a3c2f');
       scene.updateMatrixWorld(true); const head = new T.Vector3().setFromMatrixPosition(actor.bones.Head.matrixWorld), cam = new T.PerspectiveCamera(22, W / H, 0.1, 10); cam.position.set(head.x + 0.42, head.y + 0.06, head.z + 1.75); cam.lookAt(head.x, head.y - 0.03, head.z);
       const rt = new T.WebGLRenderTarget(W, H, { colorSpace: T.SRGBColorSpace, samples: 4 }), was = g.getRenderTarget(), sh = g.shadowMap.autoUpdate; g.shadowMap.autoUpdate = false; g.setRenderTarget(rt); g.clear(); g.render(scene, cam); const px = new Uint8Array(W * H * 4); g.readRenderTargetPixels(rt, 0, 0, W, H, px); g.setRenderTarget(was); g.shadowMap.autoUpdate = sh;
       const big = el('canvas', { width: W, height: H }), c = big.getContext('2d'), im = c.createImageData(W, H); for (let y = 0; y < H; y++) im.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4); for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255; c.putImageData(im, 0, 0);

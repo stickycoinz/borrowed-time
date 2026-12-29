@@ -114,6 +114,7 @@ export function makeRooms({ log = console.log, lan = null, quiet = QUIET, code: 
 
   function message(r, s, d, bin) {
     if (r.seats[s.seat] !== s) return;
+    if (s.state === 'watch' && (bin || !/"t":"(hb|leave|look|ready|again)"/.test(dec.decode(d.subarray(0, 60))))) return;   // left behind: nothing they send reaches the ship
     if (bin) {
       const k = d[0], lim = BIN[k];
       if (!lim) return foul(s, r, 'bin' + k, 'unknown'); if (d.length > lim[0]) return foul(s, r, 'bin' + k, d.length + ' bytes');

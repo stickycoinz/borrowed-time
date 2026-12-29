@@ -67,12 +67,13 @@ export class Lobby {
       li.append(el('b', { textContent: s ? s.name + (i === me ? ' (you)' : '') : 'Empty place' }), el('span', { textContent: !s ? '' : !s.on ? 'Connection lost' : i === r.host ? 'Starts the match' : s.ready ? 'Ready' : 'Not ready' })); list.append(li);
     }
     const copy = this.button('btnCopy', 'Copy the link', 'ls-ghost-btn', () => { const show = () => this.say('Send them this: ' + link); navigator.clipboard ? navigator.clipboard.writeText(link).then(() => this.say('Link copied · ' + link), show) : show(); });   // browsers keep the clipboard from plain network addresses
+    const late = hosting ? r.seats.filter((s) => s.on && !s.ready && s.seat !== r.host) : [], who = late.map((s) => s.seat).join(); if (this.sure !== who) this.sure = null;
+    const names = late.map((s) => s.name), list2 = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0], set = () => { if (!late.length || this.sure === who) { this.sure = null; this.act.start(); } else { this.sure = who; this.show(this.room, me); } };
     const focus = document.activeElement?.id;
-    this.box.replaceChildren(el('h2', { textContent: 'Play together' }), el('p', { textContent: 'Tell the others this code, or send them the link.' }), el('div', { className: 'code', id: 'btCodeShown', textContent: r.code }), copy, list,
-      el('div', { className: 'row' }, hosting ? this.button('btnStart', ready > 1 ? 'Set out with ' + ready + ' players' : 'Set out alone', 'ls-primary-btn', () => this.act.start()) : this.button('btnReady', mine?.ready ? 'Not ready after all' : 'Ready', 'ls-primary-btn', () => this.act.ready(!mine?.ready)),
+    this.box.replaceChildren(el('h2', { textContent: 'Play together' }), el('p', { textContent: 'Tell the others this code, or send them the link.' }), el('div', { className: 'code', id: 'btCodeShown', textContent: r.code }), copy, list, this.line = el('p', { className: 'say', textContent: this.sure ? list2 + (late.length > 1 ? ' are' : ' is') + ' not ready. Ask them to press Ready, or go without them.' : hosting ? late.length ? 'Waiting for ' + list2 + ' to press Ready.' : 'Anybody who is not ready stays behind.' : 'Your clothes are what the others will see. Change them before you join.' }),
+      el('div', { className: 'row' }, hosting ? this.button('btnStart', this.sure ? 'Leave them behind' : ready > 1 ? 'Set out with ' + ready + ' players' : 'Set out alone', 'ls-primary-btn', set) : this.button('btnReady', mine?.ready ? 'Not ready after all' : 'Ready', 'ls-primary-btn', () => this.act.ready(!mine?.ready)),
         ...(this.act.skills ? [this.button('btnSkills', 'Skills', 'ls-ghost-btn', () => { this.tree = true; this.show(this.room, me); })] : []),
-        this.button('btnLeave', 'Leave', 'ls-ghost-btn', () => this.act.leave())),
-      this.line = el('p', { className: 'say', textContent: hosting ? 'Anybody who is not ready stays behind.' : 'Your clothes are what the others will see. Change them before you join.' }));
+        this.button('btnLeave', 'Leave', 'ls-ghost-btn', () => this.act.leave())));
     if (focus) document.getElementById(focus)?.focus();
   }
   counting(text) { this.count.hidden = !text; if (text) this.count.textContent = text; }
