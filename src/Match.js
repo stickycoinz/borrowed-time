@@ -302,7 +302,7 @@ export class Match {
   // ---------------------------------------------------------------- after the ship has moved
   after(dt) {
     if (!this.on) return;
-    const t = now(); this._claims(); this.world.after(dt); this.pvp.after(dt); if (this.net.isHost) this.mixer.after();
+    const t = now(); this._claims(); this.world.after(dt); this.pvp.after(dt); if (this.net.isHost) this.mixer.after(dt);
     if (t - this.tPose >= POSE_MS) { this.tPose = t; this._sendMe(t); }
     if (t - this.tPeople >= PEOPLE_MS) { this.tPeople = t; this._sendPeople(t); }
   }

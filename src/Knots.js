@@ -13,7 +13,7 @@ const ORDER = ['D', 'C', 'B', 'A', 'Boat', 'E'];               // where players 
 const PACE = 1.5, SPREAD = 0.25;                               // m/s: guests walk on a little in a match, and players a little less (CharacterController.pace)
 export const PLAYER_PACE = 1.7;
 const BELOW = 6;                                               // guests of the Boat Deck who spend a match on D instead: hardly anybody strolls there who could be a double
-const COMES = 22, NEAR = 4.5, COMPANY = 2, STAYS = 25, AGAIN = 3000;   // metres, metres, doubles beside you, seconds after you leave, ms
+const COMES = 22, NEAR = 4.5, COMPANY = 2, SEATED = 3, TABLES = 7, STAYS = 25, AGAIN = 3000;   // metres, metres, doubles beside you, seconds after you leave, ms
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Which player each guest is a whole double of: Map guest -> index into players. The same on every page. */
@@ -65,7 +65,7 @@ export function evenPace(M) {
   for (const n of M.npcs) if (n.role === 'passenger' && n.remote == null) { n.speed0 ??= n.speed; n.speed = PACE + hash01(n.id, 91) * SPREAD; }
 }
 /** The match is over: their own walk again. After NPCManager.resetVoyage has put the rest back. */
-export function asBefore(M) { for (const n of new Set([...M.npcs, ...(M.reserve || [])])) if (n.speed0 != null) { n.speed = n.speed0; n.speed0 = null; n.mix = null; if (n.first && !n.seated && !n.isStaticCrowd && !n.transit) { n.routine = n.first.routine; n.deck = n.first.deck; n.pos.copy(n.first.pos); n.root.position.copy(n.pos); n.stopIdx = 0; n.waitTimer = 0; n._leg = null; } } }
+export function asBefore(M) { for (const n of new Set([...M.npcs, ...(M.reserve || [])])) if (n.speed0 != null) { if (n.mix?.chair) n.seated = n.isStaticCrowd = false; n.speed = n.speed0; n.speed0 = null; n.mix = null; if (n.first && !n.seated && !n.isStaticCrowd && !n.transit) { n.routine = n.first.routine; n.deck = n.first.deck; n.pos.copy(n.first.pos); n.root.position.copy(n.pos); n.stopIdx = 0; n.waitTimer = 0; n._leg = null; } } }
 
 /** In a match: can any player see this place? Nobody may be put there, or taken away, while they can. */
 export function inView(m, deck, p) {
@@ -84,24 +84,43 @@ export class Mixer {
     if (!(i >= 0) || M.evacuating || !Number.isFinite(d?.x) || !Number.isFinite(d?.z) || !Number.isFinite(y)) return;
     const at = { x: d.x, y, z: d.z }, all = M.npcs.filter((n) => n.twinOf === i && !n.down && !n.dead && !n.stashed), here = (n) => n.deck === d.d && Math.abs(n.pos.y - y) < 1.2;
     for (const n of all) if (n.mix?.seat === seat && here(n) && (flat(n.mix, at) < NEAR || flat(n.pos, at) < COMES)) {
-      n.mix.till = t + STAYS * 1000; if (flat(n.mix, at) < 2.6) continue;
+      n.mix.till = t + STAYS * 1000; if (n.mix.chair) continue;
+      if (d.s) { const c = this._chair(n, at, d.d); if (c) { n.mix.chair = c.m; this._send(n, c.to, y, d.d); } continue; }
+      if (flat(n.mix, at) < 2.6) continue;
       const to = this._place(n, at, d.d); if (to) this._send(n, to, y, d.d);   // you are walking with somebody: so are they
     }
-    if (t - (this.last.get(seat) ?? -1e9) < AGAIN || all.filter((n) => n.mix ? n.mix.seat === seat && here(n) && (flat(n.mix, at) < NEAR || flat(n.pos, at) < COMES) : here(n) && flat(n.pos, at) < NEAR).length >= COMPANY) return; this.last.set(seat, t);
+    if (t - (this.last.get(seat) ?? -1e9) < AGAIN || all.filter((n) => d.s ? n.mix ? n.mix.seat === seat && n.mix.chair && flat(n.mix, at) < TABLES + 1 : here(n) && n.seated && flat(n.pos, at) < TABLES : n.mix ? n.mix.seat === seat && here(n) && (flat(n.mix, at) < NEAR || flat(n.pos, at) < COMES) : here(n) && flat(n.pos, at) < NEAR).length >= (d.s ? SEATED : COMPANY)) return; this.last.set(seat, t);
     const idle = all.filter((n) => n.owner == null && !n.mix && !n.talking && !this.match._part(n)), free = idle.filter((n) => strolls(M, n)), by = free.filter((n) => here(n) && flat(n.pos, at) < COMES).sort((a, b) => flat(a.pos, at) - flat(b.pos, at));
     let n = by[0], moved = false;
     if (!n) {   // none of them on this deck: one comes round a corner that nobody has in view
       n = free.find((q) => !this._seen(q.deck, q.pos)) || FAIR && idle.find((q) => (q.seated || q.isStaticCrowd) && !q.casinoGuest && !q.transit && !this._seen(q.deck, q.pos)); if (!n) return;
-      let p = null; for (let k = 0, plans = 0; k < 40 && plans < 3 && !p; k++) {
+      // somewhere guests walk to anyway: they can get here from there
+      let p = null; const stops = M.npcs.flatMap((q) => q.deck === d.d && q.role === 'passenger' && !q.mix && !q.seated ? (q.routine || []).filter((r) => r.pos && Math.abs(r.pos[1] - y) < 0.5 && (!r.deck || r.deck === d.d)).map((r) => ({ x: r.pos[0], y, z: r.pos[2] })) : []).filter((q) => flat(q, at) > 5 && flat(q, at) < 30).sort((u, w) => flat(u, at) - flat(w, at));
+      for (let k = 0; k < stops.length && !p; k++) { const [x, z] = M._nearestFree(stops[k].x, y, stops[k].z), q = { x, y, z }; if (M._free(x, y, z) && !M.npcs.some((o) => o.deck === d.d && !o.stashed && flat(o.pos, q) < 0.8) && !this._seen(d.d, q)) p = q; }
+      for (let k = 0, plans = 0; k < 40 && plans < 3 && !p; k++) {
         const a = Math.random() * 6.283, r = FAIR && k > 14 ? 35 + Math.random() * 9 : 6 + Math.random() * 14, q = { x: at.x + Math.sin(a) * r, y, z: at.z + Math.cos(a) * r };
         if (M._free(q.x, y, q.z) && !this._seen(d.d, q)) { plans++; if (M._clear(y, q.x, q.z, at.x, at.z) || M._plan(q, at.x, at.z)) p = q; }
       }
       if (!p) return; moved = true; n.deck = d.d; n.pos.set(p.x, y, p.z); n.root.position.copy(n.pos); n.path = null; if (n.seated || n.isStaticCrowd) { n.seated = n.isStaticCrowd = false; n.seatHipFixed = undefined; if (n.bt29) n.bt29.seatStyle = n.bt29.seatHip = null; }
     }
-    const to = this._place(n, at, d.d) || (moved ? [at.x, at.z, 0] : null); if (!to) return;
-    n.mix = { seat, routine: moved ? this._stay(n, d.d, y) : n.routine, stopIdx: moved ? 0 : n.stopIdx, till: t + STAYS * 1000 };
+    const c = d.s && this._chair(n, at, d.d), to = c ? c.to : this._place(n, at, d.d) || (moved ? [at.x, at.z, 0] : null); if (!to) return;
+    n.mix = { seat, chair: c ? c.m : null, routine: moved ? this._stay(n, d.d, y) : n.routine, stopIdx: moved ? 0 : n.stopIdx, till: t + STAYS * 1000 };
     this._send(n, to, y, d.d); this.out.add(n); this.log.push([seat, n.id, d.d, moved ? 'from elsewhere' : 'strolled']);
   }
+  /** A free chair, at your table or the ones beside it, and where to stand to take it. */
+  _chair(n, at, deck) {
+    const m = this.match, M = m.M, taken = [at, m.L.player.position, ...[...m.rivals.values()].map((r) => r.n.pos), ...M.npcs.filter((q) => q !== n && q.deck === deck && !q.stashed && (q.seated || q.dead)).map((q) => q.pos)], held = new Set(M.npcs.map((q) => q.mix?.chair).filter(Boolean));
+    const s = M.shipLoader.data.markers.filter((q) => q.kind === 'seat' && q.deck === deck && !held.has(q) && Math.abs(q.pos[1] - at.y) < 1.2).map((q) => [Math.hypot(q.pos[0] - at.x, q.pos[2] - at.z), q]).filter(([r, q]) => r < TABLES && !taken.some((p) => Math.hypot(p.x - q.pos[0], p.z - q.pos[2]) < 0.5)).sort((a, b) => a[0] - b[0])[0]?.[1]; if (!s) return null;
+    const h = s.heading || 0, [x, z] = M._nearestFree(s.pos[0] + Math.sin(h) * 0.7, at.y, s.pos[2] + Math.cos(h) * 0.7); return { m: s, to: [x, z, h + Math.PI] };
+  }
+  /** There: down into the chair. */
+  _sit(n, dt) {
+    const x = n.mix, m = x.chair; if (n.seated || !m) return; if (!x.down && flat(n.pos, x) > 0.85) return;
+    if (!x.down) { x.down = 0.001; x.from = [n.pos.x, n.pos.z]; n.isStaticCrowd = true; n.huntSpeed = 0; }
+    x.down = Math.min(1, x.down + dt * 2); n.pos.x = x.from[0] + (m.pos[0] - x.from[0]) * x.down; n.pos.z = x.from[1] + (m.pos[2] - x.from[1]) * x.down; n.facing = n.model.rotation.y = (m.heading || 0) + Math.PI;
+    if (x.down === 1) { n.pos.y = m.pos[1]; n.seated = true; if (n.bt29) n.bt29.seatStyle = n.bt29.seatHip = null; }
+  }
+  _rise(n) { const x = n.mix; if (!x?.down) return; n.seated = n.isStaticCrowd = false; n.pos.x = x.x; n.pos.z = x.z; }
   _place(n, at, deck) {
     const M = this.match.M, y = at.y, people = [...M.npcs.filter((q) => q !== n && q.deck === deck && !q.stashed).map((q) => q.mix || q.pos), at];
     for (let k = 0; k < 24; k++) {
@@ -119,5 +138,5 @@ export class Mixer {
     const gs = this.match.M.knots?.[deck]; if (!gs?.length) return [{ pos: [n.pos.x, y, n.pos.z], deck, heading: 0, wait: 12 }, { pos: [n.pos.x, y, n.pos.z], deck, heading: 1.5, wait: 9 }];
     return [0, 1].map((k) => { const g = gs[(n.id + k) % gs.length], a = n.id * 2.4, [x, z] = this.match.M._nearestFree(g.x + Math.sin(a) * 1.2, y, g.z + Math.cos(a) * 1.2); return { pos: [x, y, z], deck, heading: Math.atan2(g.x - x, g.z - z), wait: 15 + n.id % 9 }; });
   }
-  after() { const t = performance.now(), gone = this.match.M.evacuating; for (const n of this.out) if (!n.mix) this.out.delete(n); else if (t > n.mix.till || gone) { if (!gone) { n.routine = n.mix.routine; n.stopIdx = n.mix.stopIdx % n.routine.length; n._leg = null; n.waitTimer = 0; } n.mix = null; this.out.delete(n); } }
+  after(dt = 0.016) { const t = performance.now(), gone = this.match.M.evacuating; for (const n of this.out) if (!n.mix) this.out.delete(n); else if (n.dead) { n.mix = null; this.out.delete(n); } else if (t > n.mix.till || gone) { this._rise(n); if (gone) n.leaveAt = (this.match.M.evacClock || 0) + 1; if (!gone) { n.routine = n.mix.routine; n.stopIdx = n.mix.stopIdx % n.routine.length; n._leg = null; n.waitTimer = 0; } n.mix = null; this.out.delete(n); } else this._sit(n, dt); }
 }

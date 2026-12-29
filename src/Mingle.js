@@ -164,7 +164,7 @@ export class Mingle {
   /** In a match: ask the page that runs the ship for a double or two beside you (Knots.js). */
   _company(dt, every) {
     const m = this.L.match, p = this.L.player; if (!m?.on || (this.mixT = (this.mixT || 0) - dt) > 0) return; this.mixT = every;
-    const d = { d: p.currentDeck, x: +p.position.x.toFixed(2), z: +p.position.z.toFixed(2) }; if (m.isHost) m.mixer?.ask(m.me, d); else m.net.ev('mix', d, -1);
+    const d = { d: p.currentDeck, x: +p.position.x.toFixed(2), z: +p.position.z.toFixed(2), s: this.mode === 'sit' ? 1 : 0 }; if (m.isHost) m.mixer?.ask(m.me, d); else m.net.ev('mix', d, -1);
   }
 
   /** Runs before the player moves. Returns true when it drove the player this frame (follow / sit). */

@@ -17,6 +17,7 @@ const RUN = 2.2, FIRST = 15000;
 export const PAY = { contract: 400, unseen: 200, patient: 150, poison: 250, revenge: 200, other: 100, hunter: 200, stopped: 250, lost: 100 };
 const REST = { done: 12000, taken: 6000, stopped: 15000, innocent: 20000, left: 4000 };
 const SAY = { taken: 'Somebody else got to your target first', stopped: 'Your target got the better of you · Contract lost', innocent: 'That was not your target · Contract lost', left: (FAIR ? 'Your target has left the Fair' : 'Your target is off the ship') + ' · Another contract is coming' };
+const SITTING = 14;   // somebody at a table: the ring is full, and says no more, for the whole room
 const NEAR = 8, HEARD = 14, WARN = 6, LONG = 10, SHOUT = 14, DASH = 0.35, STUN = new Set(['heavy', 'bottle', 'tray']);
 const now = () => performance.now(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), money = (n) => '$' + n.toLocaleString('en-US');
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
@@ -112,11 +113,11 @@ export class Contracts {
   }
   /** They are somewhere in the arc, and hardly ever in the middle of it: a line straight at them would undo every disguise. */
   _point(n) {
-    const p = this.L.player, a = DECKS.indexOf(n.deck), b = DECKS.indexOf(p.currentDeck), d = flat(n.pos, p.position), f = this.L.tpCam.getForwardXZ(), x = n.pos.x - p.position.x, z = n.pos.z - p.position.z, other = n.deck !== p.currentDeck;
-    const name = FAIR ? floorName(n.deck) : n.deck === 'Boat' ? 'Boat Deck' : n.deck === 'Lower' ? 'Lower deck' : n.deck === 'Fair' ? 'The Fair' : n.deck + ' Deck', say = other ? name + (a < 0 || b < 0 ? '' : a > b ? ', above' : ', below') : d < NEAR ? 'Very close' : d < 20 ? 'Close' : d < 45 ? 'Not far' : 'A long way off';
+    const p = this.L.player, a = DECKS.indexOf(n.deck), b = DECKS.indexOf(p.currentDeck), d = flat(n.pos, p.position), near = n.seated ? SITTING : NEAR, f = this.L.tpCam.getForwardXZ(), x = n.pos.x - p.position.x, z = n.pos.z - p.position.z, other = n.deck !== p.currentDeck;
+    const name = FAIR ? floorName(n.deck) : n.deck === 'Boat' ? 'Boat Deck' : n.deck === 'Lower' ? 'Lower deck' : n.deck === 'Fair' ? 'The Fair' : n.deck + ' Deck', say = other ? name + (a < 0 || b < 0 ? '' : a > b ? ', above' : ', below') : d < near ? 'Very close' : d < 20 ? 'Close' : d < 45 ? 'Not far' : 'A long way off';
     if (this.what.textContent !== say) this.what.textContent = say;
     const lift = other && a >= 0 && b >= 0; this.step.setAttribute('transform', a > b ? '' : 'rotate(180)'); this.step.style.display = lift ? '' : 'none';
-    const turn = Math.atan2(x * -f.z + z * f.x, x * f.x + z * f.z), half = !other && d < NEAR ? 3.13 : other ? 0.3 : Math.min(1.5, 0.24 + 7 / d), off = this.skew = other || d < NEAR ? 0 : half * 0.8 * Math.sin(now() / 5300 + this.serial * 2.1 + (this.target ?? 0) * 1.7) * Math.cos(now() / 13700 + this.serial), at = (h) => (Math.sin(h + off) * 21).toFixed(3) + ' ' + (-Math.cos(h + off) * 21).toFixed(3);
+    const turn = Math.atan2(x * -f.z + z * f.x, x * f.x + z * f.z), half = !other && d < near ? 3.13 : other ? 0.3 : Math.min(1.5, 0.24 + 7 / d), off = this.skew = other || d < near ? 0 : half * 0.8 * Math.sin(now() / 5300 + this.serial * 2.1 + (this.target ?? 0) * 1.7) * Math.cos(now() / 13700 + this.serial), at = (h) => (Math.sin(h + off) * 21).toFixed(3) + ' ' + (-Math.cos(h + off) * 21).toFixed(3);
     this.arc.setAttribute('d', 'M' + at(turn - half) + 'A21 21 0 ' + (half > Math.PI / 2 ? 1 : 0) + ' 1 ' + at(turn + half)); this.arc.style.opacity = other ? 0.55 : 1;
   }
   /** Is whoever is after me close by, and did I just get away from them? */
