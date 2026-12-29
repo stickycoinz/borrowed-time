@@ -7,6 +7,7 @@
 import { FairErrands } from './FairErrands.js?v=20261223-wheel1';
 import { FairPlay, FairQuarrel, DARK } from './FairPlay.js?v=20261223-wheel1';
 import { POOL as POOL2, TALK as TALK2 } from './FairStories2.js?v=20261223-wheel1';
+import { POOL as POOL3, TALK as TALK3 } from './FairStories3.js?v=20261223-wheel1';
 
 const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z);
 const GATE = [-180, -68.4], CAR = [1, 0, 2];      // which seat each of three takes
@@ -132,7 +133,7 @@ class RoundAndRound extends FairPlay {
       yield* this.hand(a, b, 'parcel'); if (this.thing('parcel').holder !== b) { yield* this._lostIt(a, b); return; } this.carry(b); this.rest(a);
     }
     const x = this.thing('parcel');
-    if (tw === 'impostor') { yield this.wait(3); if (!this.gone('gus')) { yield this.go('gus', ['Fair', STOPS[3][0] + 1.3, STOPS[3][1], -Math.PI / 2], 1.6, false, 10); yield* this.talkOver(['vera', null, 'Pinkerton’s, Mr Adler. The real one is a brunette.'], ['gus', null, 'I never saw that parcel in my life.']); this.flee('gus', 2.5); } this.stage = 'done'; this.note('Vera Stone is not Vera Stone, and has the parcel'); this.go('vera', ['Fair', -82.5, -6.8, 0]); this.people.vera.leave = 230; this.close(''); this.go('vera', ['Fair', -82.5, -2.8, 0]); return; }
+    if (tw === 'impostor') { yield this.wait(3); if (!this.gone('gus')) { yield this.go('gus', ['Fair', STOPS[3][0] + 1.3, STOPS[3][1], -Math.PI / 2], 1.6, false, 10); yield* this.talkOver(['vera', null, 'Pinkerton’s, Mr Adler. The real one is a brunette.'], ['gus', null, 'I never saw that parcel in my life.']); this.flee('gus', 2.5); } this.stage = 'done'; this.note('Vera Stone is not Vera Stone, and has the parcel'); this.go('vera', ['Fair', -82.5, -6.8, 0], 1.35, true); this.people.vera.leave = 230; this.close(''); this.go('vera', ['Fair', -82.5, -2.8, 0]); return; }
     yield this.ride('vera', STOPS[4][0]);
     if (tw === 'warning') { this.n('vera').gesture = 2; yield this.wait(2); this.carry(null); yield* this.talkOver(['vera', null, 'It is a watch. It has stopped.'], ['vera', null, 'It has my name in it. Tonight, and my name.']); x.holder = 'hidden'; x.spot = { deck: 'Fair', x: this.n('vera').pos.x, z: this.n('vera').pos.z }; this.flee('vera', 2.6); this.close('the parcel was a warning, and Vera Stone runs with everything she has'); this.people.vera.leave = 0; return; }
     yield this.say('vera', null, 'All the way round, and nobody any the wiser.'); this.close('the parcel goes all the way round to Vera Stone'); this.people.vera.leave = DARK; if (x.holder === 'vera') this.carry('vera');
@@ -318,6 +319,7 @@ const TALK = {
   parcel: { when: ['before', 'round', 'offering'], row: ['Do they give out parcels on the moving pavement? I have seen the same one go by with two different people.', ['Perhaps it is lost property.', 'Then why did they both ask whether it was the slow side?'], ['Out on the long pier?', 'That is the one. I stood in somebody’s place and got such a look.'], ['What was in it?', 'I am not that sort of person. Are you?']] },
   coat: { when: ['before', 'hung', 'alone'], row: ['The treasurer takes his coffee in Old Vienna. He sat us further off so that he could see his own coat.', ['It must be a good coat.', 'It is a brown one. I have seen better on a scarecrow.'], ['The treasurer of the whole Fair?', 'So the waiter says. The waiter says a great deal.'], ['Is he there now?', 'You ask that very quickly.']] },
   ...TALK2,
+  ...TALK3,
   guest: { when: ['before', 'asked', 'away', 'warned'], row: ['A doctor asked my niece whether she was travelling alone. So polite. He lets rooms in Englewood.', ['I hope she said no.', 'I said it for her. He only bowed, and went on to the next girl.'], ['Where in Englewood?', 'Over a drugstore, he told her. One stop on the train, and very quiet.'], ['Is your niece alone now?', 'She is not, and you may go away.']] },
 };
 function rumour(E, id) { const live = E.on.filter((s) => TALK[s.id]?.when.includes(s.stage)); return id % 3 || !live.length ? null : TALK[live[Math.floor(id / 3) % live.length].id].row; }
@@ -328,6 +330,7 @@ const POOL = [
   { id: 'coat', S: Overcoat, timed: true, late: [92, 104], twist: ['waiter', 'self', 'bait', 'clerk'] },
   { id: 'guest', S: DoctorsGuest, timed: true, early: [34, 42], middle: [58, 74], late: [84, 96], twist: ['shut', 'robs', 'sister', 'quill'] },
   ...POOL2,
+  ...POOL3,
 ];
 const WHEN = { early: [34, 44], middle: [62, 80], late: [98, 114] };
 const WORDS = [

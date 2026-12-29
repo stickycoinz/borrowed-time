@@ -1,7 +1,7 @@
 import { THREE as T, loadGLB } from './three.js?v=20261223-wheel1';
 import { lampPool, welded } from './Kit.js?v=20261223-wheel1';
 import { beamOf, spray, stirAir } from './FairAir.js?v=20261223-wheel1';
-import { floors, transoms } from './FairFabric.js?v=20261223-wheel1';
+import { gate, lionAt, sultan } from './FairLion.js?v=20261223-wheel1';
 import { mirrors } from './FairMirror.js?v=20261223-wheel1';
 import { PLAIN, rides } from './FairRides.js?v=20261223-wheel1';
 import { fairMaterial } from './FairLook.js?v=20261223-wheel1';
@@ -10,6 +10,7 @@ import { SWAP, coatStand, ironLeaf, overcoat, stood } from './FairThings.js?v=20
 import { furnished, inSight } from './FairShop.js?v=20261223-wheel1';
 import { bench, piece } from './FairKit.js?v=20261223-wheel1';
 import { modelled } from './FairRooms.js?v=20261223-wheel1';
+import { floors, transoms } from './FairFabric.js?v=20261223-wheel1';
 
 /**
  * The World's Fair, Chicago, 1893, and the hotel in Englewood: the same loader as the ship's, given other ground.
@@ -98,6 +99,7 @@ export async function openFair(s) {
       for (const o of pegs) hangers(s, g, o);
       for (const k in swap) g.add(...stood(k, [...swap[k].values()]));
       if (id === 'Fair.admin') { s.strong = strongRoom(s); g.add(s.strong.g); }
+      if (id === 'Fair.midway') { s.gate = gate(); s.lion = await sultan(); g.add(s.gate, s.lion); }
       if (id === 'Fair.midway') g.add(s.glasses = mirrors([[-236, -40.06, -226, -40.05], [-220.06, -40, -220.05, -30], [-230, -36.06, -220, -36.05]], () => s.level?.() ?? 2));
       if (id === 'Fair.sidewalk') benches(s, g, gltf);
       if (id === 'Fair.scenery') g.add(...await rides(s));
@@ -111,7 +113,14 @@ export async function openFair(s) {
   s.whole = () => (s.wholeJob ??= s.prepare(['Englewood']));
   s.behind = async (p) => { if (!s.doorVisuals.has(p.id)) throw Error('Unbound ' + p.id); };
   const sight = inSight(s);
-  s.ground = { offers: (p, consider) => offers(s, p, consider), take: (q) => ride(s, q), update: (dt, p) => { stirAir(dt); pavement(s, dt, p); sight(dt, p); } };
+  /** The lion, wherever the clock says he is. s.lionOut is when somebody lifted his gate. */
+  const beast = (dt, p) => {
+    if (!s.lion?.parent?.visible) return; const far = Math.hypot(p.position.x + 203, p.position.z + 32); s.lion.visible = far < 34; if (!s.lion.visible) return;
+    const t = s.hour?.() ?? 0, out = s.lionOut ?? null, [x, y, z, h, slope] = lionAt(t, out), dx = p.position.x - x, dz = p.position.z - z, near = Math.hypot(dx, dz), to = Math.atan2(Math.sin(Math.atan2(dx, dz) - h), Math.cos(Math.atan2(dx, dz) - h));
+    s.gate.userData.lift(out == null ? 0 : Math.min(1, Math.max(0, (t - out + 1) / 2))); s.lionLook = (s.lionLook || 0) + ((near < 6 && Math.abs(to) < 1.5 ? Math.max(-0.9, Math.min(0.9, to)) : 0) - (s.lionLook || 0)) * (1 - Math.exp(-dt * 2.5));
+    s.lion.userData.near(near); s.lion.userData.pose(dt, x, y, z, h, slope, s.lionLook);
+  };
+  s.ground = { offers: (p, consider) => offers(s, p, consider), take: (q) => ride(s, q), update: (dt, p) => { stirAir(dt); pavement(s, dt, p); sight(dt, p); beast(dt, p); } };
 }
 
 /** A stand with a coat or two on it, where the level has one. */
