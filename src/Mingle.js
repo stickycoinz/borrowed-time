@@ -14,12 +14,14 @@
 import { sees } from './Social.js?v=20261223-wheel1';
 import { seated as clubSeated } from './Salon.js?v=20261223-wheel1';
 import { sit } from './Sit.js?v=20261223-wheel1';
+import { FAIR } from './Place.js?v=20261223-wheel1';
 
 const CREW = ['steward', 'officer', 'guard'];
 const JOIN_SEC = 0.8;
 const CROWD_IN = 2.4, CROWD_OUT = 2.9;
 const DINER_TABLES = ['D.saloon.t02', 'D.saloon.t05', 'D.saloon.t08', 'D.saloon.t11'];
-const SIT_ROOMS = ['D.saloon', 'A.palm'];
+const SIT_ROOMS = FAIR ? ['Fair.cafe', 'Fair.vienna', 'Englewood.restaurant'] : ['D.saloon', 'A.palm'];
+const SIT_WHERE = FAIR ? 'the café, Old Vienna' : 'D saloon, Palm Court';
 const MOVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'];
 
 export class Mingle {
@@ -231,7 +233,7 @@ export class Mingle {
       if (this._blocked()) return false;
       if (l) {
         const m = this._nearSeat();
-        if (!m) { L.hud?.showToast?.('Find a free chair at a table where guests are sitting (D saloon, Palm Court)'); return false; }
+        if (!m) { L.hud?.showToast?.(`Find a free chair at a table where guests are sitting (${SIT_WHERE})`); return false; }
         this.leave(true);
         this.mode = 'sit'; this.seat = { marker: m, hip: undefined };
         this.returnTo = p.position.clone(); this.oldFacing = p.facing;
