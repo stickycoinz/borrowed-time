@@ -6,6 +6,7 @@
 //   guest   The Doctor's Guest       A polite man in Englewood has a room to let, and a strong room to show.
 import { FairErrands } from './FairErrands.js?v=20261223-wheel1';
 import { FairPlay, FairQuarrel, DARK } from './FairPlay.js?v=20261223-wheel1';
+import { POOL as POOL2, TALK as TALK2 } from './FairStories2.js?v=20261223-wheel1';
 
 const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z);
 const GATE = [-180, -68.4], CAR = [1, 0, 2];      // which seat each of three takes
@@ -316,6 +317,7 @@ const TALK = {
   wheel: { when: ['asked', 'queue', 'up'], row: ['There is a lady at the Wheel with two gentlemen, and not one of them is looking at the lights.', ['Perhaps they are cold.', 'Perhaps. He kept patting his pocket and she kept watching him do it.'], ['Three is an odd number for the Wheel.', 'That is what my husband said. He thinks it will be two, coming down.'], ['Which pocket does he keep patting?', 'I did not say it to be useful to you.']] },
   parcel: { when: ['before', 'round', 'offering'], row: ['Do they give out parcels on the moving pavement? I have seen the same one go by with two different people.', ['Perhaps it is lost property.', 'Then why did they both ask whether it was the slow side?'], ['Out on the long pier?', 'That is the one. I stood in somebody’s place and got such a look.'], ['What was in it?', 'I am not that sort of person. Are you?']] },
   coat: { when: ['before', 'hung', 'alone'], row: ['The treasurer takes his coffee in Old Vienna. He sat us further off so that he could see his own coat.', ['It must be a good coat.', 'It is a brown one. I have seen better on a scarecrow.'], ['The treasurer of the whole Fair?', 'So the waiter says. The waiter says a great deal.'], ['Is he there now?', 'You ask that very quickly.']] },
+  ...TALK2,
   guest: { when: ['before', 'asked', 'away', 'warned'], row: ['A doctor asked my niece whether she was travelling alone. So polite. He lets rooms in Englewood.', ['I hope she said no.', 'I said it for her. He only bowed, and went on to the next girl.'], ['Where in Englewood?', 'Over a drugstore, he told her. One stop on the train, and very quiet.'], ['Is your niece alone now?', 'She is not, and you may go away.']] },
 };
 function rumour(E, id) { const live = E.on.filter((s) => TALK[s.id]?.when.includes(s.stage)); return id % 3 || !live.length ? null : TALK[live[Math.floor(id / 3) % live.length].id].row; }
@@ -325,6 +327,7 @@ const POOL = [
   { id: 'parcel', S: RoundAndRound, timed: true, late: [94, 100], twist: ['along', 'keeps', 'impostor', 'warning'] },
   { id: 'coat', S: Overcoat, timed: true, late: [92, 104], twist: ['waiter', 'self', 'bait', 'clerk'] },
   { id: 'guest', S: DoctorsGuest, timed: true, early: [34, 42], middle: [58, 74], late: [84, 96], twist: ['shut', 'robs', 'sister', 'quill'] },
+  ...POOL2,
 ];
 const WHEN = { early: [34, 44], middle: [62, 80], late: [98, 114] };
 const WORDS = [

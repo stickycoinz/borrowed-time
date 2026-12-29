@@ -26,6 +26,10 @@ export function fairGoals({ got, alive, thing, said, out }) {
     parcel: prize('What goes round', 2000, 'Leave with the parcel, or with whatever its owner ran away with.', { parcel: 'warning' }, 'savings'),
     coat: prize('What he carries about with him', 2000, 'Leave with the treasurer’s half of the number, or with what it opened.', { card: 'bait' }, 'real', 'bag'),
     guest: prize('What the policy paid', 2100, 'Leave with the money that changes hands at the hotel.', 'fee', 'money'),
+    lamp: prize('Tuesday’s lightning', 1900, 'Leave with the drawings of Ada Voss’s lamp, or with what somebody was paid for them.', { drawings: 'fake' }, 'price', 'lampfee'),
+    maze: prize('Something in her sleeve', 1800, 'Leave with whatever Rosalind Lacey is carrying tonight.', 'bonds', 'gift', 'widow'),
+    clock: prize('To the minute', 1900, 'Leave with the Geneva prize watch. The real one.', 'watch'),
+    balloon: prize('The Midway payroll', 1900, 'Leave with the Midway payroll, whoever has it by then.', 'payroll'),
   };
   // heard: any one of these. in: [story, part, who they are on another night]. gives: half the vault's number, or when nobody stands outside it.
   const DIRT = [
@@ -42,6 +46,14 @@ export function fairGoals({ got, alive, thing, said, out }) {
     { id: 'f.quill', who: 'Amos Quill', what: 'knows what the walls are packed with', in: ['guest', 'quill'], pays: 600, gives: 'watch', heard: ['guest:It is no use knocking. He had it packed with ashes, so that he would not have to listen.'] },
     { id: 'f.fred', who: 'Fred Tully', what: 'is afraid of a balloon', in: ['quarrel', 'a', 'Fred Tully'], pays: 300, gives: 'watch', heard: ['quarrel:Then go up in your balloon. I will watch from down here and hold the hat.', 'quarrel:It was one glass, Ivy. It was one very large glass.'] },
     { id: 'f.coyle', who: 'Ben Coyle', what: 'has borrowed on a horse that has not come in', in: ['quarrel', 'b', 'Ben Coyle'], pays: 300, gives: 'watch', heard: ['quarrel:It is a pickle, Otis. Nobody stole your idea of a pickle.', 'quarrel:I said I would pay you back, and I will. When my horse comes in.'] },
+    { id: 'f.leon', who: 'Leon Marsh', what: 'sold his partner’s lamp from under his coat', in: ['lamp', 'leon'], pays: 500, gives: 'watch', heard: ['lamp:Let her talk. When the lamp goes out, the drawings will be under my coat.', 'lamp:She will read it in the newspapers.'] },
+    { id: 'f.ada', who: 'Ada Voss', what: 'had a partner, and knows which wire it was', in: ['lamp', 'ada'], pays: 900, gives: 'half', heard: ['lamp:Accidents happen around electricity, Mr Crosby. It is so very new.', 'lamp:The one whose name he never troubled to learn.'] },
+    { id: 'f.rose', who: 'Rosalind Lacey', what: 'has a husband she would rather lose', in: ['maze', 'rose'], pays: 700, gives: 'watch', heard: ['maze:In my sleeve. Fourteen hundred dollars of him.', 'maze:An hour of me, at five dollars. And his bonds for the rest of my life.', 'maze:He will be the tall one, shouting my name.'] },
+    { id: 'f.silas', who: 'Silas Crowe', what: 'waits in corners for other women’s husbands', in: ['maze', 'silas'], pays: 800, gives: 'half', heard: ['maze:The last corner on the left. Nobody looks there. They are all looking at themselves.', 'maze:He asked which one of me was real.'] },
+    { id: 'f.abel', who: 'Abel Fournier', what: 'stole his own prize watch', in: ['clock', 'abel'], pays: 700, gives: 'half', heard: ['clock:Thirty years I have wound it for other people. Now they will all be looking for a thief.'] },
+    { id: 'f.tess', who: 'Tess Malloy', what: 'took a watch from under a bell in twenty seconds', in: ['clock', 'tess'], pays: 500, gives: 'watch', heard: ['clock:It goes beautifully. So do we.'] },
+    { id: 'f.doyle', who: 'Captain Ames Doyle', what: 'will cut his own rope for two hundred dollars', in: ['balloon', 'doyle'], pays: 500, gives: 'watch', heard: ['balloon:Men in a hurry pay extra. Two hundred, and I keep my knife sharp.'] },
+    { id: 'f.kate', who: 'Kate Sayle', what: 'sent her husband over the lake with a newspaper', in: ['balloon', 'kate'], pays: 700, gives: 'half', heard: ['balloon:He has yesterday’s newspaper. Good night, Captain.'] },
     { id: 'f.novak', who: 'Josef Novak', what: 'built a room with no handle on the inside', in: ['side', 'josef'], pays: 500, gives: 'watch', heard: ['side:novak'] },
   ];
   const T = 'The White City · Thieves', S = 'The White City · Storytellers', E = 'The White City · Everybody', been = (d) => (g) => g.tally.decks.has(d), by = (w) => (g) => out(g) && g.L.run.exit === w;
@@ -61,7 +73,11 @@ export function fairGoals({ got, alive, thing, said, out }) {
     ['f.coat', S, 'It was only hanging there', 'Get the treasurer’s half of the number out of his own pocket', (g) => !!g.L.run.fairHalf],
     ['f.clara', S, 'You are the first who knocked back', 'Let Clara Dunning out of the strong room', (g) => said(g, 'Clara Dunning is let out')],
     ['f.trap', S, 'The quietest place in Chicago', 'Be shut in the strong room, and get out again', (g) => { const s = g.story('guest'); return !!s?.trapped && !s.trap && !g.how; }],
-    ['f.four', S, 'All four of them', 'Learn a name from all four of tonight’s stories', (g) => ['wheel', 'parcel', 'coat', 'guest'].every((s) => g.met.has(s))],
+    ['f.lamp', S, 'Going once, going twice', 'Make two people bid against each other for Ada Voss’s drawings', (g) => (g.story('lamp')?.bids?.n || 0) > 0 && g.sold(thing(g, 'drawings') || {})],
+    ['f.nine', S, 'Nine of him', 'See that Edwin Lacey stays out of the last corner', (g) => said(g, 'Edwin Lacey is warned')],
+    ['f.watch', S, 'To the minute', 'Take the prize watch while the bell is off it', (g) => { const x = thing(g, 'watch'); return x?.holder === 'you' && x.had?.includes('hidden'); }],
+    ['f.rope', S, 'Men in a hurry', 'Cut the balloon’s rope before anybody else can', (g) => said(g, 'somebody else cuts the rope')],
+    ['f.four', S, 'All four of them', 'Learn a name from all four of tonight’s stories', (g) => { const on = g.E.on.filter((s) => !['side', 'quarrel'].includes(s.id)); return on.length > 3 && on.every((s) => g.met.has(s.id)); }],
     ['f.wheel', E, 'Once around', 'Ride the great wheel all the way round', (g) => { const r = g.L.wheel?.riders.get('you'); return !!r && (!!r.home || (r.turns || 0) > 0); }],
     ['f.rail', E, 'Above it all', 'Ride the elevated railway', been('Intramural')],
     ['f.hotel', E, 'A room for the night', 'Go up to the third floor of the hotel', been('Castle3')],

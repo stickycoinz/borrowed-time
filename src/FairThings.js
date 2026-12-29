@@ -84,3 +84,22 @@ export function parcel() {
   for (const k of [-1, 1]) { const m = new T.Mesh(new T.TorusGeometry(0.018, 0.0022, 6, 18), cloth(0xd8c9a0)); m.scale.y = 0.6; m.position.set(k * 0.018, 0, 0.049); m.rotation.z = k * 0.5; g.add(m); }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.name = 'Parcel'; return g;
 }
+
+/** The prize watch of the Geneva makers: a gold hunter on a velvet easel, under a glass bell that can be lifted off it. */
+export function prizeWatch() {
+  const g = new T.Group(), foot = new Yard().turn('wood', [[0.001, 0], [0.125, 0], [0.13, 0.012], [0.115, 0.03], [0.001, 0.032]], V(0, 0, 0), 'y', 40).rod('velvet', V(0, 0.03, -0.012), V(0, 0.115, -0.03), 0.018, 14, 0.03).group('Watch easel'); g.name = 'Prize watch';
+  const y = new Yard(); y.turn('brass', [[0.001, -0.009], [0.028, -0.008], [0.036, -0.003], [0.0375, 0.002], [0.034, 0.007], [0.031, 0.0085]], V(0, 0, 0), 'z', 48).turn('china', [[0.0312, 0], [0.001, 0.0008]], V(0, 0, 0.0082), 'z', 40).turn('brass', [[0.001, -0.002], [0.005, -0.002], [0.006, 0.008], [0.001, 0.01]], V(0, 0.041, 0), 'y', 14).ring('brass', 0.011, 0.0018, V(0, 0.056, 0), 'z', 28);
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = 0.026; y.rod('black', V(Math.sin(a) * r, Math.cos(a) * r, 0.0092), V(Math.sin(a) * (r - (i % 3 ? 0.003 : 0.006)), Math.cos(a) * (r - (i % 3 ? 0.003 : 0.006)), 0.0092), 0.0006, 5); } y.rod('black', V(0, 0, 0.0096), V(-0.012, 0.009, 0.0096), 0.0009, 5).rod('black', V(0, 0, 0.0098), V(0.004, 0.022, 0.0098), 0.0007, 5);
+  const watch = y.group('Hunter watch'); watch.scale.setScalar(1.55); watch.position.set(0, 0.105, 0.012); watch.rotation.x = -0.3;
+  const bell = new Yard().turn('pane', [[0.112, 0], [0.112, 0.13], [0.1, 0.18], [0.07, 0.22], [0.03, 0.238], [0.001, 0.24]], V(0, 0, 0), 'y', 40).ring('brass', 0.112, 0.004, V(0, 0.003, 0), 'y', 44).turn('brass', [[0.001, 0.238], [0.012, 0.24], [0.006, 0.25], [0.014, 0.262], [0.001, 0.274]], V(0, 0, 0), 'y', 18).group('Glass bell'); bell.position.y = 0.03;
+  g.add(foot, watch, bell); g.userData = { watch, bell, open(on) { bell.position.set(on ? 0.3 : 0, on ? 0.002 : 0.03, on ? 0.05 : 0); } }; return g;
+}
+/** Ada Voss's machine: a mahogany case with brass corners, two coils, a switch and one lamp. */
+export function lightBox() {
+  const y = new Yard(), w = 0.23, h = 0.24, d = 0.14; y.box('wood', -w, w, 0.02, h, -d, d).box('wood', -w - 0.012, w + 0.012, 0, 0.022, -d - 0.012, d + 0.012).box('wood', -w - 0.008, w + 0.008, h, h + 0.014, -d - 0.008, d + 0.008);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) y.box('brass', a * w - 0.012, a * w + 0.012, 0.024, 0.07, b * d - 0.012, b * d + 0.012).box('brass', a * w - 0.012, a * w + 0.012, h - 0.05, h - 0.002, b * d - 0.012, b * d + 0.012);
+  for (const x of [-0.13, 0.13]) { y.rod('black', V(x, h + 0.014, 0), V(x, h + 0.125, 0), 0.03, 20); for (let i = 0; i < 9; i++) y.ring('brass', 0.032, 0.0045, V(x, h + 0.026 + i * 0.011, 0), 'y', 28); y.turn('brass', [[0.001, 0], [0.014, 0.002], [0.016, 0.014], [0.001, 0.03]], V(x, h + 0.125, 0), 'y', 16); }
+  y.turn('brass', [[0.001, 0], [0.034, 0], [0.034, 0.012], [0.02, 0.022], [0.019, 0.05], [0.001, 0.05]], V(0, h + 0.014, 0), 'y', 26).turn('china', [[0.001, 0], [0.04, 0], [0.04, 0.01], [0.001, 0.011]], V(0.03, 0.13, d), 'z', 28).rod('brass', V(0.03, 0.13, d + 0.01), V(0.03, 0.165, d + 0.035), 0.005, 10).ring('brass', 0.03, 0.005, V(-0.11, 0.13, d + 0.002), 'z', 28).turn('china', [[0.028, 0], [0.001, 0.001]], V(-0.11, 0.13, d + 0.002), 'z', 28);
+  const g = new T.Group(), box = y.group('Machine case'), glass = new Yard().turn('bulb', [[0.001, 0], [0.014, 0.004], [0.016, 0.02], [0.036, 0.055], [0.037, 0.075], [0.022, 0.105], [0.006, 0.118], [0.001, 0.12]], V(0, h + 0.064, 0), 'y', 28).group('Machine lamp'); g.name = 'Bottled lightning';
+  const lamp = glass.children[0]; lamp.material = lamp.material.clone(); lamp.castShadow = false; g.add(box, glass); g.userData.lit = (k) => { lamp.material.emissiveIntensity = 0.05 + 7 * k; }; g.userData.lit(0); return g;
+}
