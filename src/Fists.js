@@ -4,11 +4,14 @@
 //            Within eight seconds a guest goes down to two, one of the crew or another player to three.
 //   GUARD    Hold it. Blows from in front do nothing, and nobody can put a knife in you from there; from behind they can. The third one in a row
 //            knocks your hands down. Put them up just as the fist comes, and it is the other one who is thrown off balance.
-//   CREW     Somebody you have hit, if you stay, squares up to you. He draws his fist back before he throws it. While his hands are up you cannot
+//   STEP     Out of the way altogether, and what comes hits nothing (Ring.js has the footwork, your breath, and the view from the side).
+//   CREW     Somebody you have hit, if you stay, squares up to you. The second blow is the last one that comes free: after it his hands are up.
+//            He draws his fist back before he throws it. While his hands are up you cannot
 //            get through: catch his fist, or hit him just after he has missed. Run while he is reeling and he only chases you.
 //   In a match the page of the player who was hit decides whether they were (for a guest, the page that runs the ship), as with a knife (Force.js).
 import { keyFor, onChange } from './Keys.js?v=20261223-wheel1';
 import { THREE as T } from './three.js?v=20261223-wheel1';
+import { Ring, COST } from './Ring.js?v=20261223-wheel1';
 
 const REACH = 1.7, LANDS = 0.27, CLOSE = 0.74, STOP = 0.07, SWING = 0.62, AGAIN = 0.5, KEEP = 8000, REEL = 4, FLOOR = 25, DAZE = 0.55, OUT = 4, CATCH = 350, HANDS = 3, CAUGHT = 1.5;
 const MOVE = { Jab: { lands: 0.2, secs: 0.42, rest: 0.05, side: 'Left' }, Punch: { lands: LANDS, secs: SWING, rest: AGAIN - 0.3, side: 'Right' } };
@@ -19,22 +22,24 @@ const PISTOL = '<svg viewBox="0 0 48 30"><path d="M3 7h33l4 3v5H25l-2 4h-7l-4 9H
 
 export class Fists {
   constructor(L) {
-    Object.assign(this, { L, swing: null, daze: 0, cool: 0, felt: new Map(), landed: [], refused: 0, up: 0, held: false, stopped: 0, foe: null });
+    Object.assign(this, { L, swing: null, daze: 0, cool: 0, felt: new Map(), landed: [], refused: 0, up: 0, held: false, stopped: 0, foe: null }); this.ring = new Ring(this);
     const css = document.createElement('style'); css.textContent = '#arms{position:fixed;right:22px;bottom:112px;z-index:27;width:270px;box-sizing:border-box;padding:9px 12px;display:grid;grid-template-columns:44px 1fr auto;gap:4px 10px;align-items:center;pointer-events:none;border:1px solid #c9a35c66;border-radius:7px;background:linear-gradient(160deg,#0b1519e0,#0d1417c4);color:#f3ead6;font:600 15px/1.2 "Segoe UI",system-ui,sans-serif;transition:opacity .2s}#arms[hidden]{display:none}body.bt-take #arms{opacity:0}#arms svg{width:44px;height:28px;fill:none;stroke:#e5c98d;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}#arms .n{letter-spacing:.01em}#arms .n small{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;color:#c9b88f}#arms .s{display:flex;gap:4px}#arms .s i{width:7px;height:15px;border-radius:3px 3px 1px 1px;background:#e8c66a}#arms .s i.x{background:none;box-shadow:inset 0 0 0 1px #e8c66a77}#arms .k{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#ded7c6}#arms kbd{font:700 11px "Segoe UI",system-ui,sans-serif;color:#1a1408;background:#e8c66a;border-radius:3px;padding:1px 5px;margin-right:5px}#arms.up{border-color:#ffd890;box-shadow:0 0 0 1px #ffd89088}';
     document.head.append(css); this.ui = document.createElement('div'); this.ui.id = 'arms'; this.ui.hidden = true; this.ui.dataset.keys = '1'; document.body.append(this.ui); onChange(() => { this.drawn = ''; });
   }
   get p() { return this.L.player; }
   get match() { const M = this.L.match; return M?.on ? M : null; }
-  reset() { this.L.blows?.reset(); this._quit(); this.up = this.stopped = 0; this.next = null; this.swing = null; this.daze = this.cool = 0; this.felt.clear(); this.drawn = ''; }
+  reset() { this.ring.reset(); this.L.blows?.reset(); this._quit(); this.up = this.stopped = 0; this.next = null; this.swing = null; this.daze = this.cool = 0; this.felt.clear(); this.drawn = ''; }
 
   // ---------------------------------------------------------------- the punch
   block() {
     const why = this.L.gun?.block(); if (why === 'They took your gun') return ''; return why || '';
   }
   press(code) {
-    if (code !== 'GunFire' || this.L.gun?.on) return false; if (this.swing || this.cool > 0 || this.daze > 0) { this.eager = performance.now(); return true; }   // a moment early: the next one follows on
-    const why = this.block(); if (why) return true;
-    const p = this.p, n = this._find(); if (n) p.facing = p.modelSlot.rotation.y = Math.atan2(n.pos.x - p.position.x, n.pos.z - p.position.z);
+    if (this.L.force?.wrench?.(code)) return true;
+    if (code === 'Space') return this.ring.press();
+    if (code !== 'GunFire' || this.L.gun?.on) return false; if (this.swing || this.cool > 0 || this.daze > 0 || this.ring.step) { this.eager = performance.now(); return true; }   // a moment early: the next one follows on
+    const why = this.block(); if (why) return true; if (this.ring.winded) { this.L.hud?.showToast?.('Out of breath'); return true; }
+    const p = this.p, n = this._find(); this.ring.spend(COST.punch); if (n) this.ring.touch(n); if (n) p.facing = p.modelSlot.rotation.y = Math.atan2(n.pos.x - p.position.x, n.pos.z - p.position.z);
     const now = performance.now(), act = this.next && now - this.nextAt < 900 ? this.next : 'Jab'; this.next = act === 'Jab' ? 'Punch' : 'Jab'; this.nextAt = now + MOVE[act].secs * 1000; this.up = 0;
     this.swing = { t: 0, n, act, m: MOVE[act] }; this.L.blows?.punch(p.anim?.bt29, n?.bt29, MOVE[act].side); p.isCrouching = false; p.velocity?.set(0, 0, 0); p.anim?.bt29?.setAct(act, true); return true;
   }
@@ -50,12 +55,12 @@ export class Fists {
   }
   /** True: your legs are not yours this frame. */
   pre(dt, keys = {}) {
-    this._hands(!!keys.Guard, keys);
+    this.ring.tick(dt, keys); this._hands(!!keys.Guard, keys);
     this.cool = Math.max(0, this.cool - dt); const p = this.p, A = p.anim?.bt29;
     if (this.L.match?.pvp?.dying) { p.velocity?.set(0, 0, 0); p.speed = 0; return true; }
     if (this.daze > 0 && !this.up) { this.daze -= dt; p.velocity?.set(0, 0, 0); p.speed = 0; p.anim?.actBT29?.(dt, 'Stagger'); if (this.daze <= 0) A?.setAct(null); return true; }
-    if (this.eager && !this.swing && this.cool <= 0) { const late = performance.now() - this.eager; this.eager = 0; if (late < 450) this.press('GunFire'); }
-    const s = this.swing; if (!s) return false;
+    if (this.eager && !this.swing && this.cool <= 0 && !this.ring.step) { const late = performance.now() - this.eager; this.eager = 0; if (late < 450) this.press('GunFire'); }
+    const s = this.swing; if (!s) return this.ring.walk(dt, keys);
     p.velocity?.set(0, 0, 0); p.speed = 0; const W = this.L.blows, n = s.n;
     if (s.stop > 0) { s.stop -= dt; return true; }   // the fist stays a moment where it landed
     s.t += dt; p.anim?.actBT29?.(dt, s.act); const at = s.m.lands;
@@ -69,18 +74,18 @@ export class Fists {
   // ---------------------------------------------------------------- your fists up
   get guarding() { return this.up > 0; }
   _hands(want, keys) {
-    const L = this.L, p = this.p, can = want && !this.swing && !this.spent && !(this.daze > DAZE - 0.2) && L.mode === 'live' && !L.gun?.on && !p.isHiding && !p.isSeated && !p.inLift && !p.activeStair && !L.force?.busy && !L.isModalOpen?.() && !L.takedown?.struggle && !L.takedown?.brig?.inside && !this.match?.pvp.dying;
+    const L = this.L, p = this.p, can = want && !this.swing && !this.ring.step && !this.spent && !(this.daze > DAZE - 0.2) && L.mode === 'live' && !L.gun?.on && !p.isHiding && !p.isSeated && !p.inLift && !p.activeStair && !L.force?.busy && !L.isModalOpen?.() && !L.takedown?.struggle && !L.takedown?.brig?.inside && !this.match?.pvp.dying;
     if (!want) this.spent = false; if (!can) { this.up = 0; return; }
-    if (!this.up) { this.up = performance.now(); if (this.daze > 0) { this.daze = 0; p.anim?.bt29?.setAct(null); } } p.isCrouching = false; keys.ShiftLeft = keys.ShiftRight = false;
+    if (!this.up) { this.up = performance.now(); const f0 = this._foe(); if (f0) this.ring.touch(f0); if (this.daze > 0) { this.daze = 0; p.anim?.bt29?.setAct(null); } } p.isCrouching = false; keys.ShiftLeft = keys.ShiftRight = false;
     if ((p.speed || 0) < 0.15) { const f = this._foe(); if (f) turnTo(p, f.pos); }
   }
   /** Whoever you ought to be facing. */
-  _foe() { const p = this.p, near = (n) => n && !n.down && !n.dead && !n.stashed && n.deck === p.currentDeck && flat(n.pos, p.position) < 3; return near(this.foe) ? this.foe : near(this.brawl?.n) ? this.brawl.n : near(this.L.heat?.chase?.n) ? this.L.heat.chase.n : null; }
+  _foe() { const p = this.p, near = (n) => n && !n.down && !n.dead && !n.stashed && n.deck === p.currentDeck && flat(n.pos, p.position) < 3; return near(this.ring?.on) ? this.ring.on : near(this.foe) ? this.foe : near(this.brawl?.n) ? this.brawl.n : near(this.L.heat?.chase?.n) ? this.L.heat.chase.n : null; }
   /** Would this one be stopped? Only from in front. */
   stops(from) { const p = this.p, d = flat(from, p.position) || 1; return this.up > 0 && ((from.x - p.position.x) * Math.sin(p.facing) + (from.z - p.position.z) * Math.cos(p.facing)) / d > 0.3; }
-  /** A blow comes in. 0 it hurts, 1 it puts you down, 2 blocked, 3 caught. */
-  _take(from) {
-    const now = performance.now();
+  /** A blow comes in. 0 it hurts, 1 it puts you down, 2 blocked, 3 caught, 4 you were not there. */
+  _take(from, slow) {
+    const now = performance.now(); if (this.ring.slip(slow)) return 4;
     if (this.stops(from)) { if (now - this.up < CATCH) { this.stopped = 0; return 3; } if (now - (this.stoppedAt || 0) > KEEP) this.stopped = 0; this.stoppedAt = now; if (++this.stopped < HANDS) return 2; this.stopped = 0; this.up = 0; this.spent = true; this.L.hud?.showToast?.('Your guard is down · Let go of ' + keyFor('Guard') + ' and put it up again'); }
     const n = this._count('me'); if (n >= 3) this.felt.delete('me'); return n >= 3 ? 1 : 0;
   }
@@ -97,26 +102,28 @@ export class Fists {
     if (n.down > 0 || n.dead || n.stashed || L.takedown?.struggle || L.takedown?.brig?.inside || L.mode !== 'live' || this.match?.pvp.dying || p.isHiding || p.activeStair || n.flight || n.deck !== p.currentDeck || near > 7 || b.t > 25 || !mine && b.t > 2 || c && c.n !== n || !c && b.t > 2) return this._quit();
     if (!mine || L.force?.busy) return;
     if (!b.begun) { b.begun = true; if (this.match && b.t < 1.5) n.stagger = Math.max(n.stagger || 0, REEL - b.t); }   // he was reeling on the host's page; now he is on yours
-    if (n.stagger > 0) { b.at = 'wait'; b.left = 0.45; n.squared = n.jab = false; n.swing = 0; if (n.stagger < REEL - 1.9 && !b.caught && near < 2.6) n.stagger = 0; return; }   // you stayed: he has got his breath back
-    b.caught = false; b.left -= dt; const face = () => { n.facing = n.model.rotation.y = Math.atan2(p.position.x - n.pos.x, p.position.z - n.pos.z); };
+    if (n.stagger > 0) { b.at = 'wait'; b.left = 0.45; n.squared = n.jab = false; n.swing = 0; if (n.stagger < REEL - 1.4 && !b.caught && near < 2.6) n.stagger = 0; return; }   // you stayed: he has got his breath back
+    b.caught = false; b.left -= dt; const face = () => { if (b.at === 'throw' && this.ring.step) return; n.facing = n.model.rotation.y = Math.atan2(p.position.x - n.pos.x, p.position.z - n.pos.z); };
     if (near < 3) face(); n.squared = near < 3 && b.at !== 'open' && b.at !== 'throw';
     if (b.at === 'wait') { if (b.left <= 0 && near < 1.45 && L.raid?.c?.sight(n.deck, { x: n.pos.x, y: n.pos.y + 1.3, z: n.pos.z }, { x: p.position.x, y: p.position.y + 1.3, z: p.position.z }, 0.02) === 1) { b.at = 'draw'; b.left = 0.5; b.jab = !b.jab && Math.random() < 0.4; } }
     else if (b.at === 'draw') { n.huntSpeed = 0; if (b.left <= 0) { b.at = 'throw'; b.done = false; b.m = b.jab ? MOVE.Jab : MOVE.Punch; b.left = b.m.secs; } }
     else if (b.at === 'throw') {
       const gone = b.m.secs - b.left; n.huntSpeed = 0; n.squared = false; if (b.jab) n.jab = true; else n.swing = 0.3;
-      if (gone < b.m.lands && near > CLOSE) { const far = Math.min(near - CLOSE, 2.2 * dt), x = n.pos.x + Math.sin(n.facing) * far, z = n.pos.z + Math.cos(n.facing) * far; if (L.npcManager._free(x, n.pos.y, z)) { n.pos.x = x; n.pos.z = z; n.root.position.copy(n.pos); } }
-      if (!b.done && gone >= b.m.lands) { b.done = true; if (near < CLOSE + 0.45) this._struck(n); }
-      if (b.left <= 0) { n.jab = false; n.swing = 0; b.at = 'open'; b.left = 0.6; }
+      if (gone < b.m.lands && near > CLOSE && !this.ring.step) { const far = Math.min(near - CLOSE, 2.2 * dt), x = n.pos.x + Math.sin(n.facing) * far, z = n.pos.z + Math.cos(n.facing) * far; if (L.npcManager._free(x, n.pos.y, z)) { n.pos.x = x; n.pos.z = z; n.root.position.copy(n.pos); } }
+      if (!b.done && gone >= b.m.lands) { b.done = true; b.miss = true; if (near < CLOSE + 0.45) b.miss = this._struck(n) === 4; else this.L.hud?.showToast?.('They missed · ' + keyFor('GunFire') + ' now'); }
+      if (b.left <= 0) { n.jab = false; n.swing = 0; b.at = 'open'; b.left = b.miss ? 1.05 : 0.6; }
     } else if (b.left <= 0) { b.at = 'wait'; b.left = 0.5 + Math.random() * 0.8; }
   }
   /** His fist has reached you. */
   _struck(n) {
-    const L = this.L, W = L.blows, p = this.p; if (L.force?.busy || L.boarding) return; this.foe = n; this.foeAt = performance.now(); const k = this._take(n.pos); this.landed.push(['crew', 'me', k]);
-    this._felt(n.bt29, n.pos, k); if (k === 3) { n.stagger = CAUGHT; n.jab = false; n.swing = 0; if (this.brawl) this.brawl.caught = true; W?.slide(n, n.pos, new T.Vector3(n.pos.x - p.position.x, 0, n.pos.z - p.position.z), 0.25, () => n.root.position.copy(n.pos)); }
+    const L = this.L, W = L.blows, p = this.p; if (L.force?.busy || L.boarding) return 0; this.foe = n; this.ring.touch(n); this.foeAt = performance.now(); const k = this._take(n.pos, 580); this.landed.push(['crew', 'me', k]);
+    this._felt(n.bt29, n.pos, k); if (k === 3) { n.stagger = CAUGHT; n.jab = false; n.swing = 0; if (this.brawl) this.brawl.caught = true; W?.slide(n, n.pos, new T.Vector3(n.pos.x - p.position.x, 0, n.pos.z - p.position.z), 0.25, () => n.root.position.copy(n.pos)); } return k;
   }
   /** What it does to you, whoever threw it. */
   _felt(actor, from, k) {
-    const L = this.L, W = L.blows, p = this.p, away = new T.Vector3(p.position.x - from.x, 0, p.position.z - from.z), A = p.anim?.bt29; L.audio?.playKnockout?.(k >= 2 ? 0.45 : 1);
+    const L = this.L, W = L.blows, p = this.p, away = new T.Vector3(p.position.x - from.x, 0, p.position.z - from.z), A = p.anim?.bt29;
+    if (k === 4) { this.cool = 0; this.next = 'Punch'; this.nextAt = performance.now() + 900; L.goals && (L.goals.tally.sidestepped = (L.goals.tally.sidestepped || 0) + 1); L.hud?.showToast?.('They missed · ' + keyFor('GunFire') + ' now'); return; }
+    this.ring.mark('me', p.position, p.currentDeck); L.audio?.playKnockout?.(k >= 2 ? 0.45 : 1);
     if (k >= 2) { W?.jolt(k === 3 ? 0.4 : 0.8, -1); if (k === 2) { W?.slide('me', p.position, away, 0.14); if (A) W?.flinch(A, away, 0.22, 0.2); L.hud?.showToast?.('Blocked'); } else { this.cool = 0; this.next = 'Punch'; this.nextAt = performance.now() + 700; L.goals && (L.goals.tally.caughtFists = (L.goals.tally.caughtFists || 0) + 1); L.hud?.showToast?.('You caught it · ' + keyFor('GunFire') + ' now'); } return; }
     this.swing = null; W?.punch(null); L.gun && (L.gun.on = false); if (A) this._thud(A, p.position, from, 1); W?.jolt(1.6, -1); W?.slide('me', p.position, away, 0.35);
     if (k) { this.daze = 0; if (L.force) L.force.out = { t: OUT }; L.hud?.showToast?.('You have been knocked down'); } else { this.daze = DAZE; A?.setAct('Stagger', true); L.hud?.showToast?.('Somebody hit you · Hold ' + keyFor('Guard') + ' to block, ' + keyFor('GunFire') + ' to hit back'); }
@@ -124,18 +131,26 @@ export class Fists {
   /** Every step, on every page: who has their fists up. */
   update(dt) {
     const L = this.L, W = L.blows, p = this.p; if (this.brawl) this._brawl(dt); if (!W) return;
-    // A fight is seen from further round the side, so that your own back is not in front of him.
-    const f = this._foe(), tc = L.tpCam, close = f && (this.up || this.swing || this.daze > 0 || this.brawl) && !L.gun?.on; this.wide = Math.max(0, Math.min(1, (this.wide || 0) + (close ? dt / 0.35 : -dt / 0.8))); if (tc && this.wide) tc.baseShoulderOffset = 0.42 + 0.5 * this.wide * this.wide * (3 - 2 * this.wide);
-    if (this.up) W.guard(p.anim?.bt29, { left: 1, right: 1, draw: 0 });
-    for (const n of L.npcManager?.npcs || []) if (n.squared && n.bt29 && !n.down && !n.stashed && !n.taken) { const b = this.brawl?.n === n && this.brawl.at === 'draw' ? this.brawl : null; W.guard(n.bt29, { left: 1, right: 1, draw: b ? Math.min(1, (0.5 - b.left) / 0.22) : 0 }); }
+    const R = this.ring, A = p.anim?.bt29; R.look(dt); R.crowd(dt); R.draw(keyFor); if (this.brawl) R.mark('me', p.position, p.currentDeck);
+    if (A && (this.up || R.on)) {
+      const free = !this.swing && this.daze <= 0, turn = R.legs(A, p.modelSlot, p.facing, free ? p.velocity?.x || 0 : 0, free ? p.velocity?.z || 0 : 0, dt), s = R.step, e = s ? Math.sin(Math.PI * Math.min(1, s.t / 0.34)) : 0; this.low = (this.low ?? 1) + ((this.up ? 0 : 1) - (this.low ?? 1)) * Math.min(1, dt * 14);
+      if (this.up || free) W.guard(A, { left: 1, right: 1, draw: 0, low: this.low, turn, tilt: s ? { f: Math.cos(s.way - p.facing) * e, l: Math.sin(s.way - p.facing) * e } : null });
+    }
+    for (const r of this.match?.rivals.values() || []) {   // the other players, the same way
+      const n = r.n; if (!n?.bt29 || !(n.squared || n.ready) || n.act || n.down || n.stashed || n.taken) { if (n) n._was = null; continue; }
+      const w = n._was ||= { x: n.pos.x, z: n.pos.z, vx: 0, vz: 0, low: 1 }, q = Math.min(1, dt * 12); w.vx += ((n.pos.x - w.x) / dt - w.vx) * q; w.vz += ((n.pos.z - w.z) / dt - w.vz) * q; w.x = n.pos.x; w.z = n.pos.z; w.low += ((n.squared ? 0 : 1) - w.low) * q;
+      W.guard(n.bt29, { left: 1, right: 1, draw: 0, low: w.low, turn: R.legs(n.bt29, n.model, n.facing, w.vx, w.vz, dt), tilt: null });
+    }
+    R.settle();
+    for (const n of L.npcManager?.npcs || []) if (n.squared && n.remote == null && n.bt29 && !n.down && !n.stashed && !n.taken) { const b = this.brawl?.n === n && this.brawl.at === 'draw' ? this.brawl : null; W.guard(n.bt29, { left: 1, right: 1, draw: b ? Math.min(1, (0.5 - b.left) / 0.22) : 0 }); }
   }
   _land(n) {
     const M = this.match, d = { n: n.remote == null ? n.id : null, s: n.remote ?? null }, step = this.L.evening?.step;
     if (n.remote == null && (step?._protected(n) || step?.of(n)?.immune?.(n))) { this.L.hud?.showToast?.('Not this one'); return; }
     this.foe = n; this.foeAt = performance.now(); const back = ((this.p.position.x - n.pos.x) * Math.sin(n.facing) + (this.p.position.z - n.pos.z) * Math.cos(n.facing)) < 0.2 * flat(n.pos, this.p.position);
-    if (n.remote == null && n.squared && !back) { const dir = new T.Vector3(n.pos.x - this.p.position.x, 0, n.pos.z - this.p.position.z); this.L.blows?.flinch(n.bt29, dir, 0.2, 0.2); this.L.blows?.jolt(0.6, 1); this.L.audio?.playKnockout?.(0.45); this.landed.push(['me', 'n' + n.id, 2]); this.L.hud?.showToast?.('Blocked · Wait for the swing: catch it with ' + keyFor('Guard') + ', or hit after a miss'); return; }
+    if (n.remote == null && n.squared && !back) { const dir = new T.Vector3(n.pos.x - this.p.position.x, 0, n.pos.z - this.p.position.z); this.L.blows?.flinch(n.bt29, dir, 0.2, 0.2); this.L.blows?.jolt(0.6, 1); this.L.audio?.playKnockout?.(0.45); this.landed.push(['me', 'n' + n.id, 2]); this.ring.spend(COST.blocked); this.ring.mark('n' + n.id, n.pos, n.deck); this.L.hud?.showToast?.('Blocked · Wait for the swing: catch it with ' + keyFor('Guard') + ', or hit after a miss'); return; }
     const stopped = n.remote != null && n.squared && !back; this._thud(n.bt29, n.pos, this.p.position, stopped ? 0.25 : 1, stopped); this.L.audio?.playKnockout?.(stopped ? 0.45 : 1); this.L.blows?.jolt(1, 1);
-    if (!M) return this.hit(0, { ...d, k: this._count('n' + n.id) >= (CREW.includes(n.role) ? 3 : 2) ? 1 : 0 });
+    if (!M) { const c = this._count('n' + n.id), k = c >= (CREW.includes(n.role) ? 3 : 2) ? 1 : 0; if (k) this.felt.delete('n' + n.id); return this.hit(0, { ...d, c, k }); }
     if (n.remote != null) M.net.ev('v.fist', d, n.remote); else if (M.isHost) this._judge(M.me, d); else M.net.ev('v.fist', d, M.net.host);
   }
   /** The body of whoever was hit gives way. */
@@ -158,22 +173,23 @@ export class Fists {
       M.net.ev('p.fist', { s: M.me, by: from, k: this._take(r?.n.pos || this.p.position) });
     } else {
       const n = M.world.npc(d.n); if (!n || n.dead || n.down || n.stashed || n.taken || n.flight || L.evening?.step.of(n)?.immune?.(n)) return no(); if (from !== M.me && !M.world.near(r, n)) return no();
-      const c = this._count('n' + n.id), out = c >= (CREW.includes(n.role) ? 3 : 2); if (out) this.felt.delete('n' + n.id); M.net.ev('p.fist', { n: d.n, by: from, k: out ? 1 : 0 });
+      const c = this._count('n' + n.id), out = c >= (CREW.includes(n.role) ? 3 : 2); if (out) this.felt.delete('n' + n.id); M.net.ev('p.fist', { n: d.n, by: from, c, k: out ? 1 : 0 });
     }
   }
   hit(by, d) {
     const L = this.L, M = this.match, me = M ? M.me : 0, mine = by === me, p = this.p; this.landed.push([by, d.s != null ? 's' + d.s : 'n' + d.n, d.k]);
     const n = d.s != null ? M?.rivals.get(d.s)?.n : M ? M.world.npc(d.n) : L.npcManager.npcs.find((q) => q.id === d.n), at = d.s === me && M ? p.position : n?.pos;
-    const from = mine ? p.position : M?.rivals.get(by)?.n.pos; if (!mine && from && at && !(d.s === me && M) && (d.s === me || n?.deck === p.currentDeck && flat(at, p.position) < 25)) this._thud(d.s === me ? p.anim?.bt29 : n?.bt29, at, from, d.k >= 2 ? 0.25 : 1, d.k >= 2);
+    if (at) this.ring.mark(d.s != null ? 's' + d.s : 'n' + d.n, at, d.s === me && M ? p.currentDeck : n.deck);
+    const from = mine ? p.position : M?.rivals.get(by)?.n.pos; if (!mine && d.k !== 4 && from && at && !(d.s === me && M) && (d.s === me || n?.deck === p.currentDeck && flat(at, p.position) < 25)) this._thud(d.s === me ? p.anim?.bt29 : n?.bt29, at, from, d.k >= 2 ? 0.25 : 1, d.k >= 2);
     const W = this.L.blows, away = from && at && new T.Vector3(at.x - from.x, 0, at.z - from.z);
-    if (at && !mine && !(d.s === me && M) && (d.s === me || n?.deck === p.currentDeck && flat(at, p.position) < 9)) L.audio?.playKnockout?.(d.k >= 2 ? 0.45 : 1);
+    if (at && !mine && d.k !== 4 && !(d.s === me && M) && (d.s === me || n?.deck === p.currentDeck && flat(at, p.position) < 9)) L.audio?.playKnockout?.(d.k >= 2 ? 0.45 : 1);
     if (d.s === me && M) {
-      this.foe = M.rivals.get(by)?.n; this.foeAt = performance.now(); this._felt(null, from || p.position, d.k); return;
+      this.foe = M.rivals.get(by)?.n; this.foeAt = performance.now(); this.ring.touch(this.foe); this._felt(null, from || p.position, d.k); return;
     }
-    if (d.s != null && d.k >= 2) { if (mine) { if (d.k === 3) { this.swing = null; W?.punch(null); this.daze = 0.95; p.anim?.bt29?.setAct('Stagger', true); W?.jolt(1.2, 1); } L.hud?.showToast?.(d.k === 3 ? 'They caught your fist · You are off balance' : 'Blocked · Get behind them, or keep hitting'); this._seen(n, false); } return; }
+    if (d.s != null && d.k >= 2) { if (mine) { if (d.k === 4) { this.cool = 0.6; L.hud?.showToast?.('They stepped out of the way'); return; } if (d.k === 2) this.ring.spend(COST.blocked); if (d.k === 3) { this.swing = null; W?.punch(null); this.daze = 0.95; p.anim?.bt29?.setAct('Stagger', true); W?.jolt(1.2, 1); } L.hud?.showToast?.(d.k === 3 ? 'They caught your fist · You are off balance' : 'Blocked · Get behind them, or keep hitting'); this._seen(n, false); } return; }
     if (d.s != null) { if (mine && d.k) L.goals.tally.floored++; if (mine) L.hud?.showToast?.(d.k ? 'Out cold' : 'Staggered · Hit again to put them down'); if (mine) this._seen(n, false); return; }
     if (!n) return; const crew = CREW.includes(n.role);
-    if (!M || (n.owner != null ? n.owner === me : M.isHost)) { n.huntSpeed = 0; if (away) W?.slide(n, n.pos, away, d.k ? 0.25 : 0.4, () => n.root.position.copy(n.pos)); if (d.k) { n.stagger = 0; n.ko = true; n.down = FLOOR; n.waitTimer = FLOOR; n._leg = null; } else { n.stagger = REEL; n.waitTimer = Math.max(n.waitTimer || 0, REEL); } }
+    if (!M || (n.owner != null ? n.owner === me : M.isHost)) { n.huntSpeed = 0; if (away) W?.slide(n, n.pos, away, d.k ? 0.25 : 0.4, () => n.root.position.copy(n.pos)); if (d.k) { n.stagger = 0; n.ko = true; n.down = FLOOR; n.waitTimer = FLOOR; n._leg = null; } else { n.stagger = crew && d.c >= 2 ? 0.3 : REEL; n.waitTimer = Math.max(n.waitTimer || 0, REEL); } }
     if (mine && crew && !d.k) this.brawl = this.brawl?.n === n ? this.brawl : (this._quit(), { n, t: 0, at: 'wait', left: 0.4 }); if (mine && this.brawl?.n === n) this.brawl.t = 0;
     if (mine) { if (d.k) L.goals.tally.floored++; L.hud?.showToast?.(d.k ? 'Out cold' : crew ? 'Staggered · Run, or hit again' : 'Staggered · Hit again to put them down'); this._seen(n, crew && !d.k); }
     if (mine && crew && !d.k && L.heat && L.heat.chase?.n !== n && !M?.theirs(n)) { if (L.heat.chase) L.heat._release(); L.heat._start(n); }   // it is him you have to deal with

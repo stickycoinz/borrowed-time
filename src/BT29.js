@@ -601,6 +601,7 @@ export class BT29Actor {
       tgt.Idle = 1 - move; tgt.Walk = move * (1 - run); tgt.Run = move * run;
       a.Walk.timeScale = THREE.MathUtils.clamp(speed / m.walkSpeed, 0.5, 1.8);
       a.Run.timeScale = THREE.MathUtils.clamp(speed / m.runSpeed, 0.6, 1.8);
+      if (this.back) { a.Walk.timeScale *= -1; a.Run.timeScale *= -1; }   // stepping backwards (Ring.js)
       if (tgt.Run > 0 && tgt.Walk > 0) a.Run.time = (a.Walk.time / a.Walk.getClip().duration) * a.Run.getClip().duration;
     }
     const k = Math.min(1, dt * 8);

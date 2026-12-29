@@ -506,7 +506,7 @@ function stepSim(dt) {
   const held=living?.takedown?.pre(dt,keys)||living?.oneGlass?.pre(dt)||living?.fists?.pre(dt,keys)||living?.gun?.pre(dt,keys)
   if(!held&&!living?.tools?.pre(dt,keys)&&!storyPose(dt)&&!(raid?.phase==='live'&&raid.cross?.prepare(dt,keys,tpCam.getSteeringYaw()))&&!living?.mingle?.prepare(dt,keys))player.update(dt, keys, tpCam.getSteeringYaw(), interaction.lift, audio);
   departures(raid,dt,keys);interaction.update(dt, player, npcManager, tpCam.getForwardXZ());
-  if(raid?.holdGuard||living?.oneGlass?.owns)interaction.nearestPrompt=null
+  if(raid?.holdGuard||living?.oneGlass?.owns||living?.fists?.ring.on&&interaction.nearestPrompt?.npc!==living.fists.ring.on)interaction.nearestPrompt=null
   if(raid?.phase==='live')raid.update(dt,keys,tpCam.getForwardXZ())
   crowdPerf.update(dt, camera, player.position, perfActors());
   npcManager.update(dt, player, player.currentDeck, interaction, crowdPerf);animateGuests(dt);animateCabinets(raid,dt);living?.takedown?.update(dt,keys);if(living?.mode==='live'||match?.on){living?.force?.update(dt);living?.fists?.update(dt)}
@@ -527,7 +527,7 @@ function stepSim(dt) {
     if(!n.grappling&&!n.paired&&!viewVolume.intersectsSphere(actorBounds)){n.root.visible=false;continue}
     const w=n.pos.clone().sub(eye);w.y+=1.4
     const t=w.dot(line)/den
-    n.root.visible=raid?.drag===n||n.grappling||n.paired||n.down>0||!!player.shelter||!(t>.12&&t<1.12&&w.addScaledVector(line,-t).lengthSq()<.23)
+    n.root.visible=raid?.drag===n||n.grappling||n.paired||n.down>0||!!player.shelter||!living?.fists?.ring.hides(n,camera.position)&&(living?.fists?.ring.k>.3||!(t>.12&&t<1.12&&w.addScaledVector(line,-t).lengthSq()<.23))
   }
   shipLoader.ground?.update(dt, player);
   lighting.update(dt, player.position, player.currentDeck);

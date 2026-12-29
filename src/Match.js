@@ -18,7 +18,7 @@ import { Rivals } from './Rivals.js?v=20261223-wheel1';
 
 const DECK = ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], ACT = [null, 'Down', 'Struggle', 'Stagger', 'Search', 'SearchLow', 'Punch', 'Rise', 'GetUp', 'Crouch', 'Jab'];
 const POSE_MS = 66, PEOPLE_MS = 100, ALL_MS = 2000, BEHIND = 110, BEHIND_CROWD = 200, FAR = 150, ME = 26, ONE = 11;
-const HID = 1, SAT = 2, LOW = 4, LIFT = 8, AWAY = 16, STAIR = 32, FISTS = 64;
+const HID = 1, SAT = 2, LOW = 4, LIFT = 8, AWAY = 16, STAIR = 32, FISTS = 64, READY = 128;
 const START = [['D', 0.1, 7.6], ['C', -1.2, 8.4], ['B', -3.1, 6], ['A', -1.5, 5.2], ['D', -7.3, 19.5], ['C', -7.3, -25.4], ['B', 6.9, 12], ['A', -7.9, -10], ['D', -3.9, -5.2]];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clampB = (v) => Math.max(0, Math.min(255, Math.round(v)));
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -268,7 +268,7 @@ export class Match {
     const r = this.rivals.get(n.remote), off = this.offs.get('p' + n.remote)?.off; if (r?.boat) return;   // Rivals._rowed has them
     if (!r || r.left || off == null || !between(n.buf, t - off - BEHIND, FAR, out)) { n.stashed = true; return; }
     const a = out.a; r.flags = a.f; n.pos.set(out.x, out.y, out.z); n.facing = n.model.rotation.y = out.h; n.deck = a.deck; n.huntSpeed = out.s;
-    n.stashed = !!(a.f & (HID | LIFT | AWAY)) || r.gone || t - r.at > 8000; n.seated = !!(a.f & SAT); n.crouch = !!(a.f & LOW); n.act = a.act; n.onStair = !!(a.f & STAIR); n.squared = !!(a.f & FISTS);
+    n.stashed = !!(a.f & (HID | LIFT | AWAY)) || r.gone || t - r.at > 8000; n.seated = !!(a.f & SAT); n.crouch = !!(a.f & LOW); n.act = a.act; n.onStair = !!(a.f & STAIR); n.squared = !!(a.f & FISTS); n.ready = !!(a.f & READY); if (!n.squared && !n.ready && n.bt29) n.bt29.back = false;
     if (n.seated) { n.seatHipFixed = a.hip || null; if (n.bt29 && a.hip) { n.bt29.seatStyle ||= 'SitTalk'; n.bt29.seatHip = a.hip; } }
     if (r.dead) { n.down = Infinity; n.dead = true; n.act = null; n.stashed = !!r.gone; }
     else if (n.deck === this.P.currentDeck && out.s > 0.2 && !n.seated) this.quietly(() => this.I.npcTouchNearbyDoors?.(n.deck, n.pos.x, n.pos.z));
@@ -285,7 +285,7 @@ export class Match {
   }
   _sendMe(t) {
     const p = this.P, L = this.L, A = p.anim, act = A.bt29?.act, v = new DataView(new ArrayBuffer(22)), away = this.pvp.finished;
-    let y = p.position.y, f = (p.isHiding ? HID : 0) | (p.isSeated ? SAT : 0) | (p.isCrouching ? LOW : 0) | (p.inLift ? LIFT : 0) | (away ? AWAY : 0) | (p.activeStair ? STAIR : 0) | (L.fists?.guarding ? FISTS : 0);
+    let y = p.position.y, f = (p.isHiding ? HID : 0) | (p.isSeated ? SAT : 0) | (p.isCrouching ? LOW : 0) | (p.inLift ? LIFT : 0) | (away ? AWAY : 0) | (p.activeStair ? STAIR : 0) | (L.fists?.guarding ? FISTS : 0) | (L.fists?.ring.on ? READY : 0);
     v.setUint8(0, 1); v.setFloat64(1, t); v.setUint8(9, Math.max(0, DECK.indexOf(p.currentDeck))); v.setUint8(10, f); v.setUint8(11, Math.max(0, ACT.indexOf(act || null)));
     v.setInt16(12, wrap(p.facing) * 10000); v.setUint8(14, clampB((p.isSeated || L.isModalOpen() ? 0 : p.speed || 0) * 25)); v.setUint8(15, clampB((A.bt29?.seatHip || 0) * 100)); v.setInt16(16, p.position.x * 100); v.setInt16(18, y * 100); v.setInt16(20, p.position.z * 100);
     this.net.bin(v);

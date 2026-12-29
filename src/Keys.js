@@ -9,7 +9,7 @@ const STORE = 'bt.controls.1';
 export const GROUPS = [
   ['Moving', [
     ['KeyW', 'Forward', ['KeyW']], ['KeyS', 'Back', ['KeyS']], ['KeyA', 'Left', ['KeyA']], ['KeyD', 'Right', ['KeyD']],
-    ['ShiftLeft', 'Run', ['ShiftLeft', 'ShiftRight']], ['KeyC', 'Crouch', ['KeyC']], ['Space', 'Walk slowly and blend in, or stop the needle', ['Space']],
+    ['ShiftLeft', 'Run', ['ShiftLeft', 'ShiftRight']], ['KeyC', 'Crouch', ['KeyC']], ['Space', 'Walk slowly and blend in, or stop the needle. In a fight: step out of the way', ['Space']],
   ]],
   ['Looking', [
     ['KeyQ', 'Look over the other shoulder', ['KeyQ']], ['AltLeft', 'Look round without turning', ['AltLeft', 'AltRight']],

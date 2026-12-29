@@ -29,11 +29,13 @@ class Aim {
 
 /** Fists up in front of the chin, whatever the legs are doing. draw: the right hand pulled back, so you can see it coming. */
 class Guard {
-  constructor(actor) { Object.assign(this, { actor, k: 0, want: 0, right: 1, left: 1, draw: 0, was: [] }); }
+  constructor(actor) { Object.assign(this, { actor, k: 0, want: 0, right: 1, left: 1, draw: 0, low: 0, turn: 0, tilt: null, was: [] }); }
   apply() {
     const A = this.actor, h = A.bones?.Head, k = this.k * this.k * (3 - 2 * this.k); if (k < 0.01 || !h || !A.model.parent) return;
-    const q = A.model.getWorldQuaternion(new Q()), f = new V(0, 0, 1).applyQuaternion(q), l = new V(1, 0, 0).applyQuaternion(q), twist = this.draw * k; if (twist > 0.01) lean(A, -0.1 * twist, 0, -0.62 * twist); const at = headOf(A), put = (a, b, c) => at.clone().addScaledVector(f, a).addScaledVector(l, b).add(new V(0, c, 0));
-    reach(A, 'Left', put(0.33, 0.08, -0.13), k * this.left); reach(A, 'Right', put(0.22, -0.1, -0.16).lerp(put(-0.12, -0.42, -0.05), this.draw), k * this.right);
+    const q = A.model.getWorldQuaternion(new Q()), up = new Q().setFromAxisAngle(new V(0, 1, 0), this.turn), f = new V(0, 0, 1).applyQuaternion(q).applyQuaternion(up), l = new V(1, 0, 0).applyQuaternion(q).applyQuaternion(up), twist = this.draw * k, o = this.tilt;
+    if (twist > 0.01 || Math.abs(this.turn) > 0.01 || o) lean(A, -0.1 * twist + (o ? o.f * 0.42 : 0), o ? -o.l * 0.42 : 0, -0.62 * twist + this.turn); const at = headOf(A), put = (a, b, c) => at.clone().addScaledVector(f, a).addScaledVector(l, b).add(new V(0, c, 0));
+    const lo = this.low;   // ready, but not hiding behind them
+    reach(A, 'Left', put(0.33, 0.08, -0.13).lerp(put(0.36, 0.13, -0.33), lo), k * this.left); reach(A, 'Right', put(0.22, -0.1, -0.16).lerp(put(0.24, -0.15, -0.36), lo).lerp(put(-0.12, -0.42, -0.05), this.draw), k * this.right);
     for (const side of ['Left', 'Right']) for (const [b, shut] of fingers(A, side)) { let g = this.was.find((o) => o.b === b); if (!g) this.was.push(g = { b, base: b.quaternion.clone(), wrote: new Q(0, 0, 0, 0) }); if (!b.quaternion.equals(g.wrote)) g.base.copy(b.quaternion); b.quaternion.copy(g.base).slerp(shut, k); g.wrote.copy(b.quaternion); }
   }
   done() { for (const g of this.was) if (g.b.quaternion.equals(g.wrote)) g.b.quaternion.copy(g.base); }

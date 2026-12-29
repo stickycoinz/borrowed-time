@@ -1635,9 +1635,10 @@ export class LivingSlice {
     return this._seatLine() + ' · ' + left.map(b => b.name + ' lowers ' + clockAt(LAUNCH[b.name])).join(' · ');
   }
 
-  _phaseBanner(ph) {
+  _phaseBanner(ph, late = 0) {
     const el = this.dom.phaseBanner;
     if (!el) return;
+    if (late < 25 && /\bbt-(fight|take)\b/.test(document.body.className)) { clearTimeout(this._bannerLate); this._bannerLate = setTimeout(() => this._phaseBanner(ph, late + 1), 1000); return; }   // not across the middle of a fight
     el.querySelector('b').textContent = ph.name + (ph.at == null ? '' : ' · ' + clockAt(ph.at));
     el.querySelector('span').textContent = ph.say;
     el.hidden = false;
