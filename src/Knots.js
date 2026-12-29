@@ -5,7 +5,7 @@
 // talk in groups from the start. When you blend in and none of your doubles is near, one of them strolls over.
 import { spots } from './Holding.js?v=20261223-wheel1';
 import { hash01 } from './Look.js?v=20261223-wheel1';
-import { FAIR } from './Place.js?v=20261223-wheel1';
+import { FAIR, FIRE } from './Place.js?v=20261223-wheel1';
 import { strolls } from './Elsewhere.js?v=20261223-wheel1';
 
 const SHARE = 0.72, MOST = 5;                                  // of the guests who could wear their clothes; doubles for any one player
@@ -76,12 +76,14 @@ export function inView(m, deck, p) {
 /** The page that runs the ship: this player has just blended in there. While they stay, two of their doubles stand with them. */
 export class Mixer {
   constructor(match) { this.match = match; this.last = new Map(); this.out = new Set(); this.log = []; }
+  /** The boats are loading, or the Fair is on fire: nobody comes to sit with you now, and those who did run with the rest. */
+  _over() { return this.match.M.evacuating || FAIR && (this.match.L.run?.fairSec || 0) >= FIRE; }
   _seen(deck, p) {
     return inView(this.match, deck, p);
   }
   ask(seat, d) {
     const M = this.match.M, t = performance.now(), i = this.match.deal?.seats.findIndex((s) => s.seat === seat), y = M.shipLoader.getDeckFloor(d?.d);
-    if (!(i >= 0) || M.evacuating || !Number.isFinite(d?.x) || !Number.isFinite(d?.z) || !Number.isFinite(y)) return;
+    if (!(i >= 0) || this._over() || !Number.isFinite(d?.x) || !Number.isFinite(d?.z) || !Number.isFinite(y)) return;
     const at = { x: d.x, y, z: d.z }, all = M.npcs.filter((n) => n.twinOf === i && !n.down && !n.dead && !n.stashed), here = (n) => n.deck === d.d && Math.abs(n.pos.y - y) < 1.2;
     for (const n of all) if (n.mix?.seat === seat && here(n) && (flat(n.mix, at) < NEAR || flat(n.pos, at) < COMES)) {
       n.mix.till = t + STAYS * 1000; if (n.mix.chair) continue;
@@ -138,5 +140,5 @@ export class Mixer {
     const gs = this.match.M.knots?.[deck]; if (!gs?.length) return [{ pos: [n.pos.x, y, n.pos.z], deck, heading: 0, wait: 12 }, { pos: [n.pos.x, y, n.pos.z], deck, heading: 1.5, wait: 9 }];
     return [0, 1].map((k) => { const g = gs[(n.id + k) % gs.length], a = n.id * 2.4, [x, z] = this.match.M._nearestFree(g.x + Math.sin(a) * 1.2, y, g.z + Math.cos(a) * 1.2); return { pos: [x, y, z], deck, heading: Math.atan2(g.x - x, g.z - z), wait: 15 + n.id % 9 }; });
   }
-  after(dt = 0.016) { const t = performance.now(), gone = this.match.M.evacuating; for (const n of this.out) if (!n.mix) this.out.delete(n); else if (n.dead) { n.mix = null; this.out.delete(n); } else if (t > n.mix.till || gone) { this._rise(n); if (gone) n.leaveAt = (this.match.M.evacClock || 0) + 1; if (!gone) { n.routine = n.mix.routine; n.stopIdx = n.mix.stopIdx % n.routine.length; n._leg = null; n.waitTimer = 0; } n.mix = null; this.out.delete(n); } else this._sit(n, dt); }
+  after(dt = 0.016) { const t = performance.now(), gone = this._over(); for (const n of this.out) if (!n.mix) this.out.delete(n); else if (n.dead) { n.mix = null; this.out.delete(n); } else if (t > n.mix.till || gone) { this._rise(n); if (gone && !FAIR) n.leaveAt = (this.match.M.evacClock || 0) + 1; if (!gone) { n.routine = n.mix.routine; n.stopIdx = n.mix.stopIdx % n.routine.length; n._leg = null; n.waitTimer = 0; } n.mix = null; this.out.delete(n); } else this._sit(n, dt); }
 }
