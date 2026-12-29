@@ -72,7 +72,7 @@ export class Ring {
     c.pair = { at: this.mid, k: ease(this.k), far: 2.55 }; if (!n) return;
     const now = performance.now(), age = now - this.began, line = Math.atan2(n.pos.x - p.position.x, n.pos.z - p.position.z);
     if (!this.side) this.side = this._side(line); if (age > 700 && now - (c.moved || 0) < 1100) return;   // your own hand on the mouse comes first
-    const off = wrap(line + Math.PI + this.side * SIDE - c.yaw); if (Math.abs(off) > (age < 700 ? 0.03 : 0.5)) c.yaw += off * Math.min(1, dt * (age < 700 ? 6.5 : 1.6)); if (age < 700) c.pitch += (0.1 - c.pitch) * Math.min(1, dt * 4);
+    const off = wrap(line + Math.PI + this.side * SIDE - c.yaw); if (Math.abs(off) > (age < 700 ? 0.03 : this.F.company.two ? 0.15 : 0.5)) c.yaw += off * Math.min(1, dt * (age < 700 ? 6.5 : 1.6)); if (age < 700) c.pitch += (0.1 - c.pitch) * Math.min(1, dt * 4);
   }
   /** Which side has room, fewer people in the way, and is nearer to where you were looking from. */
   _side(line) {

@@ -88,9 +88,9 @@ export class Company {
     if (this.L.match) for (const n of [this.L.heat?.chase?.n, ...this.people]) if (n && !this.L.match.theirs(n) && !n.puppet) n.isStaticCrowd = true;
     if (this.F.ring.on && (this.meas = (this.meas || 0) - dt) <= 0) { this.meas = 0.25; this.top = Math.max(138, (document.getElementById('arToast')?.getBoundingClientRect().bottom || 0) + 46); }   // names stay below whatever is being said
     this._help(dt); this._runs(dt); const L = this.L, b = this.two, r = this.run, put = (d, n, s) => { if (!n) { d.hidden = true; return; } if (d.lastChild.textContent !== s) d.lastChild.textContent = s; L._placePin(d, n.pos, 2.15, true, n.deck); };
-    put(this.pinTwo, b?.n, b && b.n.name + ' · ' + (b.at === 'come' ? 'COMING TO HELP' : this.F.signOf(b))); this._apart(); put(this.pinRun, r && r.t > -0.6 ? r.n : null, 'RUNNING FOR HELP');
+    put(this.pinTwo, b?.n, b && b.n.name + ' · ' + (b.at === 'come' ? 'COMING TO HELP' : this.F.signOf(b))); put(this.pinRun, r && r.t > -0.6 ? r.n : null, 'RUNNING FOR HELP'); this._apart();
   }
   /** Two names, one above the other rather than one on top of the other. */
-  _apart() { const a = this.L.heat?.pin, b = this.pinTwo; if (!a || a.hidden || b.hidden) return; const y = parseFloat(a.style.top), v = parseFloat(b.style.top); if (Math.abs(y - v) < 34 && Math.abs(parseFloat(a.style.left) - parseFloat(b.style.left)) < 230) b.style.top = (y + 36).toFixed(1) + 'px'; }
+  _apart() { const seen = []; for (const d of [this.L.heat?.pin, this.pinTwo, this.pinRun]) { if (!d || d.hidden) continue; let y = parseFloat(d.style.top); const x = parseFloat(d.style.left); for (const o of seen) if (Math.abs(o.x - x) < 230 && Math.abs(o.y - y) < 34) y = o.y + 36; d.style.top = y.toFixed(1) + 'px'; seen.push({ x, y }); } }
   state() { return { two: this.two && { n: this.two.n.id, at: this.two.at, t: +this.two.t.toFixed(1) }, turn: this.turn?.n?.id ?? null, run: this.run && { n: this.run.n.id, man: this.run.man.id, t: +this.run.t.toFixed(1) } }; }
 }
