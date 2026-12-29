@@ -1,4 +1,5 @@
 import { THREE as T } from './three.js?v=20261223-wheel1';
+import { installNight } from './FairNight.js?v=20261223-wheel1';
 import { placeUrl } from './Place.js?v=20261223-wheel1';
 
 /**
@@ -15,7 +16,7 @@ export function installFair({ living: L, shipLoader: s, lighting, npcManager: M,
   const fresh = L._freshRun.bind(L);
   L._freshRun = () => { const r = fresh(); Object.defineProperty(r, 'clockSec', { get: () => 0, set: nothing, enumerable: true }); r.fairSec = 0; return r; };
   L.run = L._freshRun();
-  L._assignCast = () => { L.cast = { gossipA: null, gossipB: null, ashworth: null, holders: [] }; settle(M, s); };
+  L._assignCast = () => { L.cast = { gossipA: null, gossipB: null, ashworth: null, holders: [] }; night.begin(); settle(M, s); };
   L.strongboxPos.set(9999, 0, 9999); L.gossipMidPos.set(9999, 0, 9999); for (const o of L.propGroup.children) o.visible = false;
   still(L.reception, 'newVoyage', 'update'); L.reception.block = () => '';
   still(L.oneGlass, 'newVoyage', 'update'); still(L.evening, 'newVoyage', 'update'); L.evening.rooms = () => [];
@@ -23,12 +24,7 @@ export function installFair({ living: L, shipLoader: s, lighting, npcManager: M,
   still(L, '_updateOverhearing', '_waterNews', '_boatCover'); L.boats = [];
 
   // ---- what the screen says
-  L._updateLiveHudText = () => {
-    const d = L.dom, m = 20 * 60 + Math.floor((L.run.fairSec || 0) / 60), h = Math.floor(m / 60);
-    d.clockVal.textContent = `${h > 12 ? h - 12 : h}:${String(m % 60).padStart(2, '0')} PM`; d.haulVal.textContent = '$' + Math.round(L.run.haul).toLocaleString('en-US');
-    d.leadChip.classList.remove('danger'); d.leadChip.textContent = s.roomsById.get(player.currentRoom?.id)?.name || (s.district === 'englewood' ? 'Englewood' : 'The fairgrounds');
-  };
-  const tick = L.update.bind(L); L.update = (dt, step = dt) => { if (L.mode === 'live') L.run.fairSec += step; tick(dt, step); };
+  const tick = L.update.bind(L); L.update = (dt, step = dt) => { if (L.mode === 'live') night.step(step); tick(dt, step); night.after(step); };
   const page = L.dom.stage, when = page.querySelector('.ls-when'); if (when) when.textContent = 'World’s Fair, Chicago · 1893';
   const aboard = document.getElementById('btnStepAboard'); if (aboard) aboard.textContent = 'Enter the fair';
   document.getElementById('btnClassicContract')?.remove(); document.getElementById('btAgain')?.remove();
@@ -43,11 +39,12 @@ export function installFair({ living: L, shipLoader: s, lighting, npcManager: M,
   };
 
   // ---- the night over Chicago
-  lighting.outside = (deck, x, z) => s.outside(deck, x, z);
+  lighting.outside = (deck, x, z) => !!L.night?.away || s.outside(deck, x, z);
   lighting.ocean.visible = false; const c = (v) => new T.Color(v), R = lighting.rigs;
   // By lamplight a white city glows from below: pale stone and pale floors throw the light back up.
   Object.assign(R.out, { hemi: 0.95, sky: c(0x9aa0b4), ground: c(0xc79a66), keyI: 0.8, key: c(0xd6d3dc), fill: 0.7, fog: c(0x12131a), fogD: 0.003 });
   Object.assign(R.in, { hemi: 1.05, sky: c(0xffe2c0), ground: c(0xc9a57c), keyI: 2.1, fogD: 0.004, env: 0.5 });
+  const night = installNight({ living: L, shipLoader: s, lighting, npcManager: M, player, hud, scene }); L.night = night;
 }
 
 // ---- the crowd ------------------------------------------------------------------------------------------------

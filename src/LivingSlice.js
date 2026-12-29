@@ -1265,7 +1265,7 @@ export class LivingSlice {
     this.dom.liveHud.hidden = false;
     this._updateLiveHudText();
     if (match) this.hud?.showToast?.((match.deal.seats.length > 1 ? match.deal.seats.length + ' thieves are aboard, and they look like anybody' : 'You are the only thief aboard') + ' · The boats open at 12:05');
-    else if (FAIR) this.hud?.showToast?.('The World’s Fair · An early look: walk it, rob it, and leave from the pause menu');
+    else if (FAIR) this.hud?.showToast?.('The World’s Fair · Fill your pockets. The rides out start at 8:11 PM');
     else this.hud?.showToast?.('The two guests ahead are talking about ' + (this._gossipJob() ? this._gossipJob().holderName : this.run.tale.owner) + '. Stand beside them, out of their sight, and listen.');
   }
 

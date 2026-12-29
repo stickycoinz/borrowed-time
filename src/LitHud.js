@@ -184,7 +184,7 @@ export class LitHud {
   /** The deck plan round you, ink on parchment, turned the way you look. Rooms, stairs, the lift and the boats: never people. */
   _map(dt) {
     const L = this.L, s = L.shipLoader, run = L.run;
-    if (run) { const k = Math.max(0, Math.min(1, (run.clockSec || 0) / 360)); this.line.firstChild.style.width = (76 * k).toFixed(1) + '%'; this.line.classList.toggle('late', L.dom.clockPill?.classList.contains('danger')); }
+    if (run) { const k = Math.max(0, Math.min(1, run.fairSec != null ? run.fairSec / 1080 : (run.clockSec || 0) / 360)); this.line.firstChild.style.width = (76 * k).toFixed(1) + '%'; this.line.classList.toggle('late', L.dom.clockPill?.classList.contains('danger')); }
     if ((this.mt = (this.mt || 0) - dt) > 0) return; this.mt = 1 / 15;
     const c = this.plan.getContext('2d'), R = this.plan.width / 2, p = L.player.position, deck = L.player.currentDeck, K = R / 13, d = this.d;
     c.setTransform(1, 0, 0, 1, 0, 0); const g = c.createRadialGradient(R, R, R * .2, R, R, R); g.addColorStop(0, '#cfc6a4'); g.addColorStop(.8, '#b3a985'); g.addColorStop(1, '#847a5c'); c.fillStyle = g; c.fillRect(0, 0, 2 * R, 2 * R);

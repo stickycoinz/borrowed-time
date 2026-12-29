@@ -1,6 +1,7 @@
 import { THREE as T, loadGLB } from './three.js?v=20261223-wheel1';
 import { lampPool, welded } from './Kit.js?v=20261223-wheel1';
 import { beamOf, spray, stirAir } from './FairAir.js?v=20261223-wheel1';
+import { PLAIN, rides } from './FairRides.js?v=20261223-wheel1';
 import { fairMaterial } from './FairLook.js?v=20261223-wheel1';
 
 /**
@@ -49,6 +50,8 @@ export async function openFair(s) {
   // The benches of the moving pavement ride it, so nothing solid stays where they were built.
   d.colliders = d.colliders.filter((c) => !/^col\.Moving bench/.test(c.id));
 
+  d.colliders.push({ id: 'col.Gangway', type: 'static', deck: 'Fair', piece: 'fore', room: 'Fair.pier', center: [98.6, 1, 0], size: [2.6, 2, 1.6] });
+
   // A chunk: everything of one cloth welded into one mesh.
   s.queue = Promise.resolve();
   s.loadChunk = (id) => {
@@ -63,8 +66,9 @@ export async function openFair(s) {
         }
         if (!o.isMesh) return;
         let q = o, name = ''; while (q && q !== gltf.scene) { name = q.name || name; q = q.parent; } name = name.replace(/_/g, ' ');
-        if (/^Moving bench/.test(name)) return;
+        if (/^Moving bench/.test(name) || id === 'Fair.scenery' && PLAIN.test(name)) return;
         const jet = /^Electric fountain (\d)/.exec(name); if (jet && /^glow/.test(o.material.name)) { const f = jets[jet[1]] ??= { box: new T.Box3(), color: o.material.color }; f.box.expandByObject(o); return; }
+        if (o.material.name === 'iron' && (/^Rail.fence/.test(o.name) || /^Rail.fence/.test(o.parent.name))) { railing(bins, o); return; }
         if (o.material.name === 'beam') { g.add(beamOf(o)); return; }
         const mat = fairMaterial(o.material), stands = STANDS.test(name), key = mat.uuid + stands + !!o.geometry.index;
         if (!bins.has(key)) bins.set(key, { mat, stands, bits: [] });
@@ -74,6 +78,7 @@ export async function openFair(s) {
       for (const { mat, stands, bits } of bins.values()) { const m = new T.Mesh(welded(bits), mat); m.name = id + ' · ' + mat.name; m.matrixAutoUpdate = false; m.receiveShadow = !mat.transparent; m.castShadow = stands && !mat.transparent; g.add(m); }
       for (const f of Object.values(jets)) g.add(spray(f.box, f.color));
       if (id === 'Fair.sidewalk') benches(s, g, gltf);
+      if (id === 'Fair.scenery') g.add(...await rides(s));
       // The doors of a floor hang with the first chunk that has its walls.
       for (const p of d.portals) if (p.leaf && !s.doorVisuals.has(p.id) && meta.id === doorChunk(s, p)) hang(s, g, p);
       g.userData.deckPart = true; g.updateMatrixWorld(true); s.foreGroup.add(g); await s.warm?.(g); s.loadedChunks.set(id, g); return g;
@@ -86,6 +91,14 @@ export async function openFair(s) {
   s.ground = { offers: (p, consider) => offers(s, p, consider), take: (q) => ride(s, q), update: (dt, p) => { stirAir(dt); pavement(s, dt, p); } };
 }
 
+/** Iron railings along the line of a fence: posts, two rails and a bar every hand's breadth. */
+const bar = new T.BoxGeometry(1, 1, 1).toNonIndexed(); bar.deleteAttribute('uv');
+function railing(bins, o) {
+  const b = new T.Box3().setFromObject(o), x = b.min.x + b.max.x, z = b.min.z + b.max.z, long = b.max.x - b.min.x > b.max.z - b.min.z, l = long ? b.max.x - b.min.x : b.max.z - b.min.z, h = b.max.y - b.min.y, mat = fairMaterial(o.material), key = 'railing' + mat.uuid, list = [];
+  const put = (at, y0, y1, w, d) => list.push(M4(x / 2 + (long ? at : 0), b.min.y + (y0 + y1) / 2, z / 2 + (long ? 0 : at), long ? w : d, y1 - y0, long ? d : w));
+  put(0, h - 0.05, h, l, 0.06); put(0, 0.12, 0.155, l, 0.035); const n = Math.max(1, Math.round(l / 2)), k = Math.max(1, Math.round(l / 0.15)); for (let i = 0; i <= n; i++) put(l * (i / n - 0.5), 0, h + 0.09, 0.07, 0.07); for (let i = 1; i < k; i++) put(l * (i / k - 0.5), 0.14, h - 0.04, 0.016, 0.016);
+  if (!bins.has(key)) bins.set(key, { mat, stands: true, bits: [] }); bins.get(key).bits.push({ geo: bar, list });
+}
 const doorChunk = (s, p) => ({ Fair: 'Fair.admin', Englewood: 'Englewood.castle', Castle2: 'Castle2.hotel', Castle3: 'Castle3.hotel', CastleCellar: 'CastleCellar.cellar', Intramural: 'Intramural.rail' })[p.deck];
 
 // ---- doors ----------------------------------------------------------------------------------------------------
