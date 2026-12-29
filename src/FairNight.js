@@ -46,7 +46,7 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
   const INDARK = { hemi: 0.5, sky: c(0x8b93ac), ground: c(0x9a6442), keyI: 0.95, key: c(0xb4bcd4), env: 0.26, fogD: 0.006 };
   const glowOf = { bulb: 3.2, glow_blue: 0.9, glow_rose: 0.9, lamp_glow: 2.6 }, court = [], jets = [];
   function lights(t) {
-    if (!court.length) { court.push(...lamps.filter((l) => l.circuit === 'court.lamps')); court.sort((a, b) => a[1][0] - b[1][0]); for (const g of s.loadedChunks.values()) g.traverse((o) => { if (o.name === 'Electric fountain') jets.push(o); }); }
+    if (!court.length) { court.push(...lamps.filter((l) => l.circuit === 'court.lamps')); court.sort((a, b) => a[1][0] - b[1][0]); for (const g of s.loadedChunks.values()) g.traverse((o) => { if (/^(Electric fountain|Searchlight beam)$/.test(o.name)) jets.push(o); }); }
     const cut = t >= FIRE, fail = t > FIRE - 2.2 && !cut ? (Math.sin(t * 41) * Math.sin(t * 17.3) > -0.2 ? 1 : 0.25) : 1, here = s.district === 'fair';
     let turned = false; const put = (l, out) => { if (!!l.out !== out) { l.out = out; turned = true; } };
     court.forEach((l, i) => put(l, cut || t < 6 + i * 1.3)); for (const l of lamps) if (l.circuit === 'court.illumination') put(l, cut || t < 34); for (const l of blaze) put(l, t < l.born);

@@ -1,6 +1,7 @@
 import { THREE as T, loadGLB } from './three.js?v=20261223-wheel1';
 import { lampPool, welded } from './Kit.js?v=20261223-wheel1';
 import { beamOf, spray, stirAir } from './FairAir.js?v=20261223-wheel1';
+import { floors, transoms } from './FairFabric.js?v=20261223-wheel1';
 import { PLAIN, rides } from './FairRides.js?v=20261223-wheel1';
 import { fairMaterial } from './FairLook.js?v=20261223-wheel1';
 import { strongRoom } from './FairVault.js?v=20261223-wheel1';
@@ -61,7 +62,7 @@ export async function openFair(s) {
     if (s.loadedChunks.has(id)) return Promise.resolve(s.loadedChunks.get(id));
     if (s.loadingPromises.has(id)) return s.loadingPromises.get(id);
     const job = loadGLB(DIR + s.chunksById.get(id).glb).then(async (gltf) => {
-      const meta = s.chunksById.get(id), g = new T.Group(), bins = new Map(), jets = {}, pegs = new Set(), swap = {}; g.name = id; g.visible = false; gltf.scene.updateMatrixWorld(true);
+      const meta = s.chunksById.get(id), g = new T.Group(), bins = new Map(), jets = {}, pegs = new Set(), swap = {}; g.name = id; g.visible = false; gltf.scene.updateMatrixWorld(true); const cut = floors(gltf.scene);
       gltf.scene.traverse((o) => {
         if (o.isLight) {
           const p = o.getWorldPosition(new T.Vector3()), u = o.userData, warm = Math.max(o.color.r, 0.01);
@@ -79,9 +80,11 @@ export async function openFair(s) {
         if (o.material.name === 'beam') { g.add(beamOf(o)); return; }
         const mat = fairMaterial(o.material), stands = STANDS.test(name), key = mat.uuid + stands + !!o.geometry.index;
         if (!bins.has(key)) bins.set(key, { mat, stands, bits: [] });
+        if (cut.has(o)) { bins.get(key).bits.push({ geo: cut.get(o), list: [new T.Matrix4()] }); return; }
         let geo = new T.BufferGeometry(); const cube = /glow/.test(o.material.name) && o.geometry.attributes.position.count === 24 && (o.geometry.computeBoundingBox(), o.geometry.boundingBox), size = cube && cube.getSize(new T.Vector3()); if (size && Math.max(size.x, size.y, size.z) < 0.6 && Math.min(size.x, size.y, size.z) > 0.13) { const c = cube.getCenter(new T.Vector3()); geo = new T.SphereGeometry(0.5, 20, 14); geo.deleteAttribute('uv'); geo.scale(size.x, size.y, size.z); geo.translate(c.x, c.y, c.z); } else { for (const n of ['position', 'normal']) geo.setAttribute(n, o.geometry.attributes[n]); geo.setIndex(o.geometry.index); }
         bins.get(key).bits.push({ geo, list: [o.matrixWorld.clone()] });
       });
+      if (id === 'Fair.manuf') for (const k of transoms(d.portals.filter((p) => /^Fair\.manuf\.door/.test(p.id)))) bins.set('transom' + k.mat.name, k);
       for (const { mat, stands, bits } of bins.values()) { const m = new T.Mesh(welded(bits), mat); m.name = id + ' · ' + mat.name; m.matrixAutoUpdate = false; m.receiveShadow = !mat.transparent; m.castShadow = stands && !mat.transparent; g.add(m); }
       for (const f of Object.values(jets)) g.add(spray(f.box, f.color));
       for (const o of pegs) hangers(s, g, o);
