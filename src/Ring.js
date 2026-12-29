@@ -26,7 +26,7 @@ export class Ring {
   touch(n) { if (!n) return; if (!this.on) { this.began = performance.now(); this.side = 0; } this.on = n; this.at = performance.now(); }
   tick(dt, keys) {
     const F = this.F, L = this.L, p = L.player, now = performance.now(), n = this.on, run = !!(keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
-    if (F.brawl && (F.brawl.n !== n || now - this.at > 300) && flat(F.brawl.n.pos, p.position) < UPTO && !run) this.touch(F.brawl.n);
+    const him = F.brawl && F.company.facing; if (him && (him !== n || now - this.at > 300) && flat(him.pos, p.position) < UPTO && !run) this.touch(him);
     if (this.on && (run && !this.step || L.mode !== 'live' || L.gun?.on || keys.GunAim || L.force?.busy || L.takedown?.struggle || L.takedown?.brig?.inside || L.match?.pvp?.dying || p.isHiding || p.isSeated || p.activeStair || p.inLift || this.on.down > 0 && now - this.at > 900 || this.on.dead || this.on.stashed || this.on.deck !== p.currentDeck || flat(this.on.pos, p.position) > UPTO || now - this.at > LASTS && !F.guarding)) { this.on = this.step = null; }
     this.rest = Math.max(0, this.rest - dt); if (!this.rest) this.breath = Math.min(1, this.breath + dt * (F.guarding ? 0.2 : 0.34)); if (this.breath > 0.5) this.winded = false;
   }
@@ -66,7 +66,7 @@ export class Ring {
 
   // ---------------------------------------------------------------- the view
   look(dt) {
-    const L = this.L, p = L.player, c = L.tpCam, n = this.on; if (!c) return; this.k = Math.max(0, Math.min(1, this.k + (n ? dt / 0.45 : -dt / 0.6)));
+    const L = this.L, p = L.player, c = L.tpCam, n = this.on && this.F.company.two && this.F.brawl?.n || this.on; if (!c) return; this.k = Math.max(0, Math.min(1, this.k + (n ? dt / 0.45 : -dt / 0.6)));
     if (!this.k) { c.pair = null; return; }
     if (n) { const want = p.position.clone().lerp(n.pos, 0.5); if (!c.pair) this.mid.copy(want); this.mid.lerp(want, Math.min(1, dt * 8)); }
     c.pair = { at: this.mid, k: ease(this.k), far: 2.55 }; if (!n) return;
@@ -84,7 +84,7 @@ export class Ring {
   }
   /** Somebody standing between the camera and the two of you is left out of the picture for the moment. */
   hides(n, eye) {
-    if (this.k < 0.3 || n === this.on || n.paired || n.down > 0) return false; const bx = this.mid.x - eye.x, bz = this.mid.z - eye.z, l = bx * bx + bz * bz || 1, u = ((n.pos.x - eye.x) * bx + (n.pos.z - eye.z) * bz) / l;
+    if (this.k < 0.3 || n === this.on || n === this.F.company.two?.n || n === this.F.brawl?.n || n.paired || n.down > 0) return false; const bx = this.mid.x - eye.x, bz = this.mid.z - eye.z, l = bx * bx + bz * bz || 1, u = ((n.pos.x - eye.x) * bx + (n.pos.z - eye.z) * bz) / l;
     return u > -0.1 && u < 0.86 && Math.hypot(n.pos.x - eye.x - bx * u, n.pos.z - eye.z - bz * u) < 0.38 + 0.45 * Math.max(0, u);
   }
 
@@ -94,7 +94,7 @@ export class Ring {
   _free(n) { this.watching.delete(n); if (n.eyesOn) { n.holdFace = null; n.eyesOn = false; } if (n.bt29) n.bt29.back = false; if (n.backing) { n.backing = false; n.huntSpeed = 0; } }
   crowd(dt) {
     const L = this.L, now = performance.now(), N = L.npcManager; for (const [k, s] of this.spots) if (now > s.till) this.spots.delete(k); if (!this.spots.size && !this.watching.size) return;
-    const fighters = new Set([this.on, this.F.brawl?.n]);
+    const fighters = new Set([this.on, this.F.brawl?.n, ...this.F.company.people]);
     for (const n of N.npcs) {
       const s = this._near(n, fighters); if (!s) { if (this.watching.has(n)) this._free(n); continue; }
       const dx = n.pos.x - s.x, dz = n.pos.z - s.z, d = Math.hypot(dx, dz) || 0.01, near = ROOM + (n.id % 5) * 0.16, calm = n.id % 3 === 0;
@@ -104,8 +104,8 @@ export class Ring {
       const turned = Math.abs(wrap(n.holdFace - n.facing)) < 0.8, go = d < near && turned && back(0.95); n.huntSpeed = go ? 0.95 : 0; n.backing = go; if (n.bt29) n.bt29.back = go;
     }
   }
-  _near(n, fighters) {
-    if (n.remote != null || n.puppet || !n.visible || n.seated || n.isStaticCrowd || n.transit || n.flight || n.onStair || n.down || n.dead || n.stashed || n.taken || n.paired || n.grappling || n.stagger > 0 || n.squared || n.talking || n.part || n.post || n.inspection || n.climbing || n.errand || n.muster || n.held || fighters.has(n) || this.L.heat?.chase?.n === n || this.L.npcManager.evacuating) return null;
+  _near(n, fighters, any) {   // any: one the host's page is moving will do
+    if (n.remote != null || n.puppet && !any || !n.visible || n.seated || n.isStaticCrowd || n.transit || n.flight || n.onStair || n.down || n.dead || n.stashed || n.taken || n.paired || n.grappling || n.stagger > 0 || n.squared || n.talking || n.part || n.post || n.inspection || n.climbing || n.errand || n.muster || n.held || fighters.has(n) || this.L.heat?.chase?.n === n || this.L.npcManager.evacuating) return null;
     for (const s of this.spots.values()) if (s.deck === n.deck && Math.abs(s.y - n.pos.y) < 1 && Math.hypot(n.pos.x - s.x, n.pos.z - s.z) < LOOK) return s; return null;
   }
 

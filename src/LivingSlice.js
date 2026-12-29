@@ -2464,6 +2464,7 @@ export class LivingSlice {
     // Whole on the screen, and beside the card in the corner instead of over it (LitHud.js says where that is).
     const card = this.cardBox, wide = 26 + (el.querySelector('.ls-pin-label')?.textContent.length || 0) * 3.6; pt.x = Math.max(wide, Math.min(innerWidth - wide, pt.x));
     if (card && pt.y < card.bottom + 44 && pt.x + wide > card.left) pt.x = card.left - wide;
+    if (this.fists?.ring.on) pt.y = Math.max(pt.y, this.fists.company.top);   // the camera is close in a fight: what they are about to do must not slip off the top
     el.style.left = `${pt.x.toFixed(1)}px`;
     el.style.top = `${pt.y.toFixed(1)}px`;
     el.hidden = false;
