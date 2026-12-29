@@ -12,6 +12,7 @@
 import { keyFor, onChange } from './Keys.js?v=20261223-wheel1';
 import { THREE as T } from './three.js?v=20261223-wheel1';
 import { Ring, COST } from './Ring.js?v=20261223-wheel1';
+import { Company } from './Company.js?v=20261223-wheel1';
 
 const REACH = 1.7, LANDS = 0.27, CLOSE = 0.74, STOP = 0.07, SWING = 0.62, AGAIN = 0.5, KEEP = 8000, REEL = 4, FLOOR = 25, DAZE = 0.55, OUT = 4, CATCH = 350, HANDS = 3, CAUGHT = 1.5;
 const MOVE = { Jab: { lands: 0.2, secs: 0.42, rest: 0.05, side: 'Left' }, Punch: { lands: LANDS, secs: SWING, rest: AGAIN - 0.3, side: 'Right' } };
@@ -22,13 +23,13 @@ const PISTOL = '<svg viewBox="0 0 48 30"><path d="M3 7h33l4 3v5H25l-2 4h-7l-4 9H
 
 export class Fists {
   constructor(L) {
-    Object.assign(this, { L, swing: null, daze: 0, cool: 0, felt: new Map(), landed: [], refused: 0, up: 0, held: false, stopped: 0, foe: null }); this.ring = new Ring(this);
+    Object.assign(this, { L, swing: null, daze: 0, cool: 0, felt: new Map(), landed: [], refused: 0, up: 0, held: false, stopped: 0, foe: null }); this.ring = new Ring(this); this.company = new Company(this);
     const css = document.createElement('style'); css.textContent = '#arms{position:fixed;right:22px;bottom:112px;z-index:27;width:270px;box-sizing:border-box;padding:9px 12px;display:grid;grid-template-columns:44px 1fr auto;gap:4px 10px;align-items:center;pointer-events:none;border:1px solid #c9a35c66;border-radius:7px;background:linear-gradient(160deg,#0b1519e0,#0d1417c4);color:#f3ead6;font:600 15px/1.2 "Segoe UI",system-ui,sans-serif;transition:opacity .2s}#arms[hidden]{display:none}body.bt-take #arms{opacity:0}#arms svg{width:44px;height:28px;fill:none;stroke:#e5c98d;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}#arms .n{letter-spacing:.01em}#arms .n small{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;color:#c9b88f}#arms .s{display:flex;gap:4px}#arms .s i{width:7px;height:15px;border-radius:3px 3px 1px 1px;background:#e8c66a}#arms .s i.x{background:none;box-shadow:inset 0 0 0 1px #e8c66a77}#arms .k{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#ded7c6}#arms kbd{font:700 11px "Segoe UI",system-ui,sans-serif;color:#1a1408;background:#e8c66a;border-radius:3px;padding:1px 5px;margin-right:5px}#arms.up{border-color:#ffd890;box-shadow:0 0 0 1px #ffd89088}';
     document.head.append(css); this.ui = document.createElement('div'); this.ui.id = 'arms'; this.ui.hidden = true; this.ui.dataset.keys = '1'; document.body.append(this.ui); onChange(() => { this.drawn = ''; });
   }
   get p() { return this.L.player; }
   get match() { const M = this.L.match; return M?.on ? M : null; }
-  reset() { this.ring.reset(); this.L.blows?.reset(); this._quit(); this.up = this.stopped = 0; this.next = null; this.swing = null; this.daze = this.cool = 0; this.felt.clear(); this.drawn = ''; }
+  reset() { this.company.reset(); this.ring.reset(); this.L.blows?.reset(); this._quit(); this.up = this.stopped = 0; this.next = null; this.swing = null; this.daze = this.cool = 0; this.felt.clear(); this.drawn = ''; }
 
   // ---------------------------------------------------------------- the punch
   block() {
@@ -90,7 +91,8 @@ export class Fists {
     const n = this._count('me'); if (n >= 3) this.felt.delete('me'); return n >= 3 ? 1 : 0;
   }
   /** What the tag over his head says. */
-  get sign() { const b = this.brawl; return b.n.stagger > 0 ? 'REELING · HIT AGAIN OR RUN' : b.at === 'draw' ? 'ABOUT TO SWING' : b.at === 'throw' ? 'SWINGING' : b.at === 'open' ? 'OPEN · HIT NOW' : 'FISTS UP'; }
+  get sign() { return this.signOf(this.brawl); }
+  signOf(b) { return b.n.stagger > 0 ? 'REELING · HIT AGAIN OR RUN' : b.at === 'draw' ? 'ABOUT TO SWING' : b.at === 'throw' ? 'SWINGING' : b.at === 'open' ? 'OPEN · HIT NOW' : 'FISTS UP'; }
   get hurt() { const now = performance.now(); return (this.felt.get('me') || []).filter((t) => now - t < KEEP).length; }
 
   // ---------------------------------------------------------------- one of the crew who has had enough of you
@@ -102,22 +104,26 @@ export class Fists {
     if (n.down > 0 || n.dead || n.stashed || L.takedown?.struggle || L.takedown?.brig?.inside || L.mode !== 'live' || this.match?.pvp.dying || p.isHiding || p.activeStair || n.flight || n.deck !== p.currentDeck || near > 7 || b.t > 25 || !mine && b.t > 2 || c && c.n !== n || !c && b.t > 2) return this._quit();
     if (!mine || L.force?.busy) return;
     if (!b.begun) { b.begun = true; if (this.match && b.t < 1.5) n.stagger = Math.max(n.stagger || 0, REEL - b.t); }   // he was reeling on the host's page; now he is on yours
-    if (n.stagger > 0) { b.at = 'wait'; b.left = 0.45; n.squared = n.jab = false; n.swing = 0; if (n.stagger < REEL - 1.4 && !b.caught && near < 2.6) n.stagger = 0; return; }   // you stayed: he has got his breath back
+    this.bout(dt, b, near);
+  }
+  /** One of them, a blow at a time: he waits, draws his fist back, throws it, and is open for a moment. */
+  bout(dt, b, near) {
+    const L = this.L, p = this.p, n = b.n; if (n.stagger > 0) { b.at = 'wait'; b.left = 0.45; n.squared = n.jab = false; n.swing = 0; if (n.stagger < REEL - 1.4 && !b.caught && near < 2.6) n.stagger = 0; return; }
     b.caught = false; b.left -= dt; const face = () => { if (b.at === 'throw' && this.ring.step) return; n.facing = n.model.rotation.y = Math.atan2(p.position.x - n.pos.x, p.position.z - n.pos.z); };
     if (near < 3) face(); n.squared = near < 3 && b.at !== 'open' && b.at !== 'throw';
-    if (b.at === 'wait') { if (b.left <= 0 && near < 1.45 && L.raid?.c?.sight(n.deck, { x: n.pos.x, y: n.pos.y + 1.3, z: n.pos.z }, { x: p.position.x, y: p.position.y + 1.3, z: p.position.z }, 0.02) === 1) { b.at = 'draw'; b.left = 0.5; b.jab = !b.jab && Math.random() < 0.4; } }
+    if (b.at === 'wait') { if (b.left <= 0 && near < 1.45 && this.company.may(b) && L.raid?.c?.sight(n.deck, { x: n.pos.x, y: n.pos.y + 1.3, z: n.pos.z }, { x: p.position.x, y: p.position.y + 1.3, z: p.position.z }, 0.02) === 1) { b.at = 'draw'; b.left = 0.5; b.jab = !b.jab && Math.random() < 0.4; } }
     else if (b.at === 'draw') { n.huntSpeed = 0; if (b.left <= 0) { b.at = 'throw'; b.done = false; b.m = b.jab ? MOVE.Jab : MOVE.Punch; b.left = b.m.secs; } }
     else if (b.at === 'throw') {
       const gone = b.m.secs - b.left; n.huntSpeed = 0; n.squared = false; if (b.jab) n.jab = true; else n.swing = 0.3;
       if (gone < b.m.lands && near > CLOSE && !this.ring.step) { const far = Math.min(near - CLOSE, 2.2 * dt), x = n.pos.x + Math.sin(n.facing) * far, z = n.pos.z + Math.cos(n.facing) * far; if (L.npcManager._free(x, n.pos.y, z)) { n.pos.x = x; n.pos.z = z; n.root.position.copy(n.pos); } }
-      if (!b.done && gone >= b.m.lands) { b.done = true; b.miss = true; if (near < CLOSE + 0.45) b.miss = this._struck(n) === 4; else this.L.hud?.showToast?.('They missed · ' + keyFor('GunFire') + ' now'); }
+      if (!b.done && gone >= b.m.lands) { b.done = true; b.miss = true; if (near < CLOSE + 0.45) b.miss = this._struck(n, b) === 4; else this.L.hud?.showToast?.('They missed · ' + keyFor('GunFire') + ' now'); }
       if (b.left <= 0) { n.jab = false; n.swing = 0; b.at = 'open'; b.left = b.miss ? 1.05 : 0.6; }
-    } else if (b.left <= 0) { b.at = 'wait'; b.left = 0.5 + Math.random() * 0.8; }
+    } else if (b.left <= 0) { this.company.over(b); b.at = 'wait'; b.left = 0.5 + Math.random() * 0.8; }
   }
   /** His fist has reached you. */
-  _struck(n) {
+  _struck(n, b) {
     const L = this.L, W = L.blows, p = this.p; if (L.force?.busy || L.boarding) return 0; this.foe = n; this.ring.touch(n); this.foeAt = performance.now(); const k = this._take(n.pos, 580); this.landed.push(['crew', 'me', k]);
-    this._felt(n.bt29, n.pos, k); if (k === 3) { n.stagger = CAUGHT; n.jab = false; n.swing = 0; if (this.brawl) this.brawl.caught = true; W?.slide(n, n.pos, new T.Vector3(n.pos.x - p.position.x, 0, n.pos.z - p.position.z), 0.25, () => n.root.position.copy(n.pos)); } return k;
+    this._felt(n.bt29, n.pos, k); if (k === 3) { n.stagger = CAUGHT; n.jab = false; n.swing = 0; if (b) b.caught = true; W?.slide(n, n.pos, new T.Vector3(n.pos.x - p.position.x, 0, n.pos.z - p.position.z), 0.25, () => n.root.position.copy(n.pos)); } return k;
   }
   /** What it does to you, whoever threw it. */
   _felt(actor, from, k) {
@@ -130,7 +136,7 @@ export class Fists {
   }
   /** Every step, on every page: who has their fists up. */
   update(dt) {
-    const L = this.L, W = L.blows, p = this.p; if (this.brawl) this._brawl(dt); if (!W) return;
+    const L = this.L, W = L.blows, p = this.p; if (this.brawl) this._brawl(dt); this.company.tick(dt); if (!W) return;
     const R = this.ring, A = p.anim?.bt29; R.look(dt); R.crowd(dt); R.draw(keyFor); if (this.brawl) R.mark('me', p.position, p.currentDeck);
     if (A && (this.up || R.on)) {
       const free = !this.swing && this.daze <= 0, turn = R.legs(A, p.modelSlot, p.facing, free ? p.velocity?.x || 0 : 0, free ? p.velocity?.z || 0 : 0, dt), s = R.step, e = s ? Math.sin(Math.PI * Math.min(1, s.t / 0.34)) : 0; this.low = (this.low ?? 1) + ((this.up ? 0 : 1) - (this.low ?? 1)) * Math.min(1, dt * 14);
@@ -142,7 +148,7 @@ export class Fists {
       W.guard(n.bt29, { left: 1, right: 1, draw: 0, low: w.low, turn: R.legs(n.bt29, n.model, n.facing, w.vx, w.vz, dt), tilt: null });
     }
     R.settle();
-    for (const n of L.npcManager?.npcs || []) if (n.squared && n.remote == null && n.bt29 && !n.down && !n.stashed && !n.taken) { const b = this.brawl?.n === n && this.brawl.at === 'draw' ? this.brawl : null; W.guard(n.bt29, { left: 1, right: 1, draw: b ? Math.min(1, (0.5 - b.left) / 0.22) : 0 }); }
+    for (const n of L.npcManager?.npcs || []) if (n.squared && n.remote == null && n.bt29 && !n.down && !n.stashed && !n.taken) { const two = this.company.two, o = this.brawl?.n === n ? this.brawl : two?.n === n ? two : null, b = o?.at === 'draw' ? o : null; W.guard(n.bt29, { left: 1, right: 1, draw: b ? Math.min(1, (0.5 - b.left) / 0.22) : 0, low: o === two && o && this.company.turn !== o ? 0.7 : 0, turn: o?.turn || 0 }); }
   }
   _land(n) {
     const M = this.match, d = { n: n.remote == null ? n.id : null, s: n.remote ?? null }, step = this.L.evening?.step;
@@ -190,13 +196,13 @@ export class Fists {
     if (d.s != null) { if (mine && d.k) L.goals.tally.floored++; if (mine) L.hud?.showToast?.(d.k ? 'Out cold' : 'Staggered · Hit again to put them down'); if (mine) this._seen(n, false); return; }
     if (!n) return; const crew = CREW.includes(n.role);
     if (!M || (n.owner != null ? n.owner === me : M.isHost)) { n.huntSpeed = 0; if (away) W?.slide(n, n.pos, away, d.k ? 0.25 : 0.4, () => n.root.position.copy(n.pos)); if (d.k) { n.stagger = 0; n.ko = true; n.down = FLOOR; n.waitTimer = FLOOR; n._leg = null; } else { n.stagger = crew && d.c >= 2 ? 0.3 : REEL; n.waitTimer = Math.max(n.waitTimer || 0, REEL); } }
-    if (mine && crew && !d.k) this.brawl = this.brawl?.n === n ? this.brawl : (this._quit(), { n, t: 0, at: 'wait', left: 0.4 }); if (mine && this.brawl?.n === n) this.brawl.t = 0;
+    const helper = this.company.two?.n === n; if (mine && crew && !d.k && !helper) this.brawl = this.brawl?.n === n ? this.brawl : (this._quit(), { n, t: 0, at: 'wait', left: 0.4 }); if (mine && this.brawl?.n === n) this.brawl.t = 0;
     if (mine) { if (d.k) L.goals.tally.floored++; L.hud?.showToast?.(d.k ? 'Out cold' : crew ? 'Staggered · Run, or hit again' : 'Staggered · Hit again to put them down'); this._seen(n, crew && !d.k); }
-    if (mine && crew && !d.k && L.heat && L.heat.chase?.n !== n && !M?.theirs(n)) { if (L.heat.chase) L.heat._release(); L.heat._start(n); }   // it is him you have to deal with
+    if (mine && crew && !d.k && !helper && L.heat && L.heat.chase?.n !== n && !M?.theirs(n)) { if (L.heat.chase) L.heat._release(); L.heat._start(n); }   // it is him you have to deal with
   }
   /** A blow is loud and rude, but nobody sends for a pistol over it. */
   _seen(n, known) {
-    const L = this.L, H = L.heat; if (!H || H.chase && !H.chase.searching) return; const seen = (L.takedown?._witnesses(n || {}) || []).filter((w) => w !== n && w.remote == null), crew = seen.filter((w) => ['steward', 'officer', 'guard'].includes(w.role));
+    const L = this.L, H = L.heat; if (!H) return; const seen = (L.takedown?._witnesses(n || {}) || []).filter((w) => w !== n && w.remote == null); this.company.saw(seen); if (H.chase && !H.chase.searching) return; const crew = seen.filter((w) => ['steward', 'officer', 'guard'].includes(w.role));
     if (known) H.remember(n); crew.slice(0, 2).forEach((w) => H.remember(w)); if (known) H.add(60); else if (crew.length) H.add(40); else if (seen.length) H.add(18);
   }
 
