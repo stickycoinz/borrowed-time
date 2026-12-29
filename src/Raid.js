@@ -90,14 +90,15 @@ export class Raid{
   const y=a.y,open=[],seen=new Set()
   const start={x:Math.round(a.x*2)/2,z:Math.round(a.z*2)/2,cost:0,rank:0}
   let best=start;open.push(start)
-  for(let k=0;k<540&&open.length;k++){
+  // The ship is 21 m wide and 120 long; the Fair is half a kilometre, so there the search has no hull and reaches further.
+  for(let k=0,most=FAIR?2400:540;k<most&&open.length;k++){
    let idx=0;for(let j=1;j<open.length;j++)if(open[j].rank<open[idx].rank)idx=j
    const u=open.splice(idx,1)[0]
    if(dist(u,b)<dist(best,b))best=u
    if(dist(u,b)<.48)break
    for(const [dx,dz] of [[0,1],[0,-1],[1,0],[-1,0]]){
-    const x=u.x+.5*dx,z=u.z+.5*dz,key=x*1024+z
-    if(seen.has(key)||Math.abs(x)>10.5||Math.abs(z)>60)continue
+    const x=u.x+.5*dx,z=u.z+.5*dz,key=x*8192+z
+    if(seen.has(key)||!FAIR&&(Math.abs(x)>10.5||Math.abs(z)>60))continue
     seen.add(key)
     if(this.c.stairs.some(s=>(s.from_deck===deck||s.to_deck===deck)&&Math.abs(x-s.bx)<s.halfW&&z<s.bz&&z>s.tz))continue
     const t=this.c.resolveCapsuleXZ(x,y,z,.265,1.7,null,true)

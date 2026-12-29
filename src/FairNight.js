@@ -7,7 +7,9 @@ import { BLAZE, HEAT, kindle } from './FairFire.js?v=20261223-wheel1';
  * The evening. Eighteen minutes on your own watch, an hour on the Fair's: the lights come on, then the Electricity
  * Building burns, then the wind takes the fire west and the ways out go one at a time. What you carry through one of them is yours.
  */
-export const FIRE = 480, SPREAD = 840, END = 1080;
+import { FIRE } from './Place.js?v=20261223-wheel1';
+export { FIRE };
+export const SPREAD = 840, END = 1080;
 const DAYBREAK = 19 * 60 + 45;   // the lamps are lit at a quarter to eight
 export const watch = (sec) => { const m = DAYBREAK + Math.floor(sec / 18), h = Math.floor(m / 60); return `${h > 12 ? h - 12 : h}:${String(m % 60).padStart(2, '0')} PM`; };
 const money = (v) => '$' + Math.round(v).toLocaleString('en-US'), ease = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };

@@ -3,6 +3,8 @@
  * name her decks. Those rules stay asleep at the Fair because the Fair's floors have names of their own.
  */
 export const FAIR = new URLSearchParams(location.search).get('place') === 'fair';
+/** Seconds into the evening at the Fair when the fire starts and everybody runs. */
+export const FIRE = 480;
 /** The floor an evening starts on. */
 export const HOME = FAIR ? 'Fair' : 'D';
 /** The page for the other place, keeping whatever else the address says. */
