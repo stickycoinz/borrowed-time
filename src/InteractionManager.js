@@ -182,6 +182,7 @@ export class InteractionManager {
   toggleDoor(portal, playerRole) {
     const isOpen = !!this.doorStates.get(portal.id);
     if (!isOpen && portal.locked) {
+      if (portal.strong) { this.audioManager?.playLocked(); return { ok: false, message: 'An iron door · It opens by its number, or not at all' }; }   // whatever you are wearing
       // Locked up (Takedown.js): no uniform opens your own cell.
       if (portal.key === 'brig') { this.audioManager?.playLocked(); return { ok: false, message: 'Locked · Hold F to pick it' }; }
       const needsKey = portal.key || portal.id;
@@ -314,6 +315,8 @@ export class InteractionManager {
         
         if (!isOpen && portal.id === 'Lower.vault.door') {
           label = this.keysHeld.has('Lower.vault') ? 'Unlock Bullion Vault' : 'Vault Locked (Key Req.)';
+        } else if (!isOpen && portal.strong && portal.locked) {
+          label = 'Iron door · Locked';
         } else if (!isOpen && portal.locked) {
           label = this.keysHeld.has(portal.key||portal.id)?'Unlock '+(this.shipLoader.roomsById.get(portal.b)?.name||'door'):this.living?.mode==='live'&&(portal.roles||[]).includes('occupant')?(this.living.lockpick?.left?(FAIR?'Locked room':'Locked cabin')+' · Hold F to pick':(FAIR?'Locked room':'Locked cabin')+' · key needed'):portal.pickable?'Pick lock':'Restricted door';
         }

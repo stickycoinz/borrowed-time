@@ -22,7 +22,7 @@ const V = (k) => ({ k }), T = (who, text) => ({ who, text });
 
 export class StepIn {
   constructor(E) {
-    this.E = E; this.L = E.L; this.bodies = []; this.dosed = []; this.doses = DOSES;
+    this.E = E; this.L = E.L; this.bodies = []; this.dosed = []; this.doses = DOSES; this.extra = [];   // extra: anything else that can offer something on F
     this.ui = document.createElement('div'); this.ui.id = 'evPrompt'; this.ui.hidden = true;
     const css = document.createElement('style');
     css.textContent = '#evPrompt{position:fixed;left:50%;bottom:36vh;transform:translateX(-50%);z-index:30;pointer-events:none;padding:8px 16px;background:#0b1519e0;border:1px solid #c9a35c;color:#ffe2a6;font:700 15px system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap}#evPrompt[hidden]{display:none}#evPrompt kbd{font:inherit;color:#14110b;background:#ffe2a6;padding:1px 8px;margin-right:10px;border:0;border-radius:3px}';
@@ -139,7 +139,7 @@ export class StepIn {
     }
     const b = this.bodies.find((q) => !q.gone && !q.searched && q.t > 1.2 && q.n.deck === p.currentDeck && flat(q.n.pos, p.position) < 1.7 && Math.abs(q.n.pos.y - p.position.y) < 1);   // also from the foot of the stairs
     if (b) return { say: 'Search the body', go: () => this._search(b) };
-    for (const S of this.E.on) { const r = S.reach?.(p); if (r) return r; }
+    for (const S of [...this.E.on, ...this.extra]) { const r = S.reach?.(p); if (r) return r; }
     return L.match?.on ? L.match.pvp.reach(p) : null;
   }
 

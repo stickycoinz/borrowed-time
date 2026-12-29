@@ -112,7 +112,7 @@ export class Evening {
       if (only) continue;
       const s = new (B.quarrel || Quarrel)(this, roll, shape); if (s.ready) this.on.push(s);
     }
-    if (!B.place && (!only || only.side)) this.on.push(new SideQuests(this, roll, only?.side));
+    if (!only || only.side) this.on.push(new (B.side || SideQuests)(this, roll, only?.side));
     if (!only) { past.unshift(rec); past.length = Math.min(past.length, KEEP); this.save(); }
   }
   save() { if (this.L.match?.dealt || this.L.match?.on) return; try { localStorage.setItem(this.book.memory, JSON.stringify(this.mem)); } catch { /* private window */ } }

@@ -1,5 +1,7 @@
 import {make,nodes} from '../assets/story/share.js?v=20261223-wheel1'
 import {thiefContext,allowed,mode} from '../assets/story/rules.js?v=20261223-wheel1'
+import {FAIR} from './Place.js?v=20261223-wheel1'
+import {keyFor} from './Keys.js?v=20261223-wheel1'
 const places={soup:['D','Dining saloon','D.saloon','D.hall'],nightcap:['A','Palm Court','A.palm','A.barback'],clock:['A','Lounge','A.lounge'],wax:['B','Grand staircase','B.hall'],register:['C','Purser’s office','C.purser','C.hall'],guest:['Lower','Mail room','Lower.mailroom','Lower.vestibule']}
 const names={target:'Oscar Byrne',bookie:'Hugh Archer',fixer:'Anna Ward',porter:'Philip Wood',seller:'Sybil Palmer',collector:'Lillian Vale',reader:'Reader',watch:'Watch officer',spouse:'Companion',waiter:'Waiter',clerk:'Clerk',wine:'Wine steward',cook:'Cook',rival:'Rival',record:'Document'}
 const doc={D:'bill',C:'register',B:'proof',E:'wages',A:'catalogue',Lower:'carbon',F:'index',Boat:'order'}
@@ -51,11 +53,17 @@ export async function voyage({getLiving=()=>null,audio,hud,player,interaction,cl
   const ship=getLiving()
   if(ship && ship.mode!=='classic'){
     if(ship.mode!=='live'||ship.isModalOpen())return
-    page('RMS TITANIC   /   APRIL 14–15, 1912','Your heist','You’re a thief from the future. Your disguise and what you know determine which stories people believe.')
+    page(FAIR?'WORLD’S FAIR, CHICAGO   /   1893':'RMS TITANIC   /   APRIL 14–15, 1912','Your heist','You’re a thief from the future. Your disguise and what you know determine which stories people believe.')
     el('p',ship.dom.leadChip.textContent)
     const leads=[...ship.dom.jobs.children].map(e=>(e.classList.contains('done')?'✓  ':'')+e.lastChild.textContent)
-    if(leads.length){el('h3','Your leads');for(const l of leads.filter(l=>!l.startsWith('???')))el('p',l);if(leads.some(l=>l.startsWith('???')))el('p','More to find · Talk to passengers on D Deck')}
+    if(leads.length){el('h3','Your leads');for(const l of leads.filter(l=>!l.startsWith('???')))el('p',l);if(!FAIR&&leads.some(l=>l.startsWith('???')))el('p','More to find · Talk to passengers on D Deck')}
     for(const [head,lines] of ship.goals?.notes()||[]){el('h3',head);for(const line of lines)el('p',line)}
+    if(FAIR){
+     el('h3','The treasury vault');for(const line of ship.vault.notes())el('p',line)
+     el('h3','How it works');el('p','Tap '+keyFor('KeyE')+' to talk. Hold '+keyFor('KeyE')+' behind somebody to lift a pocket. Press '+keyFor('KeyF')+' for what else you can do where you are.')
+     el('p','The lights fail at 8:11 PM. After that there are three ways out: the cabs at the far end of the Midway, the evening train, and the lake steamer. Be on one of them, or lose your haul.')
+     button('Back to the fair',close);return
+    }
     el('h3','How it works')
     el('p','Tap E to talk. Hold E behind somebody to lift a pocket. Press E at the Reception strongbox to try the dial or use the key.')
     el('p','Climb the Grand Staircase or take the lift to Boat Deck. Head to starboard and press E beside lifeboat 1 or 2. Be aboard before 12:40 AM or lose your haul.')

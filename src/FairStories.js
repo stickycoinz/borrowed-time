@@ -4,6 +4,7 @@
 //   parcel  Round and Round          Strangers on the moving pavement hand a parcel along.
 //   coat    The Treasurer's Overcoat  Half the vault's combination is hanging on a coat stand in Old Vienna.
 //   guest   The Doctor's Guest       A polite man in Englewood has a room to let, and a strong room to show.
+import { FairErrands } from './FairErrands.js?v=20261223-wheel1';
 import { FairPlay, FairQuarrel, DARK } from './FairPlay.js?v=20261223-wheel1';
 
 const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z);
@@ -167,6 +168,7 @@ class Overcoat extends FairPlay {
     const tw = shape.twist; super(E, roll, shape, 'coat', { pell: ['Osgood Pell', false], emil: ['Emil Brandt', false], ...(tw === 'bait' ? { rourke: ['Sergeant Rourke', false] } : tw === 'clerk' ? { finch: ['Arthur Finch', false] } : { cole: ['Delia Cole', true] }) }, [-150, -48]); if (this.short) return;
     this.open(); this.doors.set(VAULT, {}); const bait = tw === 'bait';
     this.things.push({ id: 'card', title: bait ? 'A card with nothing on it' : 'Half the vault’s combination', what: CARD, value: bait ? 0 : 900, pays: 1.6, buyers: bait ? [] : ['cole', 'finch'], holder: 'pell', stage: 'kept', pick: 'Go through the treasurer’s overcoat', spot: { deck: 'Fair', x: PEG[0], z: PEG[1] } });
+    if (bait) this.prize('real', 'Half the vault’s combination', 900, 'pell', [], 1, 'the card in his waistcoat');   // the one in the coat is for thieves
   }
   *play() {
     const tw = this.shape.twist, S = this.shape.start, card = this.thing('card'), seat = this._seat(); yield this.at(S - 24); if (this.people.rourke) this.go('rourke', ['Fair', -154.2, -38.6, -2.2]); if (this.people.finch) this.go('finch', ['Fair', -150, -41.8, 0]);
@@ -198,24 +200,25 @@ class Overcoat extends FairPlay {
   /** Into the vault and out again, with a bag. */
   *_empty(key) {
     this.need = [key]; yield this.go(key, ['Fair', -88.4, 11.75, Math.PI / 2], 1.6, false, 60); yield this.at(DARK + 3); yield this.go(key, ['Fair', -81.2, 12, Math.PI], 1.5, false, 25); if (this.gone(key)) return; yield* this.through(VAULT, [key, ['Fair', -81, 7.6, Math.PI]]);
-    this.n(key).gesture = 3; yield this.wait(5); this.prize('bag', 'The gate receipts', 2800, key, [], 1, 'a heavy bag'); this.note(this.people[key].full + ' has emptied the vault'); yield* this.through(VAULT, [key, ['Fair', -79.6, 12.1, 0]]); this.stage = 'robbed'; yield this.go(key, ['Fair', -88.4, 11.75, -Math.PI / 2], 2, false, 20);
+    this.n(key).gesture = 3; yield this.wait(5); if (!this.E.shadow && this.L.vault && !this.L.vault.empty()) { this.note('somebody has been to the vault before ' + this.people[key].full); yield this.say(key, null, 'It has been done. Somebody has already done it.'); yield* this.through(VAULT, [key, ['Fair', -79.6, 12.1, 0]]); this.stage = 'robbed'; yield this.go(key, ['Fair', -88.4, 11.75, -Math.PI / 2], 2, false, 20); return true; }
+    this.prize('bag', 'The gate receipts', 2800, key, [], 1, 'a heavy bag'); this.note(this.people[key].full + ' has emptied the vault'); yield* this.through(VAULT, [key, ['Fair', -79.6, 12.1, 0]]); this.stage = 'robbed'; yield this.go(key, ['Fair', -88.4, 11.75, -Math.PI / 2], 2, false, 20);
   }
   *_self() {
     if (!this.gone('cole')) { yield this.gather(this.last2, 'pell', 'cole'); yield* this.talkOver(['pell', null, 'When the lights go, I shall be standing at my own door.'], ['cole', null, 'And if the lights do not go?'], ['pell', null, 'They will go at eleven minutes past. I have paid for it.']); this.go('cole', ['Fair', 88, 2.5, Math.PI / 2]); this.people.cole.leave = 200; }
-    this.stage = 'waiting'; yield* this._empty('pell'); if (this.gone('pell')) return; this.people.pell.run = 1.9; this.people.pell.leave = 0; this.close('the treasurer has robbed his own vault'); this.people.pell.way = null;
+    this.stage = 'waiting'; const late = yield* this._empty('pell'); if (this.gone('pell')) return; this.people.pell.run = 1.9; this.people.pell.leave = 0; this.close(late ? 'the treasurer is too late to rob his own vault' : 'the treasurer has robbed his own vault'); this.people.pell.way = null;
   }
   *_clerk() {
-    this.stage = 'waiting'; yield* this._empty('finch'); if (this.gone('finch')) return; yield this.say('finch', null, 'Nine o’clock, he said. It is not even half past eight.'); this.flee('finch', 2.1); this.need = [];
-    if (!this.gone('pell')) { yield this.go('pell', ['Fair', -81.2, 12, Math.PI], 2.2, false, 30); yield* this.talkOver(['pell', null, 'It is open. It is open, and it is empty.'], ['pell', null, 'Finch! Where is Finch?']); } this.close('Arthur Finch has emptied the vault first');
+    this.stage = 'waiting'; const late = yield* this._empty('finch'); if (this.gone('finch')) return; yield this.say('finch', null, 'Nine o’clock, he said. It is not even half past eight.'); this.flee('finch', 2.1); this.need = [];
+    if (!this.gone('pell')) { yield this.go('pell', ['Fair', -81.2, 12, Math.PI], 2.2, false, 30); yield* this.talkOver(['pell', null, 'It is open. It is open, and it is empty.'], ['pell', null, 'Finch! Where is Finch?']); } this.close(late ? 'Arthur Finch is too late' : 'Arthur Finch has emptied the vault first');
   }
   taken(x, from) {
-    if (x.id !== 'card') return; const L = this.L; if (from === 'hidden' && this.shape.twist === 'bait' && this.people.rourke && !this.gone('rourke') && this.stage !== 'done') { L.hud?.showSubtitle?.('Sergeant Rourke', 'Leave your hand where it is. Columbian Guard.', 4); L.heat.add(60); this.E.step.toast('A blank card. It was bait · Run'); this.know('rourke'); return; }
+    if (x.id === 'real') this.L.run.fairHalf = true; if (x.id !== 'card') return; const L = this.L; if (from === 'hidden' && this.shape.twist === 'bait' && this.people.rourke && !this.gone('rourke') && this.stage !== 'done') { L.hud?.showSubtitle?.('Sergeant Rourke', 'Leave your hand where it is. Columbian Guard.', 4); L.heat.add(60); this.E.step.toast('A blank card. It was bait, and the real one is still on him · Run'); this.know('rourke'); return; }
     if (x.value) { L.run.fairHalf = true; const p = this.people.pell; if (from === 'hidden' && this.stage === 'hung' && this.seesYou('pell', 7)) { L.hud?.showSubtitle?.('Osgood Pell', 'That is my coat! Guard! That is my coat!', 4); L.heat.add(55); p.guard = Infinity; } }
   }
   *lost(key) { this._coat(true); yield* super.lost(key); }
   end() { super.end(); this._coat(true); }
   get missed() { return 'He left his coat. He never leaves that coat.'; }
-  get tells() { const tw = this.shape.twist; return { pell: { before: 'Ink on his cuffs, and a very good coat', hung: tw === 'self' ? 'A steamer ticket for two, used as a bookmark' : 'Looks at the coat stand every half minute', waiting: 'Looks at his watch, and then at the lamps' }, emil: { hung: tw === 'waiter' || tw === 'bait' ? 'Has polished the same glass for ten minutes' : 'Tired feet and honest hands' }, rourke: { before: 'Policeman’s boots', hung: 'Policeman’s boots, and he has not touched his coffee', alone: 'Policeman’s boots, and he has not touched his coffee' }, finch: { hung: 'A big empty bag, folded small', waiting: 'Looks at his watch, and then at the lamps' }, cole: { hung: 'Waiting for somebody who is late' } }; }
+  get tells() { const tw = this.shape.twist; return { pell: { before: 'Ink on his cuffs, and a very good coat', done: tw === 'bait' ? 'Keeps touching his waistcoat pocket' : 'Ink on his cuffs', hung: tw === 'bait' ? 'Does not look at the coat at all. Keeps touching his waistcoat' : tw === 'self' ? 'A steamer ticket for two, used as a bookmark' : 'Looks at the coat stand every half minute', waiting: 'Looks at his watch, and then at the lamps' }, emil: { hung: tw === 'waiter' || tw === 'bait' ? 'Has polished the same glass for ten minutes' : 'Tired feet and honest hands' }, rourke: { before: 'Policeman’s boots', hung: 'Policeman’s boots, and he has not touched his coffee', alone: 'Policeman’s boots, and he has not touched his coffee' }, finch: { hung: 'A big empty bag, folded small', waiting: 'Looks at his watch, and then at the lamps' }, cole: { hung: 'Waiting for somebody who is late' } }; }
   get secrets() { return { emil: [['It is half of the only number that matters.'], 'I saw whose pocket that card came out of.', 400, 'I have a family. Take it. Take it!'], cole: [['Four figures. I know a man who can guess the rest.', 'They will go at eleven minutes past. I have paid for it.'], 'The Guard would like to hear about your friend and his numbers.', 700, 'The Guard has a fire to look at. Here.'], finch: [['Nine o’clock, he said. It is not even half past eight.'], 'Mr Pell is shouting for you.', 800, 'Let him shout. Here, and you never saw which way I went.'] }; }
   asks(p) {
     if (p.key === 'emil' && this.shape.twist === 'bait' && ['hung', 'alone'].includes(this.stage) && this.people.rourke && !p.paid) return { open: 'Sir? A table?', options: [['The man by the wall is a policeman. Leave the coat alone.', '[WARN HIM · $300]', () => { p.paid = true; this.pay(300, 'Emil Brandt'); this.turn('done', '_warned', 'Emil Brandt is warned'); return { say: 'He has been stirring an empty cup. I thought he was sad. Take this, please.' }; }]] };
@@ -339,5 +342,5 @@ function ground(L) {
 export function fairBook(L) {
   /** One of the places left: near somewhere, but not too near. */
   const place = (open, near, least = 14) => { if (!open.length) return ['Fair', -60, 12]; if (!near) return open.shift(); const [x, z] = near.length > 2 ? near.slice(1) : near, d = (p) => { const k = Math.hypot(p[1] - x, p[2] - z); return k < least ? 900 - k : k; }; const best = open.map((p, i) => [d(p) + (i % 7) * 1.7, i]).sort((a, b) => a[0] - b[0])[0][1]; return open.splice(best, 1)[0]; };
-  return { pool: POOL, words: WORDS, open: ground(L), when: WHEN, memory: 'bt.evening.fair.v1', idle: [WHEN.early, WHEN.middle, WHEN.late], quarrel: FairQuarrel, rumour, clock: () => (L.run.fairSec || 0) / 3, place };
+  return { side: FairErrands, pool: POOL, words: WORDS, open: ground(L), when: WHEN, memory: 'bt.evening.fair.v1', idle: [WHEN.early, WHEN.middle, WHEN.late], quarrel: FairQuarrel, rumour, clock: () => (L.run.fairSec || 0) / 3, place };
 }

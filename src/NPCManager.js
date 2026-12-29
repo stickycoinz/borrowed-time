@@ -889,7 +889,7 @@ export class NPCManager {
       if(n.fallen&&bt29Live&&!n.down)n.fallen=false
       if(n.standing!=null&&!n.down&&!bt29Live)rising(n)
       if(n.seated&&!n.down&&!bt29Live)sit(n.model,interactionManager?.raid?.elapsed||0,n.id)
-      if (isRestricted && !player.isHiding && (n.role === 'guard' || n.role === 'officer') && distToPlayer < 9.5) {
+      if (isRestricted && !player.isHiding && (n.role === 'guard' || n.role === 'officer') && distToPlayer < 9.5 && (!this.sees || this.sees(n.pos, pPos))) {   // at the Fair they stand behind stone walls
         maxSuspicionGain = Math.max(maxSuspicionGain, (9.5 - distToPlayer) * 4.5);
       }
     }
