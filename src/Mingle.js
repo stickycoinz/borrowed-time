@@ -74,13 +74,15 @@ export class Mingle {
     if (L.raid?.quarry) busy.add(L.raid.quarry);
     const pool = (L.npcManager?.npcs || []).filter((n) => n.deck === 'D' && n.role === 'passenger' && n.id >= 13 &&
       !n.isStaticCrowd && !n.seated && !n.transit && !n.casinoGuest && !busy.has(n));
+    // In a match somebody at these tables looks like each player, so one of them who sits down is not the only one of their kind.
+    const first = []; if (L.match?.dealt || L.match?.on) for (const deck of ['Boat', 'E', 'A', 'C', 'B', 'D']) for (const n of L.npcManager.npcs) if (n.twinOf != null && n.deck === deck && !n.isStaticCrowd && !n.seated && !n.transit && !n.casinoGuest && !n.cabinGuest && !busy.has(n) && !L.match._part?.(n) && !first.some((o) => o.twinOf === n.twinOf)) first.push(n);
     for (const g of DINER_TABLES) {
       const chairs = seats.filter((m) => m.group === g);
       if (chairs.length < 4) continue;
       const c = chairs.reduce((s, m) => [s[0] + m.pos[0] / chairs.length, s[1] + m.pos[2] / chairs.length], [0, 0]);
       pool.sort((a, b) => Math.hypot(a.pos.x - c[0], a.pos.z - c[1]) - Math.hypot(b.pos.x - c[0], b.pos.z - c[1]));
       for (const m of [chairs[0], chairs[2]]) {
-        const n = pool.shift();
+        const n = first.shift() || pool.shift(); if (pool.includes(n)) pool.splice(pool.indexOf(n), 1);
         if (!n) return;
         this.diners.push({ n, pos: n.pos.clone(), deck: n.deck, facing: n.facing, stopIdx: n.stopIdx, isStaticCrowd: n.isStaticCrowd, seat: m });
         n.deck = m.deck;
@@ -182,6 +184,7 @@ export class Mingle {
     if (L.raid) L.raid.blending = !!this.mode;
 
     if (this.mode === 'sit') {
+      this._company(dt, 4);
       if (l || moved) { this.leave(false, 'You stand up from the table.'); return false; }
       const s = this.seat;
       if (!p.anim.seatBT29?.(dt, 'SitTalk', s.hip ??= L.npcManager?._seatHip?.({ pos: p.position }))) {

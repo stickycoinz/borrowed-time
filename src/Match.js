@@ -14,7 +14,7 @@ import { dealing, dice, hashOf, seeded } from './Seed.js?v=20261223-wheel1';
 import { FAIR, FLOORS, HOME, farOff, placeUrl } from './Place.js?v=20261223-wheel1';
 import { placeLink } from './FairGame.js?v=20261223-wheel1';
 import { START as GROUNDS, burnt } from './FairMatch.js?v=20261223-wheel1';
-import { gatherRound, Mixer } from './Knots.js?v=20261223-wheel1';
+import { evenPace, gatherRound, Mixer } from './Knots.js?v=20261223-wheel1';
 import { apart, coatName, unlike } from './Wardrobe.js?v=20261223-wheel1';
 import { World } from './MatchWorld.js?v=20261223-wheel1';
 import { Rivals } from './Rivals.js?v=20261223-wheel1';
@@ -187,7 +187,7 @@ export class Match {
     this.phase = 'play'; this.on = true; this.lookSent = JSON.stringify(this.look());
     if (this.recoat) setTimeout(() => this.hud?.showToast?.('Somebody else has your coat on · Tonight you are in the ' + this.recoat, 6), 5000);
     for (const r of this.rivals.values()) this.M.npcs.push(r.n);
-    if (!FAIR) gatherRound(this.M, (n) => this._part(n)); this.mixer = new Mixer(this);
+    if (FAIR) evenPace(this.M); else gatherRound(this.M, (n) => this._part(n)); this.mixer = new Mixer(this);
     this._puppets(); this.world.begin(this.late); this.pvp.begin();
     if (this.late) this.net.text({ t: 'loaded', round: this.deal.round });
     if (document.hidden) this.net.tick(33);

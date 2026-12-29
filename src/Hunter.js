@@ -20,6 +20,7 @@
 import { THREE as T } from './three.js?v=20261223-wheel1';
 import { sees, walk } from './Social.js?v=20261223-wheel1';
 import { floodDepth } from './ShipTilt.js?v=20261223-wheel1';
+import { inView } from './Knots.js?v=20261223-wheel1';
 import { lookalike } from './Holding.js?v=20261223-wheel1';
 import { hash01 } from './Look.js?v=20261223-wheel1';
 
@@ -127,7 +128,7 @@ export class Hunter {
     if (s.early && n._pre) {   // the alarm went off while he was at work
       Object.assign(n._pre, { routine: s.routine, stopIdx: s.stopIdx, speed: s.speed, deck: s.deck, pos: s.pos.clone(), isStaticCrowd: false });
       if (!hard) { n.leaveAt = (M.evacClock || 0) + 1; n.climbing = false; }   // he leaves with everyone else, from where he stands
-    } else if (hard || !n.visible) { n.deck = s.deck; n.pos.copy(s.pos); }
+    } else if (hard || !n.visible && !inView(this.L.match, n.deck, n.pos) && !inView(this.L.match, s.deck, s.pos)) { n.deck = s.deck; n.pos.copy(s.pos); }
     else if (n.deck !== s.deck) return false;
     return true;
   }
@@ -322,8 +323,8 @@ export class Hunter {
       const d = flat(s, b);
       return d > 8 && d < 34 && floodDepth(deck, L.run.clockSec, s.z) < 0.1 && L.raid.c.sight(deck, eye(b), { x: s.x, y: y + 1.45, z: s.z }, 0.02) !== 1;
     }).sort((u, w) => flat(u, b) - flat(w, b)).slice(0, 4);
-    const s = pick(spots);
-    if (!s) return;
+    const s = pick(spots.filter((q) => !inView(L.match, deck, { x: q.x, y, z: q.z })));
+    if (!s || inView(L.match, n.deck, n.pos)) return;   // no other player may see them go, or come
     n.deck = deck; n.isStaticCrowd = false; n.pos.set(s.x, y, s.z); n._leg = null; n.waitTimer = 0;
     this.goalAt = null; this.mode = null; this.offDeck = null; this.lost = 0;
     this._goTo(n, s.x, s.z, s.h || 0, 1);

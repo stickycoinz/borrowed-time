@@ -1207,7 +1207,7 @@ export class LivingSlice {
     this.style.reset();
     this.evening.reset();
     this.hunter.reset();   // before resetVoyage: it puts his own routine back
-    this.npcManager.resetVoyage?.(); asBefore(this.npcManager); this.player.pace = match && !FAIR ? PLAYER_PACE : null;   // in a match, players and guests walk alike (Knots.js)
+    this.npcManager.resetVoyage?.(); asBefore(this.npcManager); this.player.pace = match ? PLAYER_PACE : null;   // in a match, players and guests walk alike (Knots.js)
     this.tilt?.reset?.();
     // Reset cast & run cleanly
     const lastRooms = new Set(match ? [] : (this.run?.jobs || []).map((j) => j.room));
