@@ -9,6 +9,7 @@
 //            Two doses a voyage. A body that is found is carried off, and what it carried goes with it.
 //
 //   The rules of each story live with the story (Play.js, TwelfthShare.js). Everything here goes through its take(), talk(), study().
+import { FAIR } from './Place.js?v=20261223-wheel1';
 import { sees } from './Social.js?v=20261223-wheel1';
 
 export const left = (n) => ['no doses', 'one dose', 'two doses', 'three doses'][n] + ' left';
@@ -95,7 +96,7 @@ export class StepIn {
   _bodies(dt) {
     const L = this.L, p = L.player, td = L.takedown;
     for (const b of this.bodies) {
-      const n = b.n; if (b.gone) continue;
+      const n = b.n; if (b.gone || this.of(n)?.keeps?.(n)) continue;
       b.t += dt;
       const here = n.deck === p.currentDeck, M = L.match?.on ? L.match : null, about = M ? this.E.players().some((q) => q.live && q.deck === n.deck) : here;
       if (!b.found && b.t > 1.5) {
@@ -121,14 +122,14 @@ export class StepIn {
     if (stranger) {   // somebody who had nothing to do with anything: the crew take that personally
       const crew = (L.npcManager?.npcs || []).filter((o) => CREW.includes(o.role) && o.remote == null && !o.down && o.deck === n.deck).sort((u, v) => flat(u.pos, n.pos) - flat(v.pos, n.pos)).slice(0, 2);
       crew.forEach((o) => L.heat.remember(o));
-      if (crew.length && !caught) this.toast('A stranger is dead for nothing · The crew here will know your face. Change your clothes');
+      if (crew.length && !caught) this.toast('A stranger is dead for nothing · ' + (FAIR ? 'The Guard' : 'The crew') + ' here will know your face. Change your clothes');
     }
   }
 
   // ---------------------------------------------------------------- F: snatch, search, pick up
   _reach() {
     const L = this.L, p = L.player;
-    if (L.mode !== 'live' || L.isModalOpen() || L.oneGlass?.busy || p.isHiding || p.isSeated || p.inLift || L.takedown?.busy || L.takedown?.brig?.inside) return null;
+    if (L.mode !== 'live' || L.isModalOpen() || L.oneGlass?.busy || p.isHiding || p.isSeated && !L.wheel?.riders.has('you') || p.inLift || L.takedown?.busy || L.takedown?.brig?.inside) return null;
     for (const S of this.E.on) for (const x of S.things) {
       if (x.stage === 'passing' && x.holder !== 'you') {
         const [a, b] = S._pair(x).map((q) => q.n);
@@ -183,7 +184,7 @@ export class StepIn {
   // ---------------------------------------------------------------- lying (E, LivingSlice._openSocial)
   speakTo(n) {
     const O = this.L.oneGlass, mine = this.of(n)?.talk(n) || null, talk = this.L.goals?.talk(n, mine) || mine;
-    if (!talk || !O?.celia || O.busy) return false;
+    if (!talk || !O?.celia && !FAIR || O.busy) return false;
     this.with = n; O.other = n; n.talking = true;
     const end = () => this._endTalk(), who = talk.who;
     const key = (k) => this.E.voices?.['The-Twelfth-Share|' + k] ? 'The-Twelfth-Share|' + k : k;

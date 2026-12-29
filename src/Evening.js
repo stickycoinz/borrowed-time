@@ -55,20 +55,27 @@ const WORDS = [
   ['I was told you would have it with you.', 'I was told you would be alone.', 'Then we have both been lied to.'],
   ['How long have you known?', 'Since before we sailed. Lower your voice.', 'I will lower it when you tell me the truth.'],
 ];
+/** Everything about an evening that belongs to one place. The Fair has its own (FairStories.js). */
+const SHIP = { pool: POOL, words: WORDS, open: OPEN, when: WHEN, memory: MEMORY, idle: [WHEN.early, WHEN.middle, WHEN.late] };
 const dice = (seed) => { let a = seed >>> 0; return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 
 export class Evening {
   constructor(L) {
-    this.L = L; this.on = []; this.log = []; this.heard = new Set(); this.cast = new Set(); this.seed = 0; this.used = new Set();
+    this.L = L; this.book = SHIP; this.on = []; this.log = []; this.heard = new Set(); this.cast = new Set(); this.seed = 0; this.used = new Set();
     try { this.mem = JSON.parse(localStorage.getItem(MEMORY)) || {}; } catch { this.mem = {}; }
     const css = document.createElement('style');
-    css.textContent = '#evHeard{position:fixed;left:50%;bottom:29vh;transform:translateX(-50%);max-width:min(560px,86vw);z-index:26;pointer-events:none;text-align:center;color:#fff4dc;font:italic 500 17px/1.4 Georgia,serif;text-shadow:0 1px 3px #000,0 0 12px #000;opacity:0;transition:opacity .35s}';
+    css.textContent = '#evHeard{position:fixed;left:50%;bottom:calc(28vh + 58px);transform:translateX(-50%);max-width:min(560px,86vw);z-index:26;pointer-events:none;text-align:center;color:#fff4dc;font:italic 500 17px/1.4 Georgia,serif;text-shadow:0 1px 3px #000,0 0 12px #000;opacity:0;transition:opacity .35s}';
     this.dom = document.createElement('div'); this.dom.id = 'evHeard'; this.dom.setAttribute('aria-live', 'polite');
     document.head.append(css); document.body.append(this.dom);
     this.step = new StepIn(this);
     fetch('./assets/story/voice-by-key.json').then((r) => r.json()).then((v) => { this.voices = v; }).catch((e) => console.warn('[Evening] voices', e));
     fetch('./assets/story/voice-lines.json').then((r) => r.json()).then((v) => { this.lines = v; }).catch((e) => console.warn('[Evening] lines', e));
   }
+
+  /** Another place's stories: what SHIP has, for there. */
+  move(book) { this.book = book; try { this.mem = JSON.parse(localStorage.getItem(book.memory)) || {}; } catch { this.mem = {}; } }
+  /** The stories' clock: the ship's, or whatever keeps time here, in the same seconds. */
+  get now() { return this.book.clock ? this.book.clock() : this.L.run.clockSec; }
 
   /** Before anyone is given back their own walk. */
   reset() {
@@ -81,18 +88,18 @@ export class Evening {
   /** only: { story id: shape } for a test. Anything left out is dealt. */
   newVoyage(seed = Math.floor(Math.random() * 1e9), only = null) {
     this.seed = seed;
-    const roll = this.roll = dice(seed);
+    const roll = this.roll = dice(seed), B = this.book;
     const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const match = this.L.match?.dealt; if (match) this.mem = {};   // everybody's evening is dealt alike, whatever each of you has seen before
     const past = this.mem.past ||= [], key = (v) => Array.isArray(v) ? v.join() : v;
     const deal = (id, what, list) => { const old = past[0]?.[id]?.[what], fresh = list.filter((v) => key(v) !== old), a = fresh.length ? fresh : list; return a[Math.floor(roll() * a.length)]; };
     // Of the pool, those not seen lately come first.
     const seen = (id) => past.slice(0, KEEP).filter((e) => e[id]).length;
-    const drawn = only ? POOL.filter((d) => only[d.id]) : shuffle(POOL).sort((a, b) => seen(a.id) - seen(b.id)).slice(0, DRAWN), times = shuffle(Object.keys(WHEN)), rec = {};
-    this.words = WORDS[Math.floor(roll() * WORDS.length)]; this.open = shuffle(OPEN);
+    const drawn = only ? B.pool.filter((d) => only[d.id]) : shuffle(B.pool).sort((a, b) => seen(a.id) - seen(b.id)).slice(0, DRAWN), times = shuffle(Object.keys(B.when)), rec = {};
+    this.words = B.words[Math.floor(roll() * B.words.length)]; this.open = shuffle(B.open);
     for (const d of drawn) {
       const shape = { later: d.later && deal(d.id, 'later', d.later), twist: d.twist && deal(d.id, 'twist', d.twist), place: d.place && deal(d.id, 'place', d.place), quiet: d.quiet && deal(d.id, 'quiet', d.quiet) };
-      if (d.timed) { shape.when = times.pop() || 'middle'; const [a, b] = d[shape.when] || WHEN[shape.when]; shape.start = a + roll() * (b - a); }
+      if (d.timed) { shape.when = times.pop() || 'middle'; const [a, b] = d[shape.when] || B.when[shape.when]; shape.start = a + roll() * (b - a); }
       rec[d.id] = Object.fromEntries(Object.entries(shape).filter(([k, v]) => v != null && k !== 'start').map(([k, v]) => [k, key(v)]));
       if (only && !only[d.id]) continue;
       Object.assign(shape, only?.[d.id]);
@@ -101,18 +108,18 @@ export class Evening {
     // None, one or two quarrels that are only quarrels, at the hours when a real one could be.
     const idle = roll(), pairs = shuffle([0, 1]).slice(0, idle < 0.15 ? 0 : idle < 0.6 ? 1 : 2);
     for (const pair of pairs) {
-      const [a, b] = WHEN[shuffle(Object.keys(WHEN))[0]], shape = { pair, start: a + roll() * (b - a) };
+      const [a, b] = B.idle[Math.floor(roll() * B.idle.length)], shape = { pair, start: a + roll() * (b - a) };
       if (only) continue;
-      const s = new Quarrel(this, roll, shape); if (s.ready) this.on.push(s);
+      const s = new (B.quarrel || Quarrel)(this, roll, shape); if (s.ready) this.on.push(s);
     }
-    if (!only || only.side) this.on.push(new SideQuests(this, roll, only?.side));
+    if (!B.place && (!only || only.side)) this.on.push(new SideQuests(this, roll, only?.side));
     if (!only) { past.unshift(rec); past.length = Math.min(past.length, KEEP); this.save(); }
   }
-  save() { if (this.L.match?.dealt || this.L.match?.on) return; try { localStorage.setItem(MEMORY, JSON.stringify(this.mem)); } catch { /* private window */ } }
+  save() { if (this.L.match?.dealt || this.L.match?.on) return; try { localStorage.setItem(this.book.memory, JSON.stringify(this.mem)); } catch { /* private window */ } }
   /** Cabins a story needs. The strongbox jobs keep out of them. */
   rooms() { return this.on.flatMap((s) => s.rooms?.() || []); }
   /** Somewhere to meet that nobody else has tonight, on one of these decks if there is one left. */
-  place(decks, far) { let i = decks ? this.open.findIndex((p) => decks.includes(p[0]) && (!far || Math.hypot(p[1] - far[1], p[2] - far[2]) > 9)) : 0; if (i < 0) i = this.open.findIndex((p) => decks.includes(p[0])); return this.open.splice(Math.max(0, i), 1)[0]; }
+  place(decks, far) { if (this.book.place) return this.book.place(this.open, far); let i = decks ? this.open.findIndex((p) => decks.includes(p[0]) && (!far || Math.hypot(p[1] - far[1], p[2] - far[2]) > 9)) : 0; if (i < 0) i = this.open.findIndex((p) => decks.includes(p[0])); return this.open.splice(Math.max(0, i), 1)[0]; }
   /** Where a quarrel starts, and where they go when they notice you. near: a deck they must not be far from. */
   pair(near) { const i = DECKS.indexOf(near), a = this.place(near && DECKS.filter((_, j) => Math.abs(i - j) < 2)); return [a, this.place([a[0]], a)]; }
   /** A place nobody else has been given tonight. */
@@ -127,12 +134,12 @@ export class Evening {
   take(woman) { const n = this.L.casting.take(woman, this.roll); if (n) { this.cast.add(n); n.part = true; } return n; }
   send(n, to, speed) { this.L.match?.world.call(null, 'send', [n.id, to, speed]); if (n.errand) { n.errand.speed = speed || n.errand.speed; n.errand.go(to); return n.errand; } return new Errand(this.L.npcManager, n, to, speed); }
   gone(n) { return !n || n.down > 0 || n.ko || n.dead || n.stashed; }
-  note(story, what) { if (!this.shadow) this.log.push([+this.L.run.clockSec.toFixed(1), story, what]); }
+  note(story, what) { if (!this.shadow) this.log.push([+this.now.toFixed(1), story, what]); }
 
   /** real: seconds since the last frame. Below 20 frames a second the ship's walking slows but her clock does not: stories keep to the clock. */
   update(dt, real = dt) {
     if (real > 0.05) dt = Math.min(real, 1.5);
-    const t = this.L.run.clockSec;
+    const t = this.now;
     const guest = this.L.match?.guest;      // the ship is run on somebody else's page
     for (const s of this.on) guest ? s.follow?.(dt, t) : s.update(dt, t);
     if (!guest) for (let left = dt; left > 0.0001; left -= 0.1) for (const n of this.cast) n.errand?.step(Math.min(left, 0.1));
@@ -173,5 +180,5 @@ export class Evening {
     } catch (e) { console.warn('[Evening] voice', e); }
   }
 
-  state() { return { seed: this.seed, t: this.L.run?.clockSec, log: this.log, heard: [...this.heard], stories: this.on.map((s) => s.state()), step: this.step.state() }; }
+  state() { return { seed: this.seed, t: this.now, log: this.log, heard: [...this.heard], stories: this.on.map((s) => s.state()), step: this.step.state() }; }
 }

@@ -69,7 +69,7 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
     if (n.seated || n.isStaticCrowd) { n.seated = n.isStaticCrowd = false; n.party = null; const [x, z] = M._nearestFree(n.pos.x, n.pos.y, n.pos.z) || [n.pos.x, n.pos.z]; n.pos.x = x; n.pos.z = z; }
     const to = stay ? { ...[...WATCH].sort((a, b) => gap(a) - gap(b))[0], shut: SPREAD + n.id * 13 % 60 } : w; n.way = to; n.routine = [spot(to), spot(to), spot(to), spot(to)]; n.stopIdx = 0; n._leg = null; n.speed = 2.35 + (n.id % 6) * 0.14; n.waitTimer = first ? 0.6 + Math.hypot(n.pos.x + 82, n.pos.z + 46) * 0.055 + (n.id % 7) * 0.5 : rnd(0, 2);
   }
-  const mine = (n) => n.deck === 'Fair' && !n.down && !n.puppet && !n.stashed && !n.custody;
+  const mine = (n) => n.deck === 'Fair' && !n.down && !n.puppet && !n.stashed && !n.custody && !n.part;
   function flee(t) {
     for (const n of M.npcs) {
       if (!mine(n)) continue;
@@ -151,13 +151,15 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
 
   // ---- what the screen says -----------------------------------------------------------------------------------
   L._updateLiveHudText = () => {
+    rows();
     const d = L.dom, t = now(), room = s.roomsById.get(player.currentRoom?.id)?.name || (s.district === 'englewood' ? 'Englewood' : 'The fairgrounds'), alight = t >= FIRE;
     d.clockVal.textContent = watch(t) + (alight ? t >= SPREAD ? ' · Closing' : ' · Fire' : ''); d.clockPill.classList.toggle('danger', alight); d.haulVal.textContent = money(L.run.haul);
     let say = room + ' · Rides out from ' + watch(FIRE); const late = WAYS.filter((w) => open(w)), next = late[0];
     if (alight && next) { const n = left(next), soon = n <= 90; say = boarding ? 'Getting aboard ' + boarding.w.full + '…' : soon ? next.name + ' leaves in ' + n + 's · ' + (late.length > 1 ? 'Then only ' + late.slice(1).map((w) => w.full).join(' and ') : 'It is the last way out') : 'Get out · ' + late.map((w) => w.name + ' until ' + watch(w.shut)).join(' · '); }
     d.leadChip.classList.toggle('danger', alight && !!next && left(next) <= 90); if (d.leadChip.textContent !== say) d.leadChip.textContent = say;
   };
-  L._talkInfo = (n) => { const w = n.way?.id && open(n.way) ? n.way : WAYS.find((q) => open(q)); return fairTalk(n, s.getRoomAt(n.deck, n.pos.x, n.pos.z), { fire: now() >= FIRE, home: s.districtOf(n.deck) === 'englewood', role: player.role, way: w ? { cabs: 'The cabs, at the far end of the Midway. Go while there are any left!', train: 'The evening train, at the platform behind the station. Hurry!', steamer: 'The steamer, out on the pier, past the big columns. Run!' }[w.id] : 'I do not know. The water, anywhere, only go!' }); };
+  const rows = () => { const html = L.evening.step.rows().map(([done, text], i) => '<div class="ls-job' + (done ? ' done' : '') + '"><b>' + (i + 1) + '</b>' + text + '</div>').join(''); if (L.dom.jobs.innerHTML !== html) L.dom.jobs.innerHTML = html; };
+  L._talkInfo = (n) => { const w = n.way?.id && open(n.way) ? n.way : WAYS.find((q) => open(q)); return fairTalk(n, s.getRoomAt(n.deck, n.pos.x, n.pos.z), { rumour: now() < FIRE && n.role === 'passenger' && !n.part ? L.evening.book.rumour(L.evening, Number(n.id)) : null, fire: now() >= FIRE, home: s.districtOf(n.deck) === 'englewood', role: player.role, way: w ? { cabs: 'The cabs, at the far end of the Midway. Go while there are any left!', train: 'The evening train, at the platform behind the station. Hurry!', steamer: 'The steamer, out on the pier, past the big columns. Run!' }[w.id] : 'I do not know. The water, anywhere, only go!' }); };
   s.goals = () => (now() >= FIRE ? WAYS.filter((w) => open(w)) : WAYS).map((w) => ({ pos: w.pos, name: w.name }));
   function signs() {
     const p = player.position; for (const q of pins) { const show = open(q.w) && player.currentDeck === 'Fair' && near() !== q.w; if (show) { const n = left(q.w), t = q.w.name + ' · ' + Math.round(p.distanceTo(q.at)) + ' m' + (n <= 60 ? ' · ' + n + 's' : ''); if (q.label.textContent !== t) q.label.textContent = t; } L._placePin(q.el, q.at, 2.4, show, 'Fair'); }

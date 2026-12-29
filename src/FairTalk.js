@@ -31,8 +31,8 @@ const ENGLEWOOD = [
 ];
 const cover = (role) => (['guard', 'officer'].includes(role) ? 'Officer' : ['steward', 'waiter', 'cook', 'purser', 'crew', 'staff'].includes(role) ? 'Steward' : 'Guest');
 /** The same shape as HeistTalk's dialogue, so the talk window needs to know nothing about where it is. */
-export function fairTalk(target, room, { fire, home, way, role }) {
-  const law = ['guard', 'officer'].includes(target.role), list = home ? ENGLEWOOD : fire ? (law ? LAWFIRE : FLEEING) : law ? LAW : EVENING, [opening, ...says] = list[Number(target.id) * 7 % list.length];
+export function fairTalk(target, room, { fire, home, way, role, rumour }) {
+  const law = ['guard', 'officer'].includes(target.role), list = home ? ENGLEWOOD : fire ? (law ? LAWFIRE : FLEEING) : law ? LAW : EVENING, [opening, ...says] = rumour || list[Number(target.id) * 7 % list.length];
   const mask = { Guest: 'Visitor', Officer: 'Guard', Steward: 'Staff' }[cover(role)];
   // The answers change places from one person to the next.
   const options = says.map(([line, reply], i) => ({ line, reply: reply === 'WAY' ? way : reply, tag: ['Ask', 'Chat', 'Press'][i], effect: i === 2 ? 'caught' : '', cost: 0, ok: i !== 2 })); for (let k = Number(target.id) % 3; k > 0; k--) options.push(options.shift());
