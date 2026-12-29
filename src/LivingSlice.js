@@ -1,3 +1,5 @@
+import { FAIR, HOME } from './Place.js?v=20261223-wheel1';
+import { FAIR_FROM } from './FairGame.js?v=20261223-wheel1';
 import { GUNS, STARTER, gunWords } from './Gun.js?v=20261223-wheel1';
 import { seeded, stage } from './Seed.js?v=20261223-wheel1';
 import { engravedRing } from './BoatDeck.js?v=20261223-wheel1';
@@ -401,6 +403,7 @@ export class LivingSlice {
   // 2. Assign Existing D-Deck NPCs as the Living Westworld Cast (0 extra GLBs)
   // ---------------------------------------------------------------------------
   _assignCast() {
+    if (FAIR) { this.cast = { gossipA: null, gossipB: null, ashworth: null, holders: [] }; return; }   // nobody at the Fair has a part of the ship's
     const tale = this.run.tale, o = tale.opening, C = this.casting;
     C.release();
     C.shuffle(tale);
@@ -1176,8 +1179,8 @@ export class LivingSlice {
     // The climb to the boats is the finale, not the tutorial.
     const match = taleNo != null ? this.match : null, start = match?.spawn();
     this._taleNo = match ? taleNo : Math.max(this.profile.runs, (this._taleNo ?? -1) + 1);   // the next story, even if the last voyage was abandoned
-    const from = start || rollTale(this._taleNo).opening.spawn;
-    this.player.teleport(from[0], start?.[4] ?? 0, from[1], from[2], start?.[3] || 'D');
+    const from = start || (FAIR ? FAIR_FROM : rollTale(this._taleNo).opening.spawn);
+    this.player.teleport(from[0], start?.[4] ?? 0, from[1], from[2], start?.[3] || HOME);
     if (this.player?.root && this.player?.position) {
       this.player.root.position.copy(this.player.position);
     }
@@ -1262,6 +1265,7 @@ export class LivingSlice {
     this.dom.liveHud.hidden = false;
     this._updateLiveHudText();
     if (match) this.hud?.showToast?.((match.deal.seats.length > 1 ? match.deal.seats.length + ' thieves are aboard, and they look like anybody' : 'You are the only thief aboard') + ' · The boats open at 12:05');
+    else if (FAIR) this.hud?.showToast?.('The World’s Fair · An early look: walk it, rob it, and leave from the pause menu');
     else this.hud?.showToast?.('The two guests ahead are talking about ' + (this._gossipJob() ? this._gossipJob().holderName : this.run.tale.owner) + '. Stand beside them, out of their sight, and listen.');
   }
 
@@ -1278,7 +1282,7 @@ export class LivingSlice {
     this._closeSafe();
     this.dom.payoutModal.hidden = true; if (this.dom.phaseBanner) this.dom.phaseBanner.hidden = true;
     // Teleport player back to the well-lit D-Deck staging spot
-    this.player.teleport(0.95, 0, 6.40, Math.PI, 'D');
+    if (FAIR) this.player.teleport(-66, 0, 3, Math.PI, HOME); else this.player.teleport(0.95, 0, 6.40, Math.PI, 'D');
     this._enterStaging();
   }
 
@@ -1350,6 +1354,7 @@ export class LivingSlice {
   // ---------------------------------------------------------------------------
   update(dt,voyageStep=dt) {
     if (this.mode === 'staging') {
+      if (this.fists?.ui && !this.fists.ui.hidden) this.fists.ui.hidden = true;   // no gun card over the menu
       this.updateStagingCamera(dt);
       return;
     }

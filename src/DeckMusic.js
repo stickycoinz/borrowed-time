@@ -1,4 +1,7 @@
+import { FAIR } from './Place.js?v=20261223-wheel1';
 // One cue per deck. Only decode visited decks and keep three recently heard buffers.
+/** The Fair has no score of its own yet: it borrows the ship's. */
+const SCORE={Fair:'D',Intramural:'D',Englewood:'C',Castle2:'F',Castle3:'F',CastleCellar:'Lower'};
 export function deckMusic(audio) {
   const cache=new Map(), slider=document.getElementById('scoreVolume');
   let bus,active,requested,revision=0,level=-1;
@@ -40,6 +43,7 @@ export function deckMusic(audio) {
     src.start(0,1);active={deck,src,amp}
   }
   return function update(deck,quiet){
+    if(FAIR)deck=SCORE[deck];
     if(!audio.ctx||!audio.compressor)return;
     if(!bus){bus=audio.ctx.createGain();bus.gain.value=0;bus.connect(audio.compressor)}
     gain(Number(slider.value)*(quiet ? .36 : 1.1));

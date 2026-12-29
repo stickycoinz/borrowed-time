@@ -5,6 +5,7 @@
 //   bottom left   the deck plan round you             bottom right     your tools
 // Everything it shows is read from the parts that already know it, so nothing here changes the rules.
 // Gold for lines, labels and what you can press; white for words; red only for danger.
+import { FAIR } from './Place.js?v=20261223-wheel1';
 import { treads, tag, liftTag, stairsOn, liftOn, nearest } from './Stairs.js?v=20261223-wheel1';
 import { placePanels } from './Panels.js?v=20261223-wheel1';
 const FONT = "'Segoe UI Variable Text','Segoe UI Variable','Segoe UI','Helvetica Neue',system-ui,sans-serif";
@@ -201,7 +202,7 @@ export class LitHud {
     const seen = new Set(); for (const e of stairsOn(s, deck)) { const [X, Y] = on(e.x, e.z); if (Math.hypot(X, Y) < rim) { tag(c, X, Y, e, 25, FONT); if (!e.crew) seen.add(e.up); } }
     for (const e of nearest(s, deck, p)) { if (seen.has(e.up)) continue; const [X, Y] = on(e.x, e.z), r = Math.hypot(X, Y) || 1; if (r < rim) continue; let a = Math.atan2(Y, X); if (this._up != null && !e.up) { const g = Math.atan2(Math.sin(a - this._up), Math.cos(a - this._up)); if (Math.abs(g) < .62) a = this._up + (g < 0 ? -.62 : .62); } if (e.up) this._up = a; tag(c, Math.cos(a) * rim, Math.sin(a) * rim, e, 25, FONT); }
     this._up = null; c.fillStyle = '#7d2317'; c.strokeStyle = '#fff3d0'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -15); c.lineTo(11, 11); c.lineTo(0, 5); c.lineTo(-11, 11); c.closePath(); c.stroke(); c.fill();
-    c.font = '700 22px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#4a2a14'; c.fillText('B', -Math.sin(n) * (R - 18), -Math.cos(n) * (R - 18));
+    c.font = '700 22px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#4a2a14'; c.fillText(FAIR ? 'N' : 'B', -Math.sin(n) * (R - 18), -Math.cos(n) * (R - 18));
   }
 
   /** Boats still on deck: one that has been taken over by its crew is drawn where it hangs, one that has left is not. */

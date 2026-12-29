@@ -2,6 +2,7 @@
 // talk and pickpocket hang beside the person, the safe stands to one side so you can watch the room,
 // and the map, the pause screen, the menu, the lobby and the count use the same plates and type.
 // Looks only: what the buttons do is still decided where it always was.
+import { FAIR, FLOORS, floorName } from './Place.js?v=20261223-wheel1';
 import { treads, tag, liftTag, stairsOn, liftOn } from './Stairs.js?v=20261223-wheel1';
 const FONT = "'Segoe UI Variable Text','Segoe UI Variable','Segoe UI','Helvetica Neue',system-ui,sans-serif";
 const BIG = "'Segoe UI Variable Display','Segoe UI Variable','Segoe UI','Helvetica Neue',system-ui,sans-serif";
@@ -163,7 +164,8 @@ export function drawDeck(canvas, ship, deck, player, goal, boats) {
   if (!rooms.length) return;
   let a = Infinity, b = -Infinity, l = Infinity, r = -Infinity; for (const q of rooms) for (const [x, z] of q.polygon) { a = Math.min(a, z); b = Math.max(b, z); l = Math.min(l, x); r = Math.max(r, x); }
   if (deck === 'Boat') { l -= 2; r += 2; }
-  const K = Math.min((W - 150) / (b - a), (H - 120) / (r - l)), ox = W / 2 - (a + b) / 2 * K, oy = H / 2 + (l + r) / 2 * K, at = (x, z) => [ox + z * K, oy - x * K];
+  if (FAIR) [a, b, l, r] = [l, r, -b, -a];   // the grounds run east and west: north is up
+  const K = Math.min((W - 150) / (b - a), (H - 120) / (r - l)), ox = W / 2 - (a + b) / 2 * K, oy = H / 2 + (l + r) / 2 * K, at = FAIR ? (x, z) => [ox + x * K, oy + z * K] : (x, z) => [ox + z * K, oy - x * K];
   c.lineJoin = 'round'; c.strokeStyle = '#3a3222';
   for (const q of rooms) { c.beginPath(); q.polygon.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](...at(x, z))); c.closePath(); c.fillStyle = q.id === player.currentRoom?.id && deck === player.currentDeck ? '#f1e8c6' : q.access === 'crew' ? '#9b8f6b' : '#cbc19c'; c.fill(); c.lineWidth = 2.4; c.stroke(); }
   c.strokeStyle = '#ded4b0'; c.lineWidth = 5;
@@ -173,16 +175,16 @@ export function drawDeck(canvas, ship, deck, player, goal, boats) {
   if (deck === 'Boat') for (const [x, z] of boats || []) { const [X, Y] = at(x, z); c.beginPath(); c.ellipse(X, Y, 3.7 * K, 1.15 * K, 0, 0, 7); c.fillStyle = '#efe6c6'; c.fill(); c.stroke(); }
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const q of rooms) {                                        // names only where they fit
-    if (q.kind in NAMES) continue; const zs = q.polygon.map((p) => p[1]), xs = q.polygon.map((p) => p[0]), w = (Math.max(...zs) - Math.min(...zs)) * K - 14, h = (Math.max(...xs) - Math.min(...xs)) * K;
+    if (q.kind in NAMES) continue; const zs = q.polygon.map((p) => p[1]), xs = q.polygon.map((p) => p[0]), dz = (Math.max(...zs) - Math.min(...zs)) * K, dx = (Math.max(...xs) - Math.min(...xs)) * K, w = (FAIR ? dx : dz) - 14, h = FAIR ? dz : dx;
     const words = q.name.split(' · ')[0].split(',')[deck === 'Boat' && /^Boat deck,/.test(q.name) ? 1 : 0].trim().replace(/^(First|Second|Third)-class /, '').replace(/^./, (s) => s.toUpperCase()).split(' '); c.font = '600 21px ' + FONT;
     const rows = []; for (const t of words) { const s = rows.length ? rows[rows.length - 1] + ' ' + t : t; if (rows.length && c.measureText(s).width <= w) rows[rows.length - 1] = s; else rows.push(t); }
     if (rows.some((t) => c.measureText(t).width > w) || rows.length * 24 > h - 8) continue;
     const [X, Y] = at((Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...zs) + Math.min(...zs)) / 2); c.fillStyle = '#2f2616'; rows.forEach((t, i) => c.fillText(t, X, Y + (i - (rows.length - 1) / 2) * 24));
   }
-  c.font = '600 22px ' + FONT; c.fillStyle = '#3a2a14'; c.textAlign = 'left'; c.fillText('◂ Bow', 22, H - 26); c.textAlign = 'right'; c.fillText('Stern ▸', W - 22, H - 26);
+  c.font = '600 22px ' + FONT; c.fillStyle = '#3a2a14'; c.textAlign = 'left'; c.fillText(FAIR ? '▴ North' : '◂ Bow', 22, H - 26); c.textAlign = 'right'; c.fillText(FAIR ? 'Lake Michigan ▸' : 'Stern ▸', W - 22, H - 26);
   const lift = liftOn(ship, deck); if (lift) liftTag(c, ...at(lift.x, lift.z), 17, FONT);
   for (const e of stairsOn(ship, deck)) tag(c, ...at(e.x, e.z), e, 24, FONT);
-  c.font = '600 20px ' + FONT; c.textAlign = 'center'; c.fillStyle = '#3a2a14'; c.fillText('▲ stairs up   ·   ▼ stairs down   ·   the letter is the deck they take you to   ·   darker steps are the crew’s', W / 2, H - 26);
+  c.font = '600 20px ' + FONT; c.textAlign = 'center'; c.fillStyle = '#3a2a14'; c.fillText('▲ stairs up   ·   ▼ stairs down   ·   ' + (FAIR ? 'the tag names where they take you' : 'the letter is the deck they take you to') + '   ·   darker steps are the crew’s', W / 2, H - 26);
   if (goal?.deck === deck) { const [X, Y] = at(goal.pos[0], goal.pos[2]); c.beginPath(); c.arc(X, Y, 11, 0, 7); c.fillStyle = GOLD; c.fill(); c.lineWidth = 3; c.strokeStyle = '#3a2a14'; c.stroke(); }
-  if (player.currentDeck === deck) { const f = player.facing || 0; c.save(); c.translate(...at(player.position.x, player.position.z)); c.rotate(Math.atan2(-Math.sin(f), Math.cos(f)) + Math.PI / 2); c.beginPath(); c.moveTo(0, -20); c.lineTo(14, 14); c.lineTo(0, 6); c.lineTo(-14, 14); c.closePath(); c.lineWidth = 5; c.strokeStyle = '#fff3d0'; c.stroke(); c.fillStyle = '#a3301f'; c.fill(); c.restore(); }
+  if (player.currentDeck === deck) { const f = player.facing || 0; c.save(); c.translate(...at(player.position.x, player.position.z)); c.rotate(FAIR ? Math.atan2(Math.sin(f), -Math.cos(f)) : Math.atan2(-Math.sin(f), Math.cos(f)) + Math.PI / 2); c.beginPath(); c.moveTo(0, -20); c.lineTo(14, 14); c.lineTo(0, 6); c.lineTo(-14, 14); c.closePath(); c.lineWidth = 5; c.strokeStyle = '#fff3d0'; c.stroke(); c.fillStyle = '#a3301f'; c.fill(); c.restore(); }
 }

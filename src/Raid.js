@@ -1,3 +1,4 @@
+import { FAIR } from './Place.js?v=20261223-wheel1';
 import {bodyHint} from './Bodies.js?v=20261223-wheel1'
 import {instruction} from './Ambush.js?v=20261223-wheel1'
 import {patrons} from './Salon.js?v=20261223-wheel1'
@@ -49,7 +50,7 @@ export class Raid{
   }
   this.objective={text:'Find the courier on D',deck:'D',pos:[0,0,0]}
  }
- place(n,deck,x,z){n.deck=deck;n.pos.set(x,this.s.getDeckFloor(deck),z);n.facing=0;n.model.rotation.y=0}
+ place(n,deck,x,z){if(FAIR)return;n.deck=deck;n.pos.set(x,this.s.getDeckFloor(deck),z);n.facing=0;n.model.rotation.y=0}
  clear(a,b,deck=this.p.currentDeck){return Math.abs(a.y-b.y)<1.2&&this.c.sight(deck,eye(a),eye(b),.02)===1}
  sees(n,r=7){
   return sees(this,n,r)

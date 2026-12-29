@@ -1,3 +1,4 @@
+import { FAIR } from './Place.js?v=20261223-wheel1';
 import {bonusFor,pay} from './Salon.js?v=20261223-wheel1'
 import {canEnter,cabinDoor,prizeValue} from './Wayfinder.js?v=20261223-wheel1'
 import { THREE } from './three.js?v=20261223-wheel1';
@@ -314,7 +315,7 @@ export class InteractionManager {
         if (!isOpen && portal.id === 'Lower.vault.door') {
           label = this.keysHeld.has('Lower.vault') ? 'Unlock Bullion Vault' : 'Vault Locked (Key Req.)';
         } else if (!isOpen && portal.locked) {
-          label = this.keysHeld.has(portal.key||portal.id)?'Unlock '+(this.shipLoader.roomsById.get(portal.b)?.name||'door'):this.living?.mode==='live'&&(portal.roles||[]).includes('occupant')?(this.living.lockpick?.left?'Locked cabin · Hold F to pick':'Locked cabin · key needed'):portal.pickable?'Pick lock':'Restricted door';
+          label = this.keysHeld.has(portal.key||portal.id)?'Unlock '+(this.shipLoader.roomsById.get(portal.b)?.name||'door'):this.living?.mode==='live'&&(portal.roles||[]).includes('occupant')?(this.living.lockpick?.left?(FAIR?'Locked room':'Locked cabin')+' · Hold F to pick':(FAIR?'Locked room':'Locked cabin')+' · key needed'):portal.pickable?'Pick lock':'Restricted door';
         }
         if(this.raid&&!isOpen&&cabinDoor(this.raid,portal))label=canEnter(this.raid,portal)?'Open cabin':'Locked · Hold F to pick'
         if(portal.specie)label=isOpen?'Close vault':this.keysHeld.has(portal.key)||player.role==='officer'||player.role==='purser'?'Open Specie Room':this.raid?'Hold F to crack vault':'Purser clearance required'
@@ -389,6 +390,8 @@ export class InteractionManager {
       }
     }
 
+    this.shipLoader.ground?.offers(player, consider);   // the Fair's trains (Fair.js)
+
     // 7. Voyage: a cabin wardrobe or bed to hide in (Hiding.js). Facing it, or being chased, puts it first.
     const spot = this.living?.mode === 'live' && this.living.hiding?.near();
     // Something to steal in reach comes before a hiding place, unless someone is after you.
@@ -413,6 +416,7 @@ export class InteractionManager {
     if (!target) return null;
     if (target.spot) return this.living.hiding.enter(target.spot);
 
+    if (target.kind === 'ride') return this.shipLoader.ground.take(target.ride);
     if (target.kind === 'door') {
       if(this.raid&&cabinDoor(this.raid,target.portal)&&!canEnter(this.raid,target.portal))return {ok:false,message:'Hold F to pick the lock, then E to open'}
       if(!this.doorStates.get(target.portal.id)&&this.shipLoader.cabins.has(target.portal.b)&&player.currentRoom?.id===target.portal.b)return {ok:this.setDoorOpen(target.portal.id,true),message:'Leaving cabin'};

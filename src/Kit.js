@@ -31,6 +31,25 @@ function cabinLamps(s,pos,deck){
  const inside=s.getRoomAt(deck,pos.x,pos.z)?.id===c.room.id
  if(inside||(s.cabinDoors?.get(c.room.id)||[]).some(p=>s.doorVisuals.get(p.id)?.angle>.02))out.push(...c.lamps)}
  return out}
+export function lampPool(s,lampsOf){
+ // Eight real lights shared by every lamp aboard. The count never changes, so shaders never rebuild; a slot
+ // fades out, moves while it is dark, then fades in, so lamps do not pop as you walk.
+ s.lampGain=.75
+ s.pool=Array.from({length:8},()=>{let l=new T.PointLight(0xffffff,0,15,1.6);l.userData={lamp:null,want:null,full:0};s.scene.add(l);return l})
+ const setLamp=(l,a)=>{const u=l.userData;u.lamp=a;if(!a){u.full=0;return}
+ l.position.fromArray(a[1]);l.color.fromArray(a[2]);u.full=(a[3]>8?Math.min(3.2,Math.log10(a[3])*.72):a[3])*s.lampGain;l.distance=a[4]||15}
+ s.tickLights=dt=>{for(const l of s.pool){const u=l.userData
+ if(u.lamp!==u.want){l.intensity-=dt*3*Math.max(u.full,.5);if(l.intensity<=0){l.intensity=0;setLamp(l,u.want)}}
+ else if(l.intensity<u.full)l.intensity=Math.min(u.full,l.intensity+dt*3*u.full)}}
+ s.refreshLights=(pos,deck)=>{
+ const lamps=lampsOf(pos,deck)
+ const d=([,[x,y,z]])=>(x-pos.x)**2+(z-pos.z)**2+3*(y-pos.y)**2
+ lamps.sort((a,b)=>d(a)-d(b))
+ const jump=s.lightDeck!==deck;s.lightDeck=deck
+ const near=lamps.slice(0,s.pool.length),free=[]
+ for(const l of s.pool){const i=near.indexOf(l.userData.want);if(i>=0)near.splice(i,1);else free.push(l)}
+ for(const l of free){l.userData.want=near.shift()||null;if(jump){setLamp(l,l.userData.want);l.intensity=l.userData.full}}}
+}
 export async function initKit(s){
  const [k,bin]=await Promise.all(['kit.json','kit.bin'].map(async n=>{const r=await fetch('./assets/ship13/'+n);if(!r.ok)throw Error(n);return n.endsWith('json')?r.json():r.arrayBuffer()}))
  s.kit=k;s.floors=new Map(k.floors.map(d=>[d.deck,k.floorTemplates[d.layout].map(suffix=>d.deck+suffix)]));s.origins=new Map(k.rooms.map(r=>[r.id,r.origin]))
@@ -45,23 +64,7 @@ export async function initKit(s){
  b.computeBoundingBox();const better=reshape(+id,b,k.mats[mat].name);if(better){b=better;b.computeBoundingBox()}
  b.computeBoundingSphere();shapes.set(id,b)}
  return shapes.get(id)}
- // Eight real lights shared by every lamp aboard. The count never changes, so shaders never rebuild; a slot
- // fades out, moves while it is dark, then fades in, so lamps do not pop as you walk.
- s.lampGain=.75
- s.pool=Array.from({length:8},()=>{let l=new T.PointLight(0xffffff,0,15,1.6);l.userData={lamp:null,want:null,full:0};s.scene.add(l);return l})
- const setLamp=(l,a)=>{const u=l.userData;u.lamp=a;if(!a){u.full=0;return}
- l.position.fromArray(a[1]);l.color.fromArray(a[2]);u.full=(a[3]>8?Math.min(3.2,Math.log10(a[3])*.72):a[3])*s.lampGain;l.distance=a[4]||15}
- s.tickLights=dt=>{for(const l of s.pool){const u=l.userData
- if(u.lamp!==u.want){l.intensity-=dt*3*Math.max(u.full,.5);if(l.intensity<=0){l.intensity=0;setLamp(l,u.want)}}
- else if(l.intensity<u.full)l.intensity=Math.min(u.full,l.intensity+dt*3*u.full)}}
- s.refreshLights=(pos,deck)=>{
- const lamps=k.lights.filter(([id])=>s.chunksById.get(id).deck===deck).concat(s.practicals||[],cabinLamps(s,pos,deck))
- const d=([,[x,y,z]])=>(x-pos.x)**2+(z-pos.z)**2+3*(y-pos.y)**2
- lamps.sort((a,b)=>d(a)-d(b))
- const jump=s.lightDeck!==deck;s.lightDeck=deck
- const near=lamps.slice(0,s.pool.length),free=[]
- for(const l of s.pool){const i=near.indexOf(l.userData.want);if(i>=0)near.splice(i,1);else free.push(l)}
- for(const l of free){l.userData.want=near.shift()||null;if(jump){setLamp(l,l.userData.want);l.intensity=l.userData.full}}}
+ lampPool(s,(pos,deck)=>k.lights.filter(([id])=>s.chunksById.get(id).deck===deck).concat(s.practicals||[],cabinLamps(s,pos,deck)))
  const cols=new Map(s.data.colliders.map(c=>[c.id,c]))
  for(const p of s.data.portals){
  if(p.type==='doorway'){p.leaf='Infill '+p.id;p.default_state='closed'}
@@ -190,7 +193,7 @@ function alignWayfindingSigns(id, batch) {
  * Everything of one cloth that never moves becomes one mesh: a deck is drawn in a fifth of the calls, and nothing looks different.
  * bits: [{geo,list}], list holding each copy's matrix. A lone copy turned inside out by a mirror keeps its faces outward, as a Mesh of its own did.
  */
-function welded(bits){
+export function welded(bits){
  let nv=0,ni=0;for(const {geo,list} of bits){nv+=geo.attributes.position.count*list.length;ni+=(geo.index?geo.index.count:geo.attributes.position.count)*list.length}
  const out=new T.BufferGeometry(),names=Object.keys(bits[0].geo.attributes),A={},idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni),v=new T.Vector3(),N=new T.Matrix3();let at=0,ii=0
  for(const n of names)A[n]=new Float32Array(nv*bits[0].geo.attributes[n].itemSize)

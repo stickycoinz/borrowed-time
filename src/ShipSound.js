@@ -1,3 +1,4 @@
+import { FAIR } from './Place.js?v=20261223-wheel1';
 // Base air resonance, structural rumble, air level, machinery level, propeller pulse.
 // MERGE NOTE (Borrowed Time integration): Cody had every continuous white/pink-noise bed removed from the game.
 // Codex's Sounds of the Ship builds its room tone from five looping filtered-noise layers, so those beds are kept
@@ -65,7 +66,7 @@ export function zone(deck,room,stairs=false,moving=false){
  const key=moving?'moving':stairs?'stairs':rules.find(([re])=>re.test(name.toLowerCase()))?.[1];
  const crew=['E','F','Lower'].includes(deck);
  const type=key==='cabin'?(crew?'berths':'quiet'):(!key||key==='corridor')?
-   (deck==='Lower'||deck==='E'?'service':deck==='F'||deck==='Boat'?'passage':'hall'):key;
+   FAIR?(room?.kind==='promenade'||!room?'passage':deck==='CastleCellar'?'service':'hall'):(deck==='Lower'||deck==='E'?'service':deck==='F'||deck==='Boat'?'passage':'hall'):key;
  const surface=type==='stairs'&&crew?'grate':spaces[type][0];
  return {type,surface}
 }

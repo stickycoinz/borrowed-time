@@ -21,6 +21,7 @@
 //   them, or at the rail on an open deck to put them over the side. Anyone who sees a body raises the alarm;
 //   a corpse found near you brings the armed officer. People you knocked out wake up and talk.
 
+import { FAIR } from './Place.js?v=20261223-wheel1';
 import { THREE as T } from './three.js?v=20261223-wheel1';
 import { sees, walk } from './Social.js?v=20261223-wheel1';
 import { nearby } from './Conceal.js?v=20261223-wheel1';
@@ -38,7 +39,7 @@ const KO = { choke: 150, strike: 110 };
 const DUR = { choke: 3.2, strike: 0.55, kill: 1.1 };
 const REACH = { choke: 1.6, strike: 1.8, kill: 1.6 };
 // face: which way you look when put in; door: which way the guard turns to listen (radians).
-const BRIG = { name: 'THE BRIG', deck: 'Lower', room: 'Lower.guardroom', door: 'Lower.guardroom.door', cell: [2.6, -10.8, 9.4], face: -Math.PI / 2, post: [-1.15, -10.8, 6.75], turn: Math.PI / 2 };
+const BRIG = FAIR ? { name: 'COLUMBIAN GUARD HEADQUARTERS', deck: 'Fair', room: 'Fair.guardhq', door: 'Fair.guardhq.door', cell: [-84, 0, -8], face: 0, post: [-81, 0, -3.1], turn: Math.PI } : { name: 'THE BRIG', deck: 'Lower', room: 'Lower.guardroom', door: 'Lower.guardroom.door', cell: [2.6, -10.8, 9.4], face: -Math.PI / 2, post: [-1.15, -10.8, 6.75], turn: Math.PI / 2 };
 const STORE = { name: 'LOCKED IN THE BAGGAGE STORE · C DECK', deck: 'C', room: 'C.aft4p3', door: 'C.aft4p3.door', cell: [-3.9, 3.6, 41.3], face: Math.PI / 2, post: [-0.75, 3.6, 41.96], turn: -Math.PI / 2 };
 const DRY_FOR = 40, LET_OUT = 12, GUARD_LEAVES = 300;   // clock seconds: 6 = one minute on the ship's clock
 // Seconds until water reaches this cell (Infinity on a deck that stays dry).
@@ -466,7 +467,7 @@ body.td-busy #arPrompt,body.td-busy #lsActionPrompt{display:none!important}
         this._lockBrig(false);
         this.L.interaction.setDoorOpen?.(at.door, true);
         this.L.audio?.playTumblerLock?.();
-        this._toast(g && !g.down ? 'Lock picked · The guard is right outside' : 'Lock picked · Get to the boats');
+        this._toast(g && !g.down ? 'Lock picked · The guard is right outside' : FAIR ? 'Lock picked · Slip out while you can' : 'Lock picked · Get to the boats');
       } else if ((b._tick = (b._tick || 0) + dt) > 0.45) { b._tick = 0; this.L.audio?.playDialTick?.(); }
     }
   }

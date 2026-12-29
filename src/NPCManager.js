@@ -9,6 +9,7 @@ const DECK_DEPTH = { Lower: 0, F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, Boat: 7 };
 import {sit} from './Crossing.js?v=20261223-wheel1'
 import {plan as planHold, gather, comeOut} from './Holding.js?v=20261223-wheel1'
 import {awayPass} from './Elsewhere.js?v=20261223-wheel1'
+import { FAIR, HOME } from './Place.js?v=20261223-wheel1';
 import { THREE, loadGLB, cloneSkinnedScene } from './three.js?v=20261223-wheel1';
 import { HAND_RIGS_CATALOG, loadAnimationBank } from './AnimationController.js?v=20261223-wheel1';
 import { BT29_ENABLED, BT29_CAST, loadBT29, BT29Actor, bt29For, isFemaleBody } from './BT29.js?v=20261223-wheel1';
@@ -17,7 +18,7 @@ import { seeded } from './Seed.js?v=20261223-wheel1';
 
 
 
-const NPC_ROLE_TEMPLATES = [
+const SHIP_ROLES = [
   { role: 'passenger', name: 'First-Class Guest',  rigIdx: 0,  speed: 1.25, decks: ['D', 'A', 'B', 'C', 'Boat'] },
   { role: 'passenger', name: 'Evening Guest',      rigIdx: 3,  speed: 1.15, decks: ['D', 'A', 'B', 'C'] },
   { role: 'passenger', name: 'Tea Guest',       rigIdx: 9,  speed: 1.20, decks: ['D', 'A', 'B'] },
@@ -32,6 +33,11 @@ const NPC_ROLE_TEMPLATES = [
   { role: 'cook',      name: 'Galley Chef',        rigIdx: 7,  speed: 1.32, decks: ['D', 'E', 'F'] },
   { role: 'waiter',    name: 'Card Dealer',        rigIdx: 1,  speed: 1.28, decks: ['A', 'D', 'B'] },
 ];
+
+/** The same bodies and the same trades, under the Fair's names. Everybody works or strolls the grounds, some the streets of Englewood. */
+const FAIR_NAMES = ['Visitor', 'Evening Visitor', 'Tea Room Guest', 'Society Visitor', 'Promenader', 'Hotel Guest', 'Concert Goer', 'Guard Captain', 'Columbian Guard', 'Porter', 'Attendant', 'Cafe Cook', 'Waiter'];
+const FAIR_DECKS = { passenger: ['Fair', 'Englewood', 'Intramural', 'Castle2', 'Castle3'], officer: ['Fair', 'Englewood'], guard: ['Fair'], steward: ['Fair', 'Intramural'], cook: ['Fair', 'Englewood'], waiter: ['Fair', 'Englewood'] };
+const NPC_ROLE_TEMPLATES = FAIR ? SHIP_ROLES.map((t, i) => ({ ...t, name: FAIR_NAMES[i], decks: FAIR_DECKS[t.role] })) : SHIP_ROLES;
 
 const TINT_PALETTE = [0xffffff, 0xf2e8dc, 0xdce4ee, 0xede0e0, 0xe4eadc, 0xf5ecd8, 0xd8dce8];
 const IDLE_VARIANTS = ['idle', 'idle_2'];
@@ -179,22 +185,22 @@ export class NPCManager {
     // D (spawn, Reception, key holders), B/C (cabin jobs), A and Boat (the route up to the lifeboats).
     // The first 13 (the D Deck cast) are fixed; each other person keeps their role and outfit (Crossing.js
     // picks people by index) and goes to the deck furthest below its share among the decks that role uses.
-    const SHARE = { D: .31, C: .17, B: .15, A: .11, Boat: .15, E: .05, F: .03, Lower: .03 };
+    const SHARE = FAIR ? { Fair: .82, Englewood: .12, Intramural: .02, Castle2: .02, Castle3: .02 } : { D: .31, C: .17, B: .15, A: .11, Boat: .15, E: .05, F: .03, Lower: .03 };
     const want = {}, have = {};
     for (const [d, s] of Object.entries(SHARE)) { want[d] = s * this.targetCount; have[d] = 0; }
-    have.D = Math.min(13, this.targetCount);
+    have[HOME] = Math.min(13, this.targetCount);
     this.navSystem.resetRoomFill?.();
 
     for (let i = 0; i < this.targetCount + (bt29 ? CABIN_GUESTS : 0); i++) {
       const extra = i - this.targetCount;   // 0 and up: a cabin guest
       const tpl = extra >= 0 ? GUEST_TPL[extra % GUEST_TPL.length] : NPC_ROLE_TEMPLATES[i % NPC_ROLE_TEMPLATES.length];
-      let deck = 'D';
-      if (extra >= 0) deck = extra % 2 ? 'B' : 'C';
+      let deck = HOME;
+      if (extra >= 0) deck = FAIR ? 'Castle2' : extra % 2 ? 'B' : 'C';
       else if (i >= 13) {
         deck = tpl.decks.reduce((b, d) => (want[d] - have[d]) / want[d] > (want[b] - have[b]) / want[b] ? d : b, tpl.decks[0]);
         have[deck]++;
       }
-      const routine = extra >= 0 ? [{ pos: [0, this.shipLoader.getDeckFloor(deck), 0], deck, heading: 0, wait: 3 }] : (i >= 13 && this.navSystem.buildRoomRoutine?.(tpl.role, deck, i)) || this.navSystem.buildRoutine(tpl.role, deck, i);
+      const routine = extra >= 0 ? [{ pos: [0, this.shipLoader.getDeckFloor(deck), 0], deck, heading: 0, wait: 3 }] : ((FAIR || i >= 13) && this.navSystem.buildRoomRoutine?.(tpl.role, deck, i)) || this.navSystem.buildRoutine(tpl.role, deck, i);
       const startStop = routine[0];
 
       const useSalonCrowd = !bt29 && salonModels.length > 0 && (i % 4 === 3) && tpl.role === 'passenger';
@@ -334,6 +340,7 @@ export class NPCManager {
   }
 
   _postWatch() {
+    if (FAIR) return;
     const y = this.shipLoader.getDeckFloor('C');
     for (const w of C_WATCH) {
       const n = this.npcs[w.id];

@@ -1,3 +1,4 @@
+import { FAIR } from './Place.js?v=20261223-wheel1';
 import { THREE } from './three.js?v=20261223-wheel1';
 
 /**
@@ -29,9 +30,9 @@ export const HIDEOUT_TROPHIES = [
   { id: 'TROPHY_ACE_CARD', label: 'Ruby-Inlaid Ace Card', rule: 'Win a casino hand or pay the $50,000 debt' },
 ];
 
-const HALL = { pos: [0.6, 1.98, 11], look: [-0.6, 0.95, -4], fov: 48, shift: 0 };
-const YOU = { pos: [-2.2, 1.42, 9.5], look: [-2.6, 0.98, 5.8], fov: 40, shift: 0.13 };
-const STAND = new THREE.Vector3(-2.6, 0, 5.8);
+const HALL = FAIR ? { pos: [-71, 2.2, 10], look: [20, 5.2, -6], fov: 46, shift: 0 } : { pos: [0.6, 1.98, 11], look: [-0.6, 0.95, -4], fov: 48, shift: 0 };
+const YOU = FAIR ? { pos: [-65.6, 1.42, 6.7], look: [-66, 0.98, 3], fov: 40, shift: 0.13 } : { pos: [-2.2, 1.42, 9.5], look: [-2.6, 0.98, 5.8], fov: 40, shift: 0.13 };
+const STAND = FAIR ? new THREE.Vector3(-66, 0, 3) : new THREE.Vector3(-2.6, 0, 5.8);
 const WALK = ['facing', 'stopIdx', 'waitTimer', '_leg', 'simAccum', 'animAccum', 'stuckTimer', 'path', 'walkWeight'];   // what strolling changes
 const V = (a) => new THREE.Vector3(...a);
 

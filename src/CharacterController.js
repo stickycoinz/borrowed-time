@@ -1,10 +1,11 @@
 import {zone} from './ShipSound.js?v=20261223-wheel1';
+import { FAIR, HOME } from './Place.js?v=20261223-wheel1';
 import { THREE } from './three.js?v=20261223-wheel1';
 import { AnimationController } from './AnimationController.js?v=20261223-wheel1';
 import { ARA_ENABLED, AraPlayerController } from './AraCharacters.js?v=20261223-wheel1';
 
 // Clear wide red-carpeted aisle at the Dining Saloon arcade entrance (avoids Fluted pier.002 & Chair.001 at raw D.saloon.entry)
-export const CLEAR_SPAWN_POS = [0.95, 0, 6.40];
+export const CLEAR_SPAWN_POS = FAIR ? [-66, 0, 3] : [0.95, 0, 6.40];
 
 export class CharacterController {
   constructor(parentGroup, shipLoader, collisionWorld, deckManager) {
@@ -49,14 +50,14 @@ export class CharacterController {
     this.activeStair = null;
     this.inLift = false;
 
-    this.currentDeck = 'D';
+    this.currentDeck = HOME;
     this.currentRoom = null;
   }
 
   async init(rigId = (ARA_ENABLED ? 'ara-gentleman' : '0-Dinner-jacket')) {
     await this.anim.loadRig(rigId);
     // Spawn in the clear wide aisle overlooking both the Dining Saloon and Grand Staircase
-    this.teleport(CLEAR_SPAWN_POS[0], CLEAR_SPAWN_POS[1], CLEAR_SPAWN_POS[2], Math.PI, 'D');
+    this.teleport(CLEAR_SPAWN_POS[0], CLEAR_SPAWN_POS[1], CLEAR_SPAWN_POS[2], Math.PI, HOME);
   }
 
   get role() {

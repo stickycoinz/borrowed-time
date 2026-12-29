@@ -167,7 +167,7 @@ export class LightingManager {
 
   update(dt, playerPos, activeDeck) {
     this.time += dt;
-    const isExterior = activeDeck === 'Boat';
+    const isExterior = this.outside ? this.outside(activeDeck, playerPos.x, playerPos.z) : activeDeck === 'Boat';
     const inSaloon = inBaked(activeDeck, playerPos.x, playerPos.z);
     this.aim(dt, playerPos, isExterior, inSaloon ? this.rigs.saloon : null);
     if (this.look) gradeSaloon(this.look, inSaloon, dt, isExterior);

@@ -11,6 +11,8 @@ import { Net, Offset, between, now } from './Net.js?v=20261223-wheel1';
 import { Lobby } from './Lobby.js?v=20261223-wheel1';
 import { BT29Actor, loadBT29, isFemaleBody } from './BT29.js?v=20261223-wheel1';
 import { dealing, dice, hashOf, seeded } from './Seed.js?v=20261223-wheel1';
+import { FAIR } from './Place.js?v=20261223-wheel1';
+import { placeLink } from './FairGame.js?v=20261223-wheel1';
 import { World } from './MatchWorld.js?v=20261223-wheel1';
 import { Rivals } from './Rivals.js?v=20261223-wheel1';
 
@@ -38,7 +40,7 @@ export class Match {
     });
     document.addEventListener('visibilitychange', () => { if (this.on) this.net.tick(document.hidden ? 33 : 0); });
     window.addEventListener('pagehide', () => this.world.keepMine());
-    this._button(); this._return();
+    this._button(); if (!FAIR) this._return();
   }
 
   get me() { return this.net.seat; }
@@ -55,6 +57,7 @@ export class Match {
 
   // ---------------------------------------------------------------- the lobby
   _button() {
+    placeLink(FAIR); if (FAIR) return;   // nobody plays the Fair together yet
     const row = document.getElementById('btnStepAboard')?.parentElement; if (!row) return;
     const b = Object.assign(document.createElement('button'), { id: 'btnTogether', className: 'ls-ghost-btn', textContent: 'Play together', type: 'button' }); b.onclick = () => this.lobby.door(); row.append(b);
   }

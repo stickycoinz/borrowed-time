@@ -1,3 +1,4 @@
+import { FAIR } from './Place.js?v=20261223-wheel1';
 /**
  * Marker-based NavigationSystem over ship.json v11 rooms, markers, portals, and stairs.
  * Builds per-deck routines & cross-deck stair waypoint chains for NPCs.
@@ -7,7 +8,7 @@ const nearSpawnD = (m) => m && m.deck === 'D' && Math.hypot(m.pos[0] - SPAWN_X, 
 
 // Which rooms each role mingles in (room loops). Officers and sailors keep their patrol loops.
 const ROOM_KINDS = {
-  passenger: ['promenade', 'hall', 'lounge', 'bar', 'smoking', 'library', 'dining', 'club', 'reception'],
+  passenger: ['promenade', 'hall', 'lounge', 'bar', 'smoking', 'library', 'dining', 'club', 'reception', ...(FAIR ? ['exhibit', 'shop'] : [])],
   waiter: ['dining', 'bar', 'lounge', 'club', 'smoking'],
   steward: ['hall', 'service', 'reception'],
   cook: ['kitchen'],
@@ -128,7 +129,7 @@ export class NavigationSystem {
     this._roomFill ??= new Map();
     // Fill the room that is emptiest for its size (area^0.7: big halls get more, not all). If a room has
     // no clear loop (furniture, stairs, narrow), try the next one.
-    const ranked = rooms.map(r => [((this._roomFill.get(r.id) || 0) + 1) / Math.pow(polyArea(r.polygon), 0.7), r]).sort((a, b) => a[0] - b[0]);
+    const ranked = rooms.map(r => [((this._roomFill.get(r.id) || 0) + 1) / Math.pow(polyArea(r.polygon), 0.7) / (this.shipLoader.crowdPull?.[r.id] ?? 1), r]).sort((a, b) => a[0] - b[0]);
     for (const [, r] of ranked) {
       const loop = this._roomLoop(r, deck, seed, data);
       if (loop) { this._roomFill.set(r.id, (this._roomFill.get(r.id) || 0) + 1); return loop; }

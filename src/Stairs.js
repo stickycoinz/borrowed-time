@@ -1,6 +1,7 @@
 // Borrowed Time · WHERE THE STAIRS ARE. One set of marks for the corner map (LitHud.js) and the deck plan (Panels.js):
 // a flight is drawn as treads, with a red tag "▲ B" where it starts up and a blue tag "▼ D" where it goes down.
 // Grey treads are the crew's stairs. The corner map also points at the nearest way up and down when neither is in view.
+import { FLOORS } from './Place.js?v=20261223-wheel1';
 const INK = '#3a3222', UP = '#8a2a1b', DOWN = '#1f3350', PALE = '#fff6da';
 const cache = new WeakMap();
 
@@ -25,7 +26,7 @@ export function treads(c, ship, deck, at, k) {
 }
 /** A tag, always upright: an arrow and the deck it takes you to. */
 export function tag(c, X, Y, e, size, font, more = '') {
-  const text = (e.up ? '▲ ' : '▼ ') + e.to + more; c.font = '700 ' + size + 'px ' + font; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const text = (e.up ? '▲ ' : '▼ ') + (FLOORS[e.to]?.[0] || e.to) + more; c.font = '700 ' + size + 'px ' + font; c.textAlign = 'center'; c.textBaseline = 'middle';
   const w = c.measureText(text).width + size * .8, h = size * 1.5; c.beginPath(); c.roundRect(X - w / 2, Y - h / 2, w, h, size * .35); c.fillStyle = e.up ? UP : DOWN; c.fill(); c.lineWidth = size * .11; c.strokeStyle = PALE; c.stroke(); c.fillStyle = PALE; c.fillText(text, X, Y + size * .06);
   return w;
 }

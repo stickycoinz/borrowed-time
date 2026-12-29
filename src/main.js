@@ -24,6 +24,8 @@ let raid,drawRaid;
 import {trial} from './Trial.js?v=20261223-wheel1'
 import { voyage } from './Voyage.js?v=20261223-wheel1';
 let stories;
+import { FAIR, HOME } from './Place.js?v=20261223-wheel1';
+import { installFair } from './FairGame.js?v=20261223-wheel1';
 import { THREE } from './three.js?v=20261223-wheel1';
 import { showCabins } from './Cabins.js?v=20261223-wheel1';
 import { showUnderworld } from './UnderworldRooms.js?v=20261223-wheel1';
@@ -141,18 +143,20 @@ const fill = (k) => { const l = document.getElementById('bootLine'); if (l) l.st
 async function boot() {
   try {
     window.__opening?.step(0.08, 'Getting the ship ready');
-    await shipLoader.loadManifest('./assets/ship13/ship.json');
+    await shipLoader.loadManifest();
+    if (!FAIR) {
     // Mapped furniture: draw the prop pack's models where the ship's boxes were mapped (PropSwap.js).
     shipLoader.propSwap = new PropSwap(shipLoader);
     shipLoader.propSwapReady = shipLoader.propSwap.init().then(st => { shipLoader.propSwap.ready = true; return st; })
       .catch(e => { console.warn('[PropSwap] off:', e.message); shipLoader.propSwap = null; });
+    }
 
     collisionWorld = new CollisionWorld(shipLoader);
     shipLoader.propSwap?.attach(collisionWorld);   // set-dressing colliders
     scene.add(collisionWorld.debugGroup);
 
     window.__opening?.step(0.2, 'Lighting the decks');
-    await deckManager.activateDeck('D', false, false);
+    await deckManager.activateDeck(HOME, false, false);
 
     // PropPlacer scattered random props by room type, with no collision, ignoring the mapping. Off:
     // PropSwap now puts the pack's models where the furniture was mapped. ?scatter=1 brings it back.
@@ -251,6 +255,7 @@ async function boot() {
       living = new LivingSlice({ scene, camera, tpCam, player, npcManager, interaction, hud, audio, raid, shipLoader, clearInputs: clearAllInputs });
       living.force = new Force(living); living.gun = new Gun(living); living.blows = new Blows(living); living.fists = new Fists(living); living.takedown = new Takedown(living, { teleport: (x,y,z,h,d)=>window.__BT_DEBUG__?.teleport?.(x,y,z,h,d) });
       tilt = living.tilt = createTilt({ shipLoader, camera, renderer, audio, npcs: () => npcManager?.npcs });
+      if (FAIR) installFair({ living, shipLoader, lighting, npcManager, player, hud, tpCam, scene, camera, fx });
       interaction.living=living;living.ocean=lighting.ocean;living.lighting=lighting;
     }
     bindInputs();
@@ -524,6 +529,7 @@ function stepSim(dt) {
     const t=w.dot(line)/den
     n.root.visible=raid?.drag===n||n.grappling||n.paired||n.down>0||!!player.shelter||!(t>.12&&t<1.12&&w.addScaledVector(line,-t).lengthSq()<.23)
   }
+  shipLoader.ground?.update(dt, player);
   lighting.update(dt, player.position, player.currentDeck);
   const heat = raid?.phase === 'live' ? (raid.heat || 0) : (npcManager.suspicion || 0);
   const danger = raid?.catchTime > 0 ? 0.92 : (heat > 30 ? Math.min(1, (heat - 30) / 65) : 0);
@@ -553,7 +559,7 @@ function frame(now, unseen) {
     const t=living?.mode==='live'?living.run.clockSec:0;
     const overboard=living?.mode==='foundering';
     audio.update(dt,player.currentDeck,player.currentRoom,interaction.lift.moving,player.activeStair,
-      t>=300?2:t>=150?1:0,!overboard&&(hud.pauseOpen||stories.open||living?.isModalOpen()||club.open),overboard);
+      FAIR?0:t>=300?2:t>=150?1:0,!overboard&&(hud.pauseOpen||stories.open||living?.isModalOpen()||club.open),overboard);
   }
   if(player&&living)updateCrowds(living.mode,player.currentRoom?.id,living.mode==='live'?living.run.clockSec:0,
     living.mode!=='foundering'&&(hud.pauseOpen||stories.open||living.isModalOpen()||club.open||hud.blackjackOpen),living.mode==='foundering'&&['swim','trapped','epilogue'].includes(living.sea?.status().stage),living.mode==='foundering'?(living.sea?.status().heard??0):living.mode==='live'&&living.run.clockSec>=150?crowdHeard().all:crowdHeard().heard,living.mode==='foundering'?null:crowdHeard());
@@ -581,8 +587,8 @@ function frame(now, unseen) {
   if (!M && living && living.mode !== 'classic') {
     if(!register.open&&!stories.open&&!hud.pauseOpen&&!hud.mapOpen&&!hud.blackjackOpen){const sc=lens?.open?0.14:1;living.keys=keys;living.update(dt*sc,voyageStep);}
     if (living.mode === 'staging' && living.hideout?.active) {   // the hall behind the menu goes about its evening
-      const t = living.hideout; crowdPerf.update(dt, camera, camera.position, perfActors()); npcManager.update(dt, player, 'D', interaction, crowdPerf);
-      deckManager.update(dt, player.position, null, false); shipLoader.tickLights(dt); t.update(dt); lighting.update(dt, t.stand, 'D');
+      const t = living.hideout; crowdPerf.update(dt, camera, camera.position, perfActors()); npcManager.update(dt, player, HOME, interaction, crowdPerf);
+      deckManager.update(dt, player.position, null, false); shipLoader.tickLights(dt); t.update(dt); lighting.update(dt, t.stand, HOME);
     }
   } else if (raid?.phase === 'brief') {
     raid.preview(dt);
@@ -592,7 +598,7 @@ function frame(now, unseen) {
   club.hint(player,raid,stories.open||hud.pauseOpen||hud.blackjackOpen||hud.mapOpen||!!living?.isModalOpen())
   if(raid?.watch)raid.watch(renderer,now)
   // The ship goes down while you play (ShipTilt): tilt, flood, slope. LastWatch takes over at 12:40.
-  const sinkingLive=living?.mode==='live'&&tilt;
+  const sinkingLive=!FAIR&&living?.mode==='live'&&tilt;
   if(sinkingLive){
     tilt.update(dt,living.run.clockSec,living.isModalOpen()?null:player,()=>living._finishVoyage(false));
     if(living.isModalOpen())player.slope=null;

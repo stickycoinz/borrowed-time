@@ -2,6 +2,7 @@ import {setupCabins} from './Cabins.js?v=20261223-wheel1'
 import {useCabinNumbers} from './Jobs.js?v=20261223-wheel1'
 import {setupUnderworld} from './UnderworldRooms.js?v=20261223-wheel1'
 import {initKit,requestChunk} from './Kit.js?v=20261223-wheel1'
+import { FAIR } from './Place.js?v=20261223-wheel1';
 import { THREE, loadGLB } from './three.js?v=20261223-wheel1';
 
 export const DECK_ORDER = ['Boat', 'A', 'B', 'C', 'D', 'E', 'F', 'Lower'];
@@ -47,7 +48,7 @@ export class ShipLoader {
     this.totalLightsNormalized = 0;
   }
 
-  async loadManifest(url = './assets/ship13/ship.json') {
+  async loadManifest(url = FAIR ? './assets/fair/level.json' : './assets/ship13/ship.json') {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Failed to load ship manifest: ${res.status}`);
     const data = await res.json();
@@ -81,6 +82,7 @@ export class ShipLoader {
     }
     this.lifts = data.lifts || [];
 
+    if (FAIR) { await (await import('./Fair.js?v=20261223-wheel1')).openFair(this); return data; }
     await initKit(this);await setupCabins(this);useCabinNumbers(data.rooms);await setupUnderworld(this);return data;
   }
 
@@ -90,9 +92,10 @@ export class ShipLoader {
   }
 
   getDeckAtY(y) {
-    let best = 'D';
+    const decks = this.here || this.data.decks;   // at the Fair, only the floors of the district you are in (Fair.js)
+    let best = decks[0]?.id || 'D';
     let bestDist = Infinity;
-    for (const d of this.data.decks) {
+    for (const d of decks) {
       const dist = Math.abs(y - d.floor);
       if (dist < bestDist) {
         bestDist = dist;

@@ -1,0 +1,17 @@
+/**
+ * Where tonight is: the ship, or the World's Fair (?place=fair). The ship is the game's own ground, and most of its files
+ * name her decks. Those rules stay asleep at the Fair because the Fair's floors have names of their own.
+ */
+export const FAIR = new URLSearchParams(location.search).get('place') === 'fair';
+/** The floor an evening starts on. */
+export const HOME = FAIR ? 'Fair' : 'D';
+/** The page for the other place, keeping whatever else the address says. */
+export function placeUrl(fair) {
+  const u = new URL(location.href); u.hash = ''; u.searchParams.delete('join');
+  if (fair) u.searchParams.set('place', 'fair'); else u.searchParams.delete('place');
+  return u.href;
+}
+
+/** The floors at the Fair, top to bottom as the map lists them: [its tab, its name]. */
+export const FLOORS = { Fair: ['Fair', 'The Fair'], Intramural: ['Railway', 'Elevated railway'], Englewood: ['63rd St', 'Englewood'], Castle2: ['Hotel 2', 'Hotel, second floor'], Castle3: ['Hotel 3', 'Hotel, third floor'], CastleCellar: ['Cellar', 'Hotel cellar'] };
+export const floorName = (deck) => FLOORS[deck]?.[1] || (deck === 'Boat' ? 'Boat deck' : deck === 'Lower' ? 'Lower deck' : 'Deck ' + deck);

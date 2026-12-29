@@ -69,7 +69,7 @@ const mix = (a, b, t) => a + (b - a) * t;
  * fn(u, v, x, y) returns [r, g, b (0..255), height (0..1), rough (0..1)].
  * Produces tileable albedo (sRGB), height, roughness and normal CanvasTextures.
  */
-function bake(fn, { size = TEX_SIZE, aniso = 8, normalStrength = 2.2 } = {}) {
+export function bake(fn, { size = TEX_SIZE, aniso = 8, normalStrength = 2.2 } = {}) {
   const alb = makeCanvas(size), hgt = makeCanvas(size), rgh = makeCanvas(size);
   const ca = alb.getContext('2d'), ch = hgt.getContext('2d'), cr = rgh.getContext('2d');
   const ia = ca.createImageData(size, size), ih = ch.createImageData(size, size), ir = cr.createImageData(size, size);

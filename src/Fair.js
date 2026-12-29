@@ -1,0 +1,169 @@
+import { THREE as T, loadGLB } from './three.js?v=20261223-wheel1';
+import { lampPool, welded } from './Kit.js?v=20261223-wheel1';
+import { beamOf, spray, stirAir } from './FairAir.js?v=20261223-wheel1';
+import { fairMaterial } from './FairLook.js?v=20261223-wheel1';
+
+/**
+ * The World's Fair, Chicago, 1893, and the hotel in Englewood: the same loader as the ship's, given other ground.
+ * assets/fair/level.json has the ship's own shape (rooms, walls, doors, stairs, markers), so walking, crowds, doors and
+ * maps all work from it. What the ship has none of is here: two districts, trains between them, a moving pavement.
+ *
+ * Two floors stand at the same height (the grounds and 63rd Street), so a height alone does not say where you are:
+ * the loader is told which district it is in (enter), and only that district's floors are asked about.
+ */
+const DIR = './assets/fair/';
+/** Where people like to be, against how big the place is. */
+const CROWD = {
+  'Fair.courtw': 3.6, 'Fair.courtn': 2.8, 'Fair.courts': 2.4, 'Fair.courte': 2, 'Fair.rotunda': 1.8, 'Fair.station': 1.6, 'Fair.platform': 0.8, 'Fair.manuf': 0.8, 'Fair.agri': 0.5, 'Fair.elec': 1.1,
+  'Fair.midway': 3, 'Fair.vienna': 1.8, 'Fair.beerhall': 1.8, 'Fair.ferris': 1.2, 'Fair.hagenbeck': 1.2, 'Fair.walkpier': 0.35, 'Fair.pier': 0.8, 'Fair.balloon': 0.6, 'Fair.moorish': 0.5, 'Fair.walkn': 0.4, 'Fair.walks': 0.4,
+  'Fair.northwalk': 0.8, 'Fair.midwayw': 0.6, 'Fair.midwaygate': 0.9, 'Englewood.street': 1.3, 'Englewood.wallace': 0.7,
+};
+/** Things that throw a shadow: what stands in a room, not what the room is made of. */
+const STANDS = /furnish|table|bench|chair|stool|crate|sack|barrel|exhibit|stand|desk|counter|armoire|bed|post|pier|statue|column|piano|booth|stall|cart|awning|bin|furnace|animal|cage/i;
+
+export async function openFair(s) {
+  const d = s.data, districtOf = new Map(Object.entries(d.districts).flatMap(([k, v]) => v.levels.map((l) => [l, k])));
+  s.crowdPull = Object.fromEntries(d.rooms.map((r) => [r.id, CROWD[r.id] ?? 0.4])); s.cabins = new Map(); s.cabinDoors = new Map(); s.origins = new Map(); s.floors = new Map(); s.practicals = [];
+  s.kit = { doors: {}, geo: [], chunks: [], lights: [], mats: [], rooms: [] }; s.materials = []; s.shape = () => null; s.loadedChunks.clear();
+  for (const f of d.decks) s.floors.set(f.id, d.chunks.filter((c) => c.district === districtOf.get(f.id)).map((c) => c.id));
+  s.districtOf = (deck) => districtOf.get(deck);
+  s.enter = (deck) => { const k = districtOf.get(deck); if (!k || k === s.district) return; s.district = k; s.here = d.decks.filter((f) => districtOf.get(f.id) === k); };
+  s.enter('Fair');
+
+  // Under the sky, or under a roof?
+  const open = new Map(); s.outside = (deck, x, z) => { const r = s.getRoomAt(deck, x, z); if (!r) return true; if (!open.has(r.id)) open.set(r.id, r.kind === 'promenade'); return open.get(r.id); };
+
+  const lamps = { fair: [], englewood: [] };
+  lampPool(s, (pos, deck) => (lamps[districtOf.get(deck)] || []).filter((l) => !l.out));
+  s.fairLamps = lamps;
+
+  // Doors. The level gives an opening and which way it faces; the leaf is hung here, and its wall closes the way.
+  const cols = new Map(d.colliders.map((c) => [c.id, c]));
+  for (const p of d.portals) {
+    const along = Math.abs(Math.cos(p.facing)) > 0.5; p.dx = along ? 1 : 0; p.dz = 1 - p.dx;
+    if (p.type !== 'door' && p.type !== 'secret') continue;
+    p.leaf = 'Door ' + p.id; const [x, y, z] = p.pos;
+    let c = cols.get('col.' + p.leaf); if (!c) { c = { id: 'col.' + p.leaf, type: 'dynamic', deck: p.deck, piece: p.piece, room: p.b }; d.colliders.push(c); cols.set(c.id, c); }
+    c.type = 'dynamic'; c.center = [x, y + p.height / 2, z]; c.size = along ? [p.width, p.height, 0.09] : [0.09, p.height, p.width];
+  }
+  // The benches of the moving pavement ride it, so nothing solid stays where they were built.
+  d.colliders = d.colliders.filter((c) => !/^col\.Moving bench/.test(c.id));
+
+  // A chunk: everything of one cloth welded into one mesh.
+  s.queue = Promise.resolve();
+  s.loadChunk = (id) => {
+    if (s.loadedChunks.has(id)) return Promise.resolve(s.loadedChunks.get(id));
+    if (s.loadingPromises.has(id)) return s.loadingPromises.get(id);
+    const job = loadGLB(DIR + s.chunksById.get(id).glb).then(async (gltf) => {
+      const meta = s.chunksById.get(id), g = new T.Group(), bins = new Map(), jets = {}; g.name = id; g.visible = false; gltf.scene.updateMatrixWorld(true);
+      gltf.scene.traverse((o) => {
+        if (o.isLight) {
+          const p = o.getWorldPosition(new T.Vector3()), u = o.userData, warm = Math.max(o.color.r, 0.01);
+          lamps[meta.district].push(Object.assign([id, p.toArray(), [o.color.r / warm, o.color.g / warm, o.color.b / warm], o.intensity, Math.min(26, (u.bt_radius || 9) * 1.7)], { circuit: u.bt_circuit })); return;
+        }
+        if (!o.isMesh) return;
+        let q = o, name = ''; while (q && q !== gltf.scene) { name = q.name || name; q = q.parent; } name = name.replace(/_/g, ' ');
+        if (/^Moving bench/.test(name)) return;
+        const jet = /^Electric fountain (\d)/.exec(name); if (jet && /^glow/.test(o.material.name)) { const f = jets[jet[1]] ??= { box: new T.Box3(), color: o.material.color }; f.box.expandByObject(o); return; }
+        if (o.material.name === 'beam') { g.add(beamOf(o)); return; }
+        const mat = fairMaterial(o.material), stands = STANDS.test(name), key = mat.uuid + stands + !!o.geometry.index;
+        if (!bins.has(key)) bins.set(key, { mat, stands, bits: [] });
+        const geo = new T.BufferGeometry(); for (const n of ['position', 'normal']) geo.setAttribute(n, o.geometry.attributes[n]); geo.setIndex(o.geometry.index);
+        bins.get(key).bits.push({ geo, list: [o.matrixWorld.clone()] });
+      });
+      for (const { mat, stands, bits } of bins.values()) { const m = new T.Mesh(welded(bits), mat); m.name = id + ' · ' + mat.name; m.matrixAutoUpdate = false; m.receiveShadow = !mat.transparent; m.castShadow = stands && !mat.transparent; g.add(m); }
+      for (const f of Object.values(jets)) g.add(spray(f.box, f.color));
+      if (id === 'Fair.sidewalk') benches(s, g, gltf);
+      // The doors of a floor hang with the first chunk that has its walls.
+      for (const p of d.portals) if (p.leaf && !s.doorVisuals.has(p.id) && meta.id === doorChunk(s, p)) hang(s, g, p);
+      g.userData.deckPart = true; g.updateMatrixWorld(true); s.foreGroup.add(g); await s.warm?.(g); s.loadedChunks.set(id, g); return g;
+    }).finally(() => s.loadingPromises.delete(id));
+    s.loadingPromises.set(id, job); return job;
+  };
+  s.prepare = async (decks) => { const ids = new Set(); for (const k of decks) for (const id of s.floors.get(k) || []) ids.add(id); await Promise.all([...ids].map((id) => s.loadChunk(id))); };
+  s.whole = () => (s.wholeJob ??= s.prepare(['Englewood']));
+  s.behind = async (p) => { if (!s.doorVisuals.has(p.id)) throw Error('Unbound ' + p.id); };
+  s.ground = { offers: (p, consider) => offers(s, p, consider), take: (q) => ride(s, q), update: (dt, p) => { stirAir(dt); pavement(s, dt, p); } };
+}
+
+const doorChunk = (s, p) => ({ Fair: 'Fair.admin', Englewood: 'Englewood.castle', Castle2: 'Castle2.hotel', Castle3: 'Castle3.hotel', CastleCellar: 'CastleCellar.cellar', Intramural: 'Intramural.rail' })[p.deck];
+
+// ---- doors ----------------------------------------------------------------------------------------------------
+const M4 = (x, y, z, sx, sy, sz) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion(), new T.Vector3(sx, sy, sz));
+const stock = (name, color) => fairMaterial(Object.assign(new T.MeshStandardMaterial({ color, roughness: 0.6 }), { name }));
+/** A panelled leaf, hinge at x = 0: stiles and rails, three sunk panels with a moulding round each. */
+const leaves = new Map();
+function leafOf(w, h) {
+  const key = w.toFixed(2) + h.toFixed(2); if (leaves.has(key)) return leaves.get(key);
+  const box = new T.BoxGeometry(1, 1, 1).toNonIndexed(), t = 0.046, st = Math.min(0.12, w * 0.17), rails = [[0, 0.22], [0.86, 0.13], [1.5, 0.1], [h - 0.12, 0.12]], list = [];
+  box.deleteAttribute('uv');
+  const add = (x0, x1, y0, y1, d) => list.push(M4((x0 + x1) / 2, (y0 + y1) / 2, 0, x1 - x0, y1 - y0, d));
+  add(0.008, st, 0.01, h, t); add(w - st, w - 0.008, 0.01, h, t); for (const [y, k] of rails) add(st, w - st, Math.max(0.01, y), y + k, t);
+  for (let i = 0; i < 3; i++) {
+    const y0 = rails[i][0] + rails[i][1], y1 = rails[i + 1][0], a = st, b = w - st, m = 0.018;
+    add(a, b, y0, y1, 0.02); add(a, a + m, y0, y1, 0.034); add(b - m, b, y0, y1, 0.034); add(a, b, y0, y0 + m, 0.034); add(a, b, y1 - m, y1, 0.034); add(a + 0.07, b - 0.07, y0 + 0.07, y1 - 0.07, 0.028);
+  }
+  const wood = welded([{ geo: box, list }]), knob = new T.SphereGeometry(0.031, 14, 10), rose = new T.CylinderGeometry(0.034, 0.038, 0.008, 18); rose.rotateX(Math.PI / 2); knob.deleteAttribute('uv'); rose.deleteAttribute('uv');
+  const brass = welded([{ geo: knob, list: [M4(w - 0.062, 1.02, 0.062, 1, 1, 0.8), M4(w - 0.062, 1.02, -0.062, 1, 1, 0.8)] }, { geo: rose, list: [M4(w - 0.062, 1.02, 0.027, 1, 1, 1), M4(w - 0.062, 1.02, -0.027, 1, 1, 1), M4(w - 0.062, 1.02, 0.045, 0.3, 0.3, 4), M4(w - 0.062, 1.02, -0.045, 0.3, 0.3, 4)] }]);
+  const out = [wood, brass]; leaves.set(key, out); return out;
+}
+function hang(s, g, p) {
+  const v = { portal: p, leaves: [], angle: 0, target: 0 }, pair = p.width > 1.25, half = p.width / 2, [x, y, z] = p.pos, far = s.roomsById.get(p.b)?._center || [x, z];
+  const side = Math.sign((far[0] - x) * p.dz + (far[1] - z) * p.dx) || 1, hidden = p.type === 'secret';
+  for (const sign of pair ? [1, -1] : [1]) {
+    const pivot = new T.Group(), face = new T.Group(); pivot.position.set(x - sign * half * p.dx, y, z - sign * half * p.dz); pivot.rotation.y = Math.atan2(-p.dz * sign, p.dx * sign); pivot.add(face); g.add(pivot);
+    const [wood, brass] = leafOf(pair ? half : p.width, p.height - 0.02);
+    if (hidden) { const b = new T.Mesh(new T.BoxGeometry(1, 1, 1), stock('plaster', 0xffffff)), w = pair ? half : p.width; b.scale.set(w, p.height, 0.06); b.position.set(w / 2, p.height / 2, 0); b.receiveShadow = true; face.add(b); }   // from the corridor it is wall
+    else for (const [geo, mat] of [[wood, stock('dark_wood', 0x40261a)], [brass, stock('brass', 0xb88c40)]]) { const m = new T.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; face.add(m); }
+    const zx = Math.sin(pivot.rotation.y), zz = Math.cos(pivot.rotation.y); v.leaves.push({ face, sign, turn: -Math.sign(zx * p.dz + zz * p.dx) * side * 1.5 });
+  }
+  s.doorVisuals.set(p.id, v);
+}
+
+// ---- the moving pavement --------------------------------------------------------------------------------------
+/** Out along the south side and back along the north, round a railed island: how fast, and which way, at a point. */
+function lane(q, x, z, out) {
+  const [[ax, , az], [bx]] = q.geometry.centres, cx = Math.max(ax, Math.min(bx, x)), rx = x - cx, rz = z - az, r = Math.hypot(rx, rz);
+  const l = q.lanes.find((k) => r >= k.inner && r < k.outer); if (!l) return null;
+  out.x = rz / r * l.speed; out.z = -rx / r * l.speed; return out;
+}
+function along(path, at, out) {
+  let n = path.length, i = Math.floor(at) % n, f = at - Math.floor(at), a = path[i], b = path[(i + 1) % n];
+  out.x = a[0] + (b[0] - a[0]) * f; out.z = a[2] + (b[2] - a[2]) * f; out.h = Math.atan2(b[0] - a[0], b[2] - a[2]); return out;
+}
+function benches(s, g, gltf) {
+  const q = s.data.conveyors[0], fast = q.lanes.find((l) => l.id === 'fast'), nodes = gltf.scene.children.filter((o) => /^Moving.bench/.test(o.name)), first = nodes[0]; if (!first) return;
+  const src = first.isMesh ? first : first.children[0], geo = new T.BufferGeometry(); for (const n of ['position', 'normal']) geo.setAttribute(n, src.geometry.attributes[n]); geo.setIndex(src.geometry.index);
+  const im = new T.InstancedMesh(geo, fairMaterial(src.material), nodes.length); im.name = 'Moving benches'; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; g.add(im);
+  s.belt = { q, fast, im, s: nodes.map((o) => (o.userData.bt_s || 0) / fast.length * fast.path.length), step: fast.speed / fast.length * fast.path.length, h0: along(fast.path, 0, {}).h };
+  roll(s.belt, 0);
+}
+const at = {}, turn = new T.Quaternion(), up = new T.Vector3(0, 1, 0), where = new T.Vector3(), one = new T.Vector3(1, 1, 1), M = new T.Matrix4();
+function roll(b, dt) {
+  b.s.forEach((v, i) => { b.s[i] = (v + b.step * dt) % b.fast.path.length; along(b.fast.path, b.s[i], at); b.im.setMatrixAt(i, M.compose(where.set(at.x, 0, at.z), turn.setFromAxisAngle(up, at.h - b.h0), one)); }); b.im.instanceMatrix.needsUpdate = true;
+}
+const push = {};
+function pavement(s, dt, p) {
+  const b = s.belt; if (!b || s.district !== 'fair' || s.powerOff) return;
+  const near = p.position.x > 30; if (near) roll(b, dt);
+  if (!near || p.currentDeck !== 'Fair' || p.isHiding || !lane(b.q, p.position.x, p.position.z, push)) return;
+  const r = p.collisionWorld.resolveCapsuleXZ(p.position.x + push.x * dt, p.position.y, p.position.z + push.z * dt, p.capsuleRadius, p.height, null, true); p.position.x = r.x; p.position.z = r.z;
+}
+export const beltAt = (s, x, z) => s.belt && lane(s.belt.q, x, z, {});
+
+// ---- trains ---------------------------------------------------------------------------------------------------
+const NAME = { 'Fair.platform.board': 'the fair', 'Englewood.station.board': 'Englewood', 'Intramural.midway.board': 'the Midway', 'Intramural.manuf.board': 'Manufactures', 'Intramural.peristyle.board': 'the Peristyle' };
+/** Every place you can board something, and where each takes you. */
+function offers(s, p, consider) {
+  s.boards ??= s.data.transits.flatMap((t) => t.type === 'ride' ? [] : t.stops.flatMap((id, i) => {
+    const m = s.markersById.get(id), ways = t.type === 'chute' ? (i ? [] : [1]) : [-1, 1].filter((k) => t.stops[i + k]);
+    return ways.map((k) => { const to = t.stops[i + k], split = ways.length > 1 ? 3 * k : 0; return { deck: m.deck, pos: [m.pos[0] + split, m.pos[1] + 1.2, m.pos[2]], to, type: t.type, label: t.type === 'chute' ? 'Slide down the laundry chute' : 'Take the train to ' + NAME[to] }; });
+  }));
+  for (const b of s.boards) { if (b.deck !== p.currentDeck) continue; const d = Math.hypot(b.pos[0] - p.position.x, b.pos[2] - p.position.z); if (d < 2.6) consider({ kind: 'ride', ride: b, label: b.label }, d, b.pos); }
+}
+function ride(s, b) {
+  if (s.riding) return { ok: false }; s.riding = true;
+  const m = s.markersById.get(b.to), h = (m.heading || 0), go = s.travel || (async () => {});
+  go({ x: m.pos[0] + Math.sin(h) * 0.6, y: m.pos[1], z: m.pos[2] + Math.cos(h) * 0.6, h, deck: m.deck, type: b.type, to: NAME[b.to] }).finally(() => { s.riding = false; });
+  return { ok: true };
+}

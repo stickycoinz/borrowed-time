@@ -1,3 +1,4 @@
+import { FAIR, FLOORS, floorName } from './Place.js?v=20261223-wheel1';
 import { THREE } from './three.js?v=20261223-wheel1';
 import { HAND_RIGS_CATALOG } from './AnimationController.js?v=20261223-wheel1';
 import { dressPanels, drawDeck } from './Panels.js?v=20261223-wheel1';
@@ -141,10 +142,10 @@ export class HUD {
 
     if (this.el.mapDecks) {
       this.el.mapDecks.innerHTML = '';
-      for (const d of DECK_ORDER) {
+      for (const d of FAIR ? Object.keys(FLOORS) : DECK_ORDER) {
         const btn = document.createElement('button');
         btn.className = 'ar-chip-btn';
-        btn.textContent = d;
+        btn.textContent = FLOORS[d]?.[0] || d;
         btn.dataset.deck = d;
         btn.onclick = () => {
           this.mapDeck = d;
@@ -295,7 +296,7 @@ export class HUD {
     }
 
     if (this.el.deckChip) {
-      this.el.deckChip.textContent = player.currentDeck === 'Boat' ? 'BOAT DECK' : `DECK ${player.currentDeck}`;
+      this.el.deckChip.textContent = FAIR ? floorName(player.currentDeck).toUpperCase() : player.currentDeck === 'Boat' ? 'BOAT DECK' : `DECK ${player.currentDeck}`;
     }
     if (this.el.roomChip) {
       this.el.roomChip.textContent = player.currentRoom?.name || 'Passage';
@@ -322,8 +323,8 @@ export class HUD {
       const deg = (((-cameraYaw * 180) / Math.PI) % 360 + 360) % 360;
       if (!this._compassPool) {
         const dirs = [
-          [0, 'BOW'], [45, 'NE'], [90, 'STBD'], [135, 'SE'],
-          [180, 'STERN'], [225, 'SW'], [270, 'PORT'], [315, 'NW'],
+          [0, FAIR ? 'N' : 'BOW'], [45, 'NE'], [90, FAIR ? 'E' : 'STBD'], [135, 'SE'],
+          [180, FAIR ? 'S' : 'STERN'], [225, 'SW'], [270, FAIR ? 'W' : 'PORT'], [315, 'NW'],
         ];
         this.el.compassTrack.textContent = '';
         this._compassPool = dirs.map(([d, lbl]) => {
@@ -408,7 +409,7 @@ export class HUD {
 
     if (this.mapOpen && this.el.mapCanvas && shipLoader) {
       drawDeck(this.el.mapCanvas, shipLoader, this.mapDeck, player, obj, this.hulls?.(shipLoader));
-      const name = this.mapDeck === 'Boat' ? 'Boat deck' : this.mapDeck === 'Lower' ? 'Lower deck' : 'Deck ' + this.mapDeck;
+      const name = floorName(this.mapDeck);
       if (this.el.mapTitle.textContent !== name) this.el.mapTitle.textContent = name;
     }
   }
