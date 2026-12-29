@@ -256,7 +256,8 @@ body.td-busy #arPrompt,body.td-busy #lsActionPrompt{display:none!important}
     if (this.act) { const a = this.act; this.act = null; a.n.isStaticCrowd = a.saved.isStaticCrowd; this._victimPose(a.n, a.kind, 0); if (a.n !== n) a.n.stagger = 1.5; }
     const run = this.L.run, tired = Math.min(TIRED_MAX, run.grabs || 0);
     run.grabs = (run.grabs || 0) + 1;
-    const cut = Math.round(Math.max(Math.min(GRAB_MIN, run.haul * 0.5), Math.round(run.haul * GRAB_CUT / 50) * 50));
+    const loose = Math.max(0, run.haul - (run.fees || 0));   // what a contract paid is not in your pockets (Contracts.js)
+    const cut = Math.round(Math.max(Math.min(GRAB_MIN, loose * 0.5), Math.round(loose * GRAB_CUT / 50) * 50));
     if (cut > 0) { run.torn = (run.torn || 0) + cut; this.L._awardHaul(-cut, '−' + money(cut) + ' · ' + n.name + ' has it'); }
     this.L.heat?.remember?.(n);
     this.struggle = { n, v: 0.55, t: 0, next: null, tired, cut, saved: { isStaticCrowd: n.isStaticCrowd } };
@@ -379,9 +380,9 @@ body.td-busy #arPrompt,body.td-busy #lsActionPrompt{display:none!important}
     this.brig.count++;
     this.brig.moving = true;
     this.fade.style.opacity = 1;
-    const carried = run.haul || 0;
+    const fees = Math.min(run.fees || 0, run.haul || 0), carried = (run.haul || 0) - fees;
     run.confiscated = (run.confiscated || 0) + carried;
-    run.haul = 0;
+    run.haul = fees; L._updateLiveHudText?.();
     await new Promise(r => setTimeout(r, 1000));
     const at = this.brig.at = dryFor(BRIG, run.clockSec) > DRY_FOR ? BRIG : STORE;
     try {
@@ -394,7 +395,7 @@ body.td-busy #arPrompt,body.td-busy #lsActionPrompt{display:none!important}
     if (late) { n.isStaticCrowd = false; this.brig.guard = null; }
     this.brig.inside = true; this.brig.pick = 0; this.brig.moving = false; this.brig.since = 0;
     this.fade.style.opacity = 0;
-    this._toast(at.name + ' · ' + money(carried) + ' confiscated · ' + (late ? 'No guard, he has run for the boats · Hold F at the door to pick the lock' : 'Hold F at the door to pick the lock while the guard looks away'));
+    this._toast(at.name + ' · ' + money(carried) + ' confiscated · ' + (fees ? 'Your ' + money(fees) + ' contract pay is safe · ' : '') + (late ? 'No guard, he has run for the boats · Hold F at the door to pick the lock' : 'Hold F at the door to pick the lock while the guard looks away'));
   }
 
   _lockBrig(lock) {
