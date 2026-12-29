@@ -42,6 +42,9 @@ const RECIPE = {
   cobble: [setts(10, [112, 106, 98], [52, 47, 41]), 0.55, 0.02],
   lawn: [(u, v) => { const g = fbm(u, v, 8, 11), f = noise(u, v, 128, 12), k = 0.62 + g * 0.5 + f * 0.35; return [62 * k, 84 * k, 40 * k, f * 0.8 + g * 0.2, 0.97]; }, 0.4, 0.02],
   walnut: [(u, v) => { const w = noise(u, v, 4, 21) * 0.5, a = noise(u + w * 0.02, v * 0.125, 64, 22), b = noise(u, v * 0.0625, 128, 23), g = fbm(u, v, 5, 24), k = 0.66 + a * 0.3 + b * 0.22 + g * 0.25; return [104 * k, 76 * k, 52 * k, 0.4 + b * 0.3, 0.5 + a * 0.18]; }, 0.7, 0.002],
+  light_oak: [(u, v) => { const w = noise(u, v, 4, 31) * 0.5, a = noise(u + w * 0.02, v * 0.125, 64, 32), b = noise(u, v * 0.0625, 128, 33), g = fbm(u, v, 5, 34), k = 0.62 + a * 0.34 + b * 0.24 + g * 0.2; return [128 * k, 88 * k, 50 * k, 0.4 + b * 0.3, 0.55 + a * 0.18]; }, 0.7, 0.002],
+  marble: [(u, v) => { const g = fbm(u, v, 5, 41), q = Math.abs(fbm(u, v, 7, 43) - 0.5), k = 0.95 + g * 0.08 - Math.max(0, 0.05 - q) * 2.4; return [222 * k, 216 * k, 204 * k, 0.5, 0.3 + g * 0.1]; }, 0.9, 0.0005],
+  hay: [(u, v) => { const a = noise(u, v * 0.25, 128, 51), b = noise(u * 0.25, v, 128, 52), g = fbm(u, v, 9, 53), k = 0.5 + Math.max(a, b) * 0.55 + g * 0.2; return [178 * k, 138 * k, 70 * k, Math.max(a, b), 0.95]; }, 0.9, 0.012],
   leaf: [(u, v) => { const f = noise(u, v, 48, 13), g = fbm(u, v, 12, 14), k = 0.4 + f * 0.75 + g * 0.35; return [48 * k, 74 * k, 34 * k, f, 0.85]; }, 0.7, 0.05],
 };
 /** level.json's name -> one of the ship's own cloths and woods, [tint, scale]. */
@@ -49,8 +52,8 @@ const SHIP = {
   plank: 'bt_deck_planks', oak: 'oak', velvet: 'velvet', brass: 'gold', gilt: 'gold', copper: 'copper', iron: 'steel', girder: 'steel', steel: 'steel', pewter: 'steel',
   tile: 'tile', lino: 'bt_lino', black: 'black', canvas: 'linen', paper: 'linen', cloth_green: 'green', belt_fast: 'bt_deck_planks', belt_slow: 'bt_deck_planks',
 };
-const BAKED = { staff: 'staff', plaster: 'smooth', limestone: 'stone', brick: 'brick', brick_dark: 'brick', terracotta: 'brick', cobble: 'cobble', paving: 'paving', lawn: 'lawn', leaf: 'leaf', dark_wood: 'walnut' };
-const TINT = { brick_dark: 0xb09a92, terracotta: 0xffb890, iron: 0x6a6d74, girder: 0x7f9482, plaster: 0xffffff };
+const BAKED = { staff: 'staff', plaster: 'smooth', limestone: 'stone', brick: 'brick', brick_dark: 'brick', terracotta: 'brick', cobble: 'cobble', paving: 'paving', lawn: 'lawn', leaf: 'leaf', dark_wood: 'walnut', walnut: 'walnut', light_oak: 'light_oak', smooth_marble: 'marble', hay: 'hay' };
+const TINT = { brick_dark: 0xb09a92, terracotta: 0xffb890, iron: 0x6a6d74, girder: 0x7f9482, plaster: 0xffffff, walnut: 0xb08a76 };
 const GLOW = { bulb: 3.2, lamp_glow: 2.6, arc_glow: 2.6, lens: 3, gas_glow: 2, street_gas: 2.4, furnace_glow: 2, window_glow: 0.3, house_window: 0.28, shop_window: 0.34, glow_blue: 0.9, glow_rose: 0.9 };
 
 export const clock = { value: 0 };

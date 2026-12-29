@@ -4,6 +4,9 @@ import { beamOf, spray, stirAir } from './FairAir.js?v=20261223-wheel1';
 import { PLAIN, rides } from './FairRides.js?v=20261223-wheel1';
 import { fairMaterial } from './FairLook.js?v=20261223-wheel1';
 import { SWAP, coatStand, ironLeaf, overcoat, stood } from './FairThings.js?v=20261223-wheel1';
+import { furnished, inSight } from './FairShop.js?v=20261223-wheel1';
+import { bench, piece } from './FairKit.js?v=20261223-wheel1';
+import { modelled } from './FairRooms.js?v=20261223-wheel1';
 
 /**
  * The World's Fair, Chicago, 1893, and the hotel in Englewood: the same loader as the ship's, given other ground.
@@ -20,12 +23,14 @@ const CROWD = {
   'Fair.midway': 3, 'Fair.vienna': 1.8, 'Fair.beerhall': 1.8, 'Fair.ferris': 1.2, 'Fair.hagenbeck': 1.2, 'Fair.walkpier': 0.35, 'Fair.pier': 0.8, 'Fair.balloon': 0.6, 'Fair.moorish': 0.5, 'Fair.walkn': 0.4, 'Fair.walks': 0.4,
   'Fair.northwalk': 0.8, 'Fair.midwayw': 0.6, 'Fair.midwaygate': 0.9, 'Englewood.street': 1.3, 'Englewood.wallace': 0.7,
 };
+/** The strong-room door's frame is just as thick as its wall; a little more, and the two do not fight over the same place. */
+const PROUD = new T.Vector3(1, 1, 1.18);
 /** Things that throw a shadow: what stands in a room, not what the room is made of. */
 const STANDS = /furnish|table|bench|chair|stool|crate|sack|barrel|exhibit|stand|desk|counter|armoire|bed|post|pier|statue|column|piano|booth|stall|cart|awning|bin|furnace|animal|cage/i;
 
 export async function openFair(s) {
   const d = s.data, districtOf = new Map(Object.entries(d.districts).flatMap(([k, v]) => v.levels.map((l) => [l, k])));
-  s.crowdPull = Object.fromEntries(d.rooms.map((r) => [r.id, CROWD[r.id] ?? 0.4])); s.cabins = new Map(); s.cabinDoors = new Map(); s.origins = new Map(); s.floors = new Map(); s.practicals = [];
+  s.crowdPull = Object.fromEntries(d.rooms.map((r) => [r.id, CROWD[r.id] ?? 0.4])); s.cabins = new Map(); s.cabinDoors = new Map(); s.origins = new Map(); s.floors = new Map(); s.practicals = []; s.furniture = new Map();
   s.kit = { doors: {}, geo: [], chunks: [], lights: [], mats: [], rooms: [] }; s.materials = []; s.shape = () => null; s.loadedChunks.clear();
   for (const f of d.decks) s.floors.set(f.id, d.chunks.filter((c) => c.district === districtOf.get(f.id)).map((c) => c.id));
   s.districtOf = (deck) => districtOf.get(deck);
@@ -59,29 +64,32 @@ export async function openFair(s) {
     if (s.loadedChunks.has(id)) return Promise.resolve(s.loadedChunks.get(id));
     if (s.loadingPromises.has(id)) return s.loadingPromises.get(id);
     const job = loadGLB(DIR + s.chunksById.get(id).glb).then(async (gltf) => {
-      const meta = s.chunksById.get(id), g = new T.Group(), bins = new Map(), jets = {}, pegs = new Set(), swap = {}; g.name = id; g.visible = false; gltf.scene.updateMatrixWorld(true);
+      const meta = s.chunksById.get(id), g = new T.Group(), bins = new Map(), jets = {}, pegs = new Set(), swap = {}, made = new Map(), where = (x, z) => s.getRoomAt(meta.deck, x, z); g.name = id; g.visible = false; gltf.scene.updateMatrixWorld(true);
       gltf.scene.traverse((o) => {
         if (o.isLight) {
           const p = o.getWorldPosition(new T.Vector3()), u = o.userData, warm = Math.max(o.color.r, 0.01);
           lamps[meta.district].push(Object.assign([id, p.toArray(), [o.color.r / warm, o.color.g / warm, o.color.b / warm], o.intensity, Math.min(26, (u.bt_radius || 9) * 1.7)], { circuit: u.bt_circuit })); return;
         }
         if (!o.isMesh) return;
-        let q = o, name = ''; while (q && q !== gltf.scene) { name = q.name || name; q = q.parent; } name = name.replace(/_/g, ' ');
+        let q = o, name = ''; const line = []; while (q && q !== gltf.scene) { name = q.name || name; line.unshift(q); q = q.parent; } name = name.replace(/_/g, ' ');
         if (/^Moving bench/.test(name) || id === 'Fair.scenery' && PLAIN.test(name)) return;
         // Things that are modelled here instead: the iron doors, and the coat stands.
         let own = o; while (own && !/^(Trim.vault.(door.leaf|dial)|Furnishing.coat.stand)/.test(own.name)) own = own.parent; if (own) { if (/coat/.test(own.name)) pegs.add(own); return; }
-        own = o; let kind = null; while (own && !(kind = /^(?:Furnishing|Trim.office).(palm|sideboard|desk.lamp)/.exec(own.name))) own = own.parent;
+        own = o; let kind = null; while (own && !(kind = /^(?:Furnishing|Trim.office).(palm|desk.lamp)/.exec(own.name))) own = own.parent;
         if (kind) { const id2 = kind[1].replace(/[^a-z]/g, ' '), k = SWAP[id2]; if (k.all || o.material.name === k.only) { const m = own.matrixWorld.clone(), centred = k.all && (o.geometry.computeBoundingBox(), o.geometry.boundingBox.max.z > 0.05 && o.geometry.boundingBox.min.z > -0.95); (swap[id2] ??= new Map()).set(own, k.z && !centred ? m.multiply(new T.Matrix4().makeTranslation(0, 0, k.z)) : m); return; } }
+        // The furniture the level drew as plain blocks is made in FairKit.js and FairRooms.js, to the same measure.
+        if (line.some((n) => { if (!made.has(n)) made.set(n, modelled(n, where)); return made.get(n); })) return;
         const jet = /^Electric fountain (\d)/.exec(name); if (jet && /^glow/.test(o.material.name)) { const f = jets[jet[1]] ??= { box: new T.Box3(), color: o.material.color }; f.box.expandByObject(o); return; }
         if (o.material.name === 'iron' && (/^Rail.fence/.test(o.name) || /^Rail.fence/.test(o.parent.name))) { railing(bins, o); return; }
         if (o.material.name === 'beam') { g.add(beamOf(o)); return; }
         const mat = fairMaterial(o.material), stands = STANDS.test(name), key = mat.uuid + stands + !!o.geometry.index;
         if (!bins.has(key)) bins.set(key, { mat, stands, bits: [] });
         let geo = new T.BufferGeometry(); const cube = /glow/.test(o.material.name) && o.geometry.attributes.position.count === 24 && (o.geometry.computeBoundingBox(), o.geometry.boundingBox), size = cube && cube.getSize(new T.Vector3()); if (size && Math.max(size.x, size.y, size.z) < 0.6 && Math.min(size.x, size.y, size.z) > 0.13) { const c = cube.getCenter(new T.Vector3()); geo = new T.SphereGeometry(0.5, 20, 14); geo.deleteAttribute('uv'); geo.scale(size.x, size.y, size.z); geo.translate(c.x, c.y, c.z); } else { for (const n of ['position', 'normal']) geo.setAttribute(n, o.geometry.attributes[n]); geo.setIndex(o.geometry.index); }
-        bins.get(key).bits.push({ geo, list: [o.matrixWorld.clone()] });
+        bins.get(key).bits.push({ geo, list: [/vault.door.frame/i.test(o.name) ? o.matrixWorld.clone().scale(PROUD) : o.matrixWorld.clone()] });
       });
       for (const { mat, stands, bits } of bins.values()) { const m = new T.Mesh(welded(bits), mat); m.name = id + ' · ' + mat.name; m.matrixAutoUpdate = false; m.receiveShadow = !mat.transparent; m.castShadow = stands && !mat.transparent; g.add(m); }
       for (const f of Object.values(jets)) g.add(spray(f.box, f.color));
+      const pieces = furnished([...made.values()].filter((k) => k?.parts.length), where); s.furniture.set(id, pieces); if (pieces.length) g.add(...pieces);
       for (const o of pegs) hangers(s, g, o);
       for (const k in swap) g.add(...stood(k, [...swap[k].values()]));
       if (id === 'Fair.sidewalk') benches(s, g, gltf);
@@ -95,7 +103,8 @@ export async function openFair(s) {
   s.prepare = async (decks) => { const ids = new Set(); for (const k of decks) for (const id of s.floors.get(k) || []) ids.add(id); await Promise.all([...ids].map((id) => s.loadChunk(id))); };
   s.whole = () => (s.wholeJob ??= s.prepare(['Englewood']));
   s.behind = async (p) => { if (!s.doorVisuals.has(p.id)) throw Error('Unbound ' + p.id); };
-  s.ground = { offers: (p, consider) => offers(s, p, consider), take: (q) => ride(s, q), update: (dt, p) => { stirAir(dt); pavement(s, dt, p); } };
+  const sight = inSight(s);
+  s.ground = { offers: (p, consider) => offers(s, p, consider), take: (q) => ride(s, q), update: (dt, p) => { stirAir(dt); pavement(s, dt, p); sight(dt, p); } };
 }
 
 /** A stand with a coat or two on it, where the level has one. */
@@ -159,15 +168,14 @@ function along(path, at, out) {
   out.x = a[0] + (b[0] - a[0]) * f; out.z = a[2] + (b[2] - a[2]) * f; out.h = Math.atan2(b[0] - a[0], b[2] - a[2]); return out;
 }
 function benches(s, g, gltf) {
-  const q = s.data.conveyors[0], fast = q.lanes.find((l) => l.id === 'fast'), nodes = gltf.scene.children.filter((o) => /^Moving.bench/.test(o.name)), first = nodes[0]; if (!first) return;
-  const src = first.isMesh ? first : first.children[0], geo = new T.BufferGeometry(); for (const n of ['position', 'normal']) geo.setAttribute(n, src.geometry.attributes[n]); geo.setIndex(src.geometry.index);
-  const im = new T.InstancedMesh(geo, fairMaterial(src.material), nodes.length); im.name = 'Moving benches'; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; g.add(im);
-  s.belt = { q, fast, im, s: nodes.map((o) => (o.userData.bt_s || 0) / fast.length * fast.path.length), step: fast.speed / fast.length * fast.path.length, h0: along(fast.path, 0, {}).h };
+  const q = s.data.conveyors[0], fast = q.lanes.find((l) => l.id === 'fast'), nodes = gltf.scene.children.filter((o) => /^Moving.bench/.test(o.name)); if (!nodes.length) return;
+  const ims = piece('moving bench', (y) => y.stand(0, 0.03, -0.25, Math.PI, () => bench(y, 1.6, 0.47, 0.92))).map(({ mat, geo }) => { const im = new T.InstancedMesh(geo, mat, nodes.length); im.name = 'Moving benches'; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; g.add(im); return im; });
+  s.belt = { q, fast, ims, s: nodes.map((o) => (o.userData.bt_s || 0) / fast.length * fast.path.length), step: fast.speed / fast.length * fast.path.length, h0: along(fast.path, 0, {}).h };
   roll(s.belt, 0);
 }
 const at = {}, turn = new T.Quaternion(), up = new T.Vector3(0, 1, 0), where = new T.Vector3(), one = new T.Vector3(1, 1, 1), M = new T.Matrix4();
 function roll(b, dt) {
-  b.s.forEach((v, i) => { b.s[i] = (v + b.step * dt) % b.fast.path.length; along(b.fast.path, b.s[i], at); b.im.setMatrixAt(i, M.compose(where.set(at.x, 0, at.z), turn.setFromAxisAngle(up, at.h - b.h0), one)); }); b.im.instanceMatrix.needsUpdate = true;
+  b.s.forEach((v, i) => { b.s[i] = (v + b.step * dt) % b.fast.path.length; along(b.fast.path, b.s[i], at); M.compose(where.set(at.x, 0, at.z), turn.setFromAxisAngle(up, at.h - b.h0), one); for (const im of b.ims) im.setMatrixAt(i, M); }); for (const im of b.ims) im.instanceMatrix.needsUpdate = true;
 }
 const push = {};
 function pavement(s, dt, p) {
