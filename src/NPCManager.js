@@ -750,7 +750,7 @@ export class NPCManager {
 
       const simInterval = distToPlayer < 16 ? 0 : (distToPlayer < 32 ? 0.05 : 0.12);
       n.simAccum += dt;
-      const wait = n.simAccum < simInterval; n.root.userData.still = wait && n.remote == null && !n.puppet && !n.dead && !n.down; if (wait) continue;   // a player, or anyone in somebody's hands, is drawn every frame
+      const wait = n.simAccum < simInterval; n.root.userData.still = wait && n.remote == null && n.owner == null && !n.dead && !n.down; if (wait) continue;   // a player, or anyone in somebody's hands, is drawn every frame
       const stepDt = n.simAccum;
       n.simAccum = 0;
 
