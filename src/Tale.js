@@ -5,6 +5,7 @@
 //   gossips give away a cabin job instead of the strongbox. The story goes by voyage number, so nothing comes
 //   round again for eight voyages; people, loot and dial numbers are rolled.
 //   The code still calls the mark "ashworth": he was the only one for a long time.
+import { FAIR } from './Place.js?v=20261223-wheel1';
 import { cabinName, prizeName } from './Jobs.js?v=20261223-wheel1';
 import { clubGuest } from './Salon.js?v=20261223-wheel1';
 
@@ -93,7 +94,7 @@ export const boxLine = (t) => cap(t.one) + ' ' + t.piece + ' · ' + cash(t.value
 
 // ---------------------------------------------------------------- who plays whom
 const KEEP = ['name', 'deck', 'routine', 'stopIdx', 'waitTimer', 'speed', 'isStaticCrowd', 'facing'];
-const strolls = (n, L) => n.role === 'passenger' && !clubGuest(n) && !n.seated && !n.isStaticCrowd && !n.transit && !n.casinoGuest && !n.cabinGuest && !n.post &&
+const strolls = (n, L) => n.role === 'passenger' && !clubGuest(n) && !n.seated && !n.isStaticCrowd && !n.transit && !n.casinoGuest && (FAIR || !n.cabinGuest) && !n.post &&
   n !== L.raid?.quarry && n !== L.raid?.hunter && n.routine?.length > 1;
 const roll = (a) => a[Math.floor(Math.random() * a.length)];
 

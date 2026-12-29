@@ -64,7 +64,7 @@ const C_WATCH = [
 
 // Guests who are in their cabins until the alarm and then come out to wait on B and C (Holding.js).
 // They are made with everyone else but stay out of `npcs`, so nothing before the alarm ever picks one.
-const CABIN_GUESTS = 16, GUEST_TPL = NPC_ROLE_TEMPLATES.filter(t => t.role === 'passenger');
+const CABIN_GUESTS = FAIR ? 40 : 16, GUEST_TPL = NPC_ROLE_TEMPLATES.filter(t => t.role === 'passenger');
 
 /** The heights of whatever lies straight under a point, highest first: what a Raycaster finds, without testing things that are not there. */
 const colI = new THREE.Matrix4(), colW = new THREE.Matrix4(), colO = new THREE.Vector3(), colD = new THREE.Vector3(), colR = new THREE.Ray(), colB = new THREE.Vector3();
@@ -308,12 +308,19 @@ export class NPCManager {
 
       root.add(model);
       // Sixty-five bones each: nobody works out where they are for somebody who is not in the picture.
-      const place = root.updateMatrixWorld; root.updateMatrixWorld = function (force) { if (this.visible && this.children[1]?.visible !== false) place.call(this, force); };
+      // Nor again while they have not moved: somebody far off is walked on a few times a second (update), and drawn far more often.
+      const place = root.updateMatrixWorld, was = [NaN, 0, 0, 0]; let turn = 0;
+      root.updateMatrixWorld = function (force) {
+        if (!this.visible || this.children[1]?.visible === false) return; const p = this.position, r = this.children[1]?.rotation.y || 0;
+        if (this.userData.still && was[0] === p.x && was[1] === p.y && was[2] === p.z && was[3] === r) return;
+        was[0] = p.x; was[1] = p.y; was[2] = p.z; was[3] = r; turn++; place.call(this, force);
+      };
+      root.traverse((o) => { const k = o.skeleton; if (!k || k.placedOnce !== undefined) return; k.placedOnce = -1; const work = k.update; k.update = function () { if (this.placedOnce === turn) return; this.placedOnce = turn; work.call(this); }; });
       this.group.add(root);
 
       if (extra >= 0) root.visible = false;
       (extra >= 0 ? this.reserve : this.npcs).push({
-        bt29: actor, base, base0, cabinGuest: extra >= 0, twin: extra >= 0 && extra % 4 < 2,
+        bt29: actor, base, base0, cabinGuest: extra >= 0, twin: extra >= 0 && extra < 16 && extra % 4 < 2,
         id: i, rig: HAND_RIGS_CATALOG[tpl.rigIdx].id,
         name: tpl.name,
         role: tpl.role,
@@ -743,7 +750,7 @@ export class NPCManager {
 
       const simInterval = distToPlayer < 16 ? 0 : (distToPlayer < 32 ? 0.05 : 0.12);
       n.simAccum += dt;
-      if (n.simAccum < simInterval) continue;
+      const wait = n.simAccum < simInterval; n.root.userData.still = wait && n.remote == null && !n.puppet && !n.dead && !n.down; if (wait) continue;   // a player, or anyone in somebody's hands, is drawn every frame
       const stepDt = n.simAccum;
       n.simAccum = 0;
 

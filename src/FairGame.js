@@ -4,6 +4,7 @@ import { fairBook } from './FairStories.js?v=20261223-wheel1';
 import { installVault } from './FairVault.js?v=20261223-wheel1';
 import { installRide } from './FairWheel.js?v=20261223-wheel1';
 import { stall, installStall } from './FairStall.js?v=20261223-wheel1';
+import { turnOut } from './Knots.js?v=20261223-wheel1';
 import { placeUrl } from './Place.js?v=20261223-wheel1';
 
 /**
@@ -21,13 +22,13 @@ export function installFair({ living: L, shipLoader: s, lighting, npcManager: M,
   const fresh = L._freshRun.bind(L);
   L._freshRun = () => { const r = fresh(); Object.defineProperty(r, 'clockSec', { get: () => 0, set: nothing, enumerable: true }); r.fairSec = 0; return r; };
   L.run = L._freshRun();
-  L._assignCast = () => { L.cast = { gossipA: null, gossipB: null, ashworth: null, holders: [] }; L.casting.release(); wheel.reset(); booth.reset(); night.begin(); settle(M, s); vault.begin(); };
+  L._assignCast = () => { L.cast = { gossipA: null, gossipB: null, ashworth: null, holders: [] }; L.casting.release(); wheel.reset(); booth.reset(); night.begin(); settle(M, s); turnOut(M); vault.begin(); };
   L.strongboxPos.set(9999, 0, 9999); L.gossipMidPos.set(9999, 0, 9999); for (const o of L.propGroup.children) o.visible = false;
   still(L.reception, 'newVoyage', 'update'); L.reception.block = () => '';
   still(L.oneGlass, 'newVoyage'); L.oneGlass.update = (dt) => talk(L, dt);   // of Celia Venn's evening only the talk panel is wanted
   // The Fair's own stories, on the Fair's own clock. Parts go to people who are near where a story starts.
   M.sees = (a, b) => L.raid?.clear(a, b) !== false;   // stone walls are stone walls
-  L.evening.move(fairBook(L)); const cast = L.casting.take.bind(L.casting); L.casting.take = (woman, dice) => { const near = L.casting.near, all = M.npcs; if (!near) return cast(woman, dice); const by = all.filter((n) => n.deck === 'Fair' && !n.part).map((n) => [Math.hypot(n.pos.x - near[0], n.pos.z - near[1]), n]).sort((a, b) => a[0] - b[0]).map((q) => q[1]); for (let k = 24; k <= by.length + 24; k += 24) { M.npcs = by.slice(0, k); let n = null; try { n = cast(woman, dice); } finally { M.npcs = all; } if (n) return n; } return null; };
+  L.evening.move(fairBook(L)); const cast = L.casting.take.bind(L.casting); L.casting.take = (woman, dice) => { const near = L.casting.near, all = M.npcs; if (!near) return cast(woman, dice); const by = all.filter((n) => n.deck === 'Fair' && !n.part).map((n) => [Math.hypot(n.pos.x - near[0], n.pos.z - near[1]) + (n.twinOf != null ? 90 : 0), n]).sort((a, b) => a[0] - b[0]).map((q) => q[1]); for (let k = 24; k <= by.length + 24; k += 24) { M.npcs = by.slice(0, k); let n = null; try { n = cast(woman, dice); } finally { M.npcs = all; } if (n) return n; } return null; };
   const hears = L.evening._near.bind(L.evening); L.evening._near = (n) => { const W = L.wheel, me = W.riders.get('you'); if (!me) return hears(n); const r = [...W.riders].find(([k]) => L.evening.on.some((q) => q.people?.[k]?.n === n))?.[1], d = r ? Math.abs(r.car - me.car) % 36 : 9; return L.mode === 'live' && Math.min(d, 36 - d) < 2; };
   L._afterwards = (dt, real) => L.evening.update(dt, real); L._finishVoyage = () => night.finish(null);   // the others play on
   still(L.hunter, 'update'); L.muster = { update: nothing, reset: nothing, handOver: nothing };
