@@ -13,7 +13,7 @@ const HALL_KEEP=new Set([104,105,106,107,499,497,64,65,74,77]),LIFT_SKIP=new Set
 // The landing keeps its deck slabs, end walls and the desk; the cabin fronts keep the number over each door.
 const LAND_KEEP=new Set([104,105,106,107,346,347,348,350,419,64,65,74,77]),LETTERS=new Set([393,394,395,396,430,353])
 // The rebuilt cabins keep the deck under them, the plain walls behind their panelling, what can be stolen, and the door letters.
-const CABIN=/^[CD]\.(cabin0[1-4]|(fore|aft)\d(in|out|p)\d+)$/,CABIN_KEEP=new Set([288,294,299,307,310,315,402,404,462,464,851,854,859,862,863, 204,289,290,291,292,293,295,296,297,301,302,303,308,309,311,312,316,317,320,322,324,403,405,463,465,852,853,855,856,860,861,864,
+const CABIN=/^[CD]\.(cabin0[1-4]|(fore|aft)[1-3](in|out|p)\d+)$/,CABIN_KEEP=new Set([288,294,299,307,310,315,402,404,462,464,851,854,859,862,863, 204,289,290,291,292,293,295,296,297,301,302,303,308,309,311,312,316,317,320,322,324,403,405,463,465,852,853,855,856,860,861,864,
  237,241,249,266,239,255,259,393,394,395,396])
 // Rooms on the ship's side have real windows, so the old hull wall must not stand in front of them.
 const HULL=new Set([290,295,308,311,316,320,852,855,860])

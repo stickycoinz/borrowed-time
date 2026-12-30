@@ -23,12 +23,25 @@ function stands(geo,list,floor){
  // Wall slabs and doors: tall, wide and thin. Half the walls are too long to pass, so none may cast.
  const w=bbox.max.x-bbox.min.x,d=bbox.max.z-bbox.min.z;if(bbox.max.y-bbox.min.y>1.7&&Math.min(w,d)<.35&&Math.max(w,d)>.6)return false}
  return true}
+// The storerooms were never given a lamp, and their ceilings stayed black: a small milk-glass dome in each, two in a long one.
+function storeLamps(r){
+ if(r.kind!=='stores'||r.id==='E.stores'||!r.polygon)return []
+ if(r.lampsHere)return r.lampsHere
+ const x=r.polygon.map(q=>q[0]),z=r.polygon.map(q=>q[1]),a=Math.min(...x),b=Math.max(...x),c=Math.min(...z),d=Math.max(...z),w=b-a,h=d-c,long=Math.max(w,h)>6.5
+ return r.lampsHere=(long?[.27,.73]:[.5]).map(k=>['store',[w>=h?a+w*k:(a+b)/2,r.floor+2.42,w>=h?(c+d)/2:c+h*k],[1,.86,.66],long?1.9:1.7,7.5])}
+function installStoreLamps(s,g,id){
+ const at=[],chunk=s.chunksById.get(id);if(!chunk||!/\.(main|aft)$/.test(id))return
+ const {center:[,,z],size:[,,d]}=chunk.bounds
+ for(const r of s.data.rooms)if(r.deck===chunk.deck)for(const l of storeLamps(r))if(l[1][2]>=z-d/2&&l[1][2]<z+d/2)at.push([l[1][0],r.floor+3.07,l[1][2]])
+ if(!at.length)return
+ s.domes??=[[[0,.03],[.13,.03],[.15,.015],[.14,-.01],[.115,-.02],[0,-.02]],[[.112,-.018],[.12,-.05],[.105,-.095],[.065,-.13],[0,-.145]]].map(p=>new T.LatheGeometry(p.reverse().map(([x,y])=>new T.Vector2(x,y)),24))
+ for(const [i,n] of ['gold','lamp'].entries()){const o=new T.InstancedMesh(s.domes[i],s.materials.find(m=>m.name===n),at.length);o.name='Store lamp '+n;at.forEach((p,k)=>o.setMatrixAt(k,new T.Matrix4().makeTranslation(...p)));o.computeBoundingSphere();g.add(o)}}
 // A cabin's lamp counts only from inside it or past its open door, so it never shines through a wall.
 function cabinLamps(s,pos,deck){
- const out=[];if(!s.cabins)return out
+ const room=s.getRoomAt(deck,pos.x,pos.z),out=room?[...storeLamps(room)]:[];if(!s.cabins)return out
  for(const c of s.cabins.values()){
  if(!c.lamps||c.room.deck!==deck||(c.center.x-pos.x)**2+(c.center.z-pos.z)**2>64)continue
- const inside=s.getRoomAt(deck,pos.x,pos.z)?.id===c.room.id
+ const inside=room?.id===c.room.id
  if(inside||(s.cabinDoors?.get(c.room.id)||[]).some(p=>s.doorVisuals.get(p.id)?.angle>.02))out.push(...c.lamps)}
  return out}
 export function lampPool(s,lampsOf){
@@ -285,7 +298,7 @@ export function requestChunk(s,id){
  if(id==='Lower.aft')await installSpecie(s,g)
  if(id==='D.main')installSaloon(s,g)
  if(id==='C.main')installLanding(s,g)
- installPassages(s,g,id);installBoatDeck(s,g,id)
+ installPassages(s,g,id);installBoatDeck(s,g,id);installStoreLamps(s,g,id)
  const boards=hallSigns(id)
  if(boards)for(const [x,y,z,aft] of boards){const m=passageSign(s,meta.deck,aft);m.scale.setScalar(1.62);m.position.set(x,y,z);m.rotation.y=aft?Math.PI:0;g.add(m)}
  else if(/^[BCD]\.main$/.test(id))for(const pm of batch.get(128)||[]){const e=pm.elements;if(Math.abs(e[12])>.1)continue
