@@ -138,12 +138,14 @@ export class NavigationSystem {
   }
 
   _roomLoop(best, deck, seed, data) {
-    // Furniture, walls, rails and doors that overlap body height (0.3-1.5 m up). Floor slabs don't count.
-    const cols = (data.colliders || []).filter(c => c.deck === deck && c.type !== 'floor' &&
-      c.center[1] - c.size[1] / 2 < best.floor + 1.5 && c.center[1] + c.size[1] / 2 > best.floor + 0.3);
     const rand = mulberry(seed * 7919 + 17);
     const xs = best.polygon.map(q => q[0]), zs = best.polygon.map(q => q[1]);
     const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    // Furniture, walls, rails and doors that overlap body height (0.3-1.5 m up). Floor slabs don't count, nor does anything too far
+    // from this room to touch it: the alarm asks this about a hundred times in one step.
+    const cols = this.asking?.get(best) || (data.colliders || []).filter(c => c.deck === deck && c.type !== 'floor' &&
+      c.center[1] - c.size[1] / 2 < best.floor + 1.5 && c.center[1] + c.size[1] / 2 > best.floor + 0.3 &&
+      c.center[0] + c.size[0] / 2 + 0.5 > x0 && c.center[0] - c.size[0] / 2 - 0.5 < x1 && c.center[2] + c.size[2] / 2 + 0.5 > z0 && c.center[2] - c.size[2] / 2 - 0.5 < z1); this.asking?.set(best, cols);   // kept while one question is being asked (Holding.js)
     // In halls a stop keeps 0.9 m from the walls, so a person standing there still leaves room to pass.
     const wall = best.kind === 'hall' ? 0.9 : 0.55;
     // Staircases can stand inside a hall (the grand staircase does): keep 1 m clear of every flight here.

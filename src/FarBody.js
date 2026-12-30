@@ -108,7 +108,7 @@ function materialFor(actor, slots) {
   return [m, depth];
 }
 // Nothing in the picture, only a shadow: the light body casts for the full one.
-const ghost = new T.ShaderMaterial({ colorWrite: false, depthWrite: false, depthTest: false, vertexShader: 'void main(){gl_Position=vec4(2.,2.,2.,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(0.);}' });
+export const ghost = new T.ShaderMaterial({ colorWrite: false, depthWrite: false, depthTest: false, vertexShader: 'void main(){gl_Position=vec4(2.,2.,2.,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(0.);}' });
 
 export class FarBody {
   constructor(actor) {

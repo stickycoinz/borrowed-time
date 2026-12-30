@@ -43,7 +43,7 @@ export class LightingManager {
     this._dir = this.rigs.in.dir.clone();
     this._snap = new THREE.Vector3(); this._x = new THREE.Vector3(); this._y = new THREE.Vector3();
     this.envs = { in: this._roomEnv(false), out: this._roomEnv(true) };
-    this.scene.environment = this.envs.in;
+    this.scene.environment = this.envs.in; this._envGL = {};
     this.scene.environmentIntensity = this.rigs.in.env;
 
     this.hemi = new THREE.HemisphereLight(0xffe6c8, 0x5a4030, 0.26);
@@ -148,7 +148,9 @@ export class LightingManager {
     L.color.lerp(r.key, k); L.intensity += (r.keyI - L.intensity) * k;
     this.scene.fog.color.lerp(r.fog, k); this.scene.fog.density += (r.fogD - this.scene.fog.density) * k;
     this.scene.background.lerp(r.back, k);
-    this.scene.environment = outside ? this.envs.out : this.envs.in;
+    // One picture whose insides change. Handing the scene another one made every material aboard work itself out again on the threshold.
+    const kept = this.renderer.properties.get(this.envs.in), g = this._envGL; g.in ||= kept.__webglTexture; g.out ||= this.renderer.properties.get(this.envs.out).__webglTexture;
+    const want = outside ? g.out : g.in; if (want && kept.__webglTexture !== want) kept.__webglTexture = want;
     this.scene.environmentIntensity += (r.env - this.scene.environmentIntensity) * k;
     if (this.wasOut !== outside) { this.wasOut = outside; this._dir.copy(r.dir); }
     // Snap along the light's own right and up axes, by whole texels.

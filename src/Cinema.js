@@ -104,6 +104,7 @@ export class Cinema {
     const mk = (fragmentShader, uniforms, extra = {}) => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...extra });
     const tx = () => ({ value: null }), v2 = () => ({ value: new T.Vector2() });
     this.mAO = mk(AO, { tDepth: tx(), px: v2(), proj: v2(), clip: v2(), radius: { value: 0.6 }, strength: { value: 2.6 } }, { defines: { SAMPLES: 14 } });
+    this.mAO8 = mk(AO, this.mAO.uniforms, { defines: { SAMPLES: 8 } }); this.mAO8.uniforms = this.mAO.uniforms;   // the lighter one, ready before anything steps down to it
     this.mBlur = mk(BLUR, { tAO: tx(), dir: v2() });
     this.mBright = mk(BRIGHT, { tSrc: tx(), px: v2() });
     this.mDown = mk(DOWN, { tSrc: tx(), px: v2() });
@@ -144,6 +145,9 @@ export class Cinema {
     this.r.autoClear = auto;
   }
 
+  /** While we load: every pass once, whatever the setting is now. */
+  warm() { if (this.quality === 0) return; this.begin(); for (const m of [this.mAO, this.mAO8, this.mBlur]) this._pass(m, this.ao[0]); this.r.setRenderTarget(null); }
+
   /** draw(): optional replacement for the scene draw (the lens); return false from it to get the normal draw. */
   render(scene, camera, draw = null) {
     const r = this.r;
@@ -160,9 +164,7 @@ export class Cinema {
       const u = this.mAO.uniforms, t = Math.tan(camera.fov * Math.PI / 360) / camera.zoom;
       u.tDepth.value = this.hdr.depthTexture; u.px.value.set(1 / this._w, 1 / this._h);
       u.proj.value.set(t * camera.aspect, t); u.clip.value.set(camera.near, camera.far);
-      const n = this.quality >= 3 ? 14 : 8;
-      if (this.mAO.defines.SAMPLES !== n) { this.mAO.defines.SAMPLES = n; this.mAO.needsUpdate = true; }
-      this._pass(this.mAO, this.ao[0]);
+      this._pass(this.quality >= 3 ? this.mAO : this.mAO8, this.ao[0]);
       const b = this.mBlur.uniforms;
       b.tAO.value = this.ao[0].texture; b.dir.value.set(1 / this.ao[0].width, 0); this._pass(this.mBlur, this.ao[1]);
       b.tAO.value = this.ao[1].texture; b.dir.value.set(0, 1 / this.ao[0].height); this._pass(this.mBlur, this.ao[0]);

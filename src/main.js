@@ -6,8 +6,9 @@ import { Hands } from './Hands.js?v=20261223-wheel1';
 import { Roll } from './Roll.js?v=20261223-wheel1';
 import { Blows } from './Blows.js?v=20261223-wheel1';
 import { installRetarget, everybody } from './BT29.js?v=20261223-wheel1';
-import { makeBodies } from './FarBody.js?v=20261223-wheel1';
+import { ghost, makeBodies } from './FarBody.js?v=20261223-wheel1';
 import { Graphics } from './Graphics.js?v=20261223-wheel1';
+import { rehearse } from './Rehearse.js?v=20261223-wheel1';
 import { Lens } from './Lens.js?v=20261223-wheel1';
 let settings=null,lens,match=null,litHud=null;
 import {crowdMixer,earshot} from './Crowds.js?v=20261223-wheel1';
@@ -52,6 +53,7 @@ import { ARA_ENABLED } from './AraCharacters.js?v=20261223-wheel1';
 import { Match } from './Match.js?v=20261223-wheel1';
 import { LivingSlice } from './LivingSlice.js?v=20261223-wheel1';
 import { LitHud } from './LitHud.js?v=20261223-wheel1';
+import { drawDeck } from './Panels.js?v=20261223-wheel1';
 import { createTilt } from './ShipTilt.js?v=20261223-wheel1';
 import { Cinema } from './Cinema.js?v=20261223-wheel1';
 import { warmRooms } from './Cabins.js?v=20261223-wheel1';
@@ -137,11 +139,13 @@ async function sweep(batch = 8, rest = 40, more = []) {
 /** The last thing before anybody comes aboard: the back rooms, the treasures and the masks, which used to arrive as you did. */
 shipLoader.finish = async () => {
   await furnishUnderworld(shipLoader); shipLoader.strong?.dress(); const spare = oneOfEach(), one = !FAIR && npcManager?.npcs.find((n) => n.bt29); scene.add(spare); await settled(); await chairs(0);
-  await sweep(240, 8, [one && spareMask(one)]); spare.removeFromParent();
+  await sweep(240, 8, [one && spareMask(one)]); spare.removeFromParent(); fx.warm();
+  await rehearse(player ? [...litHud ? [[litHud.plan.width, litHud.plan.height, (c, i) => litHud.trial(c, i)]] : [], [1840, 700, (c) => drawDeck(c, shipLoader, player.currentDeck, player, null, null)]] : []);
 };
 /** How high every taken chair is: measured one at a time, not a tableful as you walk in. */
 const asked = new Set();
 async function chairs(rest) {
+  if (!rest) for (const { pos: [x, y, z] } of shipLoader.data.markers.filter((m) => m.kind === 'seat')) { npcManager?._seatHip({ pos: { x, y, z } }); await new Promise((r) => setTimeout(r, 0)); }   // and the chairs nobody takes until we come aboard
   for (const n of [...npcManager?.npcs || []]) if (n.seated && n.bt29 && n.seatHipFixed == null && !n.bt29.seatStyle) { const at = npcManager._seatKey(n); if (asked.has(at)) continue; asked.add(at); npcManager._seatHip(n); await new Promise((r) => setTimeout(r, rest)); }
 }
 /** The whole ship is put together behind the menu and the opening, so that climbing a stair never has to wait for a deck. */
@@ -174,7 +178,8 @@ async function warmPeople() {
   const far = kinds.map((a) => a?.far).filter((f) => f?.mesh && f.mat);
   for (let i = 0; i < far.length; i += 12) {
     const some = far.slice(i, i + 12), had = some.map((f) => [f.mesh.material, f.mesh.castShadow]); for (const f of some) { f.mesh.material = f.mat; f.mesh.castShadow = true; }
-    drawOnce(some.map((f) => f.mesh)); some.forEach((f, j) => { [f.mesh.material, f.mesh.castShadow] = had[j]; }); await new Promise((r) => setTimeout(r, 12));
+    drawOnce(some.map((f) => f.mesh)); for (const f of some) f.mesh.material = ghost; if (!i) some[0].mesh.customDepthMaterial.needsUpdate = true; drawOnce(some.map((f) => f.mesh));   // once as a body, once as the shadow alone (its own program: three keeps the first side it met until told to look again)
+    some.forEach((f, j) => { [f.mesh.material, f.mesh.castShadow] = had[j]; }); await new Promise((r) => setTimeout(r, 12));
   }
 }
 shipLoader.warmPeople = warmPeople; shipLoader.rush = rush;

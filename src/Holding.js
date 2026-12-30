@@ -18,7 +18,7 @@ export const lookalike = (n) => (n.echo?.includes('cut') ? 4 : 0) + (n.echo?.inc
 
 // Where each group stands: clear floor, off the stairs and away from the walls, groups at least 4 m apart.
 export function spots(M, deck, list = ROOMS[deck]) {
-  const data = M.shipLoader.data, out = [];
+  const data = M.shipLoader.data, out = []; M.navSystem.asking = new Map();
   for (const id of list) {
     const room = data.rooms.find(r => r.id === id); if (!room) continue;
     let best = null;
@@ -32,6 +32,7 @@ export function spots(M, deck, list = ROOMS[deck]) {
     }
     if (best && best.ring.length >= 4) out.push(best);
   }
+  M.navSystem.asking = null;
   // each group's neighbour: somewhere to stroll to
   for (const g of out) g.next = out.filter(o => o !== g && Math.hypot(o.x - g.x, o.z - g.z) < 13).sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z))[0] || g;
   return out;

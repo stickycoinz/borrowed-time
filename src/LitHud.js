@@ -182,6 +182,12 @@ export class LitHud {
     return this.box;
   }
 
+  /** The same plan on another sheet, turned a little more each time (Rehearse.js). */
+  trial(sheet, i) {
+    const had = [this.plan, this.mapYaw, this.d, this.mt, this._up]; this.plan = sheet; this.d = { x: Math.sin(i * .7 + .2), z: -Math.cos(i * .7 + .2) }; this.mt = 0;
+    try { this._map(0); } finally { [this.plan, this.mapYaw, this.d, this.mt, this._up] = had; }
+  }
+
   /** The deck plan round you, ink on parchment, turned the way you look. Rooms, stairs, the lift and the boats: never people. */
   _map(dt) {
     const L = this.L, s = L.shipLoader, run = L.run;

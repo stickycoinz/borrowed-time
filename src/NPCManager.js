@@ -76,9 +76,12 @@ function under(roots, x, y, z, far, all = false) {
     if (!colR.intersectBox(g.boundingBox, colB)) return;
     const p = g.attributes.position, a = p.isInterleavedBufferAttribute || p.normalized ? null : p.array, k = p.itemSize, idx = g.index?.array, n = idx ? idx.length : p.count;
     const { x: ox, y: oy, z: oz } = colR.origin, { x: dx, y: dy, z: dz } = colR.direction, X = a ? (i) => a[i * k] : (i) => p.getX(i), Y = a ? (i) => a[i * k + 1] : (i) => p.getY(i), Z = a ? (i) => a[i * k + 2] : (i) => p.getZ(i);
+    const lx = Math.min(ox, ox + dx) - 1e-6, hx = Math.max(ox, ox + dx) + 1e-6, lz = Math.min(oz, oz + dz) - 1e-6, hz = Math.max(oz, oz + dz) + 1e-6;
     for (let i = 0; i < n; i += 3) {
-      const i0 = idx ? idx[i] : i, i1 = idx ? idx[i + 1] : i + 1, i2 = idx ? idx[i + 2] : i + 2, ax = X(i0), ay = Y(i0), az = Z(i0);
-      const e1x = X(i1) - ax, e1y = Y(i1) - ay, e1z = Z(i1) - az, e2x = X(i2) - ax, e2y = Y(i2) - ay, e2z = Z(i2) - az;
+      const i0 = idx ? idx[i] : i, i1 = idx ? idx[i + 1] : i + 1, i2 = idx ? idx[i + 2] : i + 2, ax = X(i0), bx = X(i1), cx = X(i2);
+      if (ax < lx && bx < lx && cx < lx || ax > hx && bx > hx && cx > hx) continue; const az = Z(i0), bz = Z(i1), cz = Z(i2); if (az < lz && bz < lz && cz < lz || az > hz && bz > hz && cz > hz) continue;   // nowhere near: most of them
+      const ay = Y(i0);
+      const e1x = bx - ax, e1y = Y(i1) - ay, e1z = bz - az, e2x = cx - ax, e2y = Y(i2) - ay, e2z = cz - az;
       const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
       if (side === THREE.FrontSide ? det <= 0 : side === THREE.BackSide ? det >= 0 : det === 0) continue;
       const tx = ox - ax, ty = oy - ay, tz = oz - az, u = (tx * px + ty * py + tz * pz) / det; if (u < 0 || u > 1) continue;
