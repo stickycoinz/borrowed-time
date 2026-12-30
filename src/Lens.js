@@ -79,6 +79,7 @@ export class Lens {
       stop(e);
       if (e.repeat || this.down) return;
       this.down = true; this.own = this.owner(); this.aim = this.target();   // what you were looking at when you pressed
+      if (this.r.i.nearestPrompt?.kind === 'slam') { this.tap(); this.down = false; return; }   // at once, however long it is held
       this.start = performance.now();
       this.timer = setTimeout(() => this.begin(), 220);
     }, true);
@@ -263,7 +264,7 @@ export class Lens {
   /** What a tap of E is for right now. One answer, and every prompt on the screen goes by it: 'safe', 'boat', 'thing', 'person' or ''. */
   owner() {
     const L = this.living, r = this.r; let t = r.i.nearestPrompt; if (L?.mode !== 'live') return t ? t.kind === 'npc' ? 'person' : 'thing' : '';
-    if (r.p.isHiding) return 'thing';
+    if (r.p.isHiding || t?.kind === 'slam') return 'thing';   // the door is behind you and they are in front: E is the door
     const at = t?.worldPos, far = at ? this.off(at[0], at[2]) : Infinity, way = t && (t.kind === 'door' || t.kind === 'ride' || t.kind === 'hide' || t.kind?.startsWith('lift'));   // a crowd in a doorway must not keep you from the door
     if (t && !way && far > 1.5 && t.dist > 1) t = null;
     const fixed = L._canInteractSafe?.() ? ['safe', L.strongboxPos] : L._canExtract?.() ? ['boat', null] : null;
@@ -279,7 +280,7 @@ export class Lens {
     const r = this.r, t = r.i.nearestPrompt;
     // Dragging a body: E hides it where there is somewhere to hide it, otherwise E still opens doors.
     if (this.living?.takedown?.drag && this.living.takedown._stowSpot()) { this.living.takedown._stow(); return; }
-    if (r.p.isHiding) return this.send('KeyE');
+    if (r.p.isHiding || t?.kind === 'slam') return this.send('KeyE');
     if (this.living?.mode === 'live') {
       if (this.own === 'safe' || this.own === 'boat') return this.send('KeyE');
       if (this.own === 'person' && this.aim) return this.talk(this.aim);

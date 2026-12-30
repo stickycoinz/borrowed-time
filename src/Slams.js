@@ -44,10 +44,10 @@ export class Slams {
     }
     return best;
   }
-  /** Somebody standing in it? */
-  _full(p) { const L = this.L, inside = (q) => Math.abs(q.y - p.pos[1]) < 1.6 && Math.abs(q.x - p.pos[0]) < (p.dx ? p.width / 2 : 0.42) && Math.abs(q.z - p.pos[2]) < (p.dx ? 0.42 : p.width / 2); return inside(L.player.position) || L.npcManager.npcs.some((n) => n.deck === p.deck && !n.stashed && inside(n.pos)); }
+  /** Somebody standing in it? A gate cannot be pulled through them; a door shuts the moment they are out of it (_shut). */
+  _full(p, gate) { const L = this.L, inside = (q) => Math.abs(q.y - p.pos[1]) < 1.6 && Math.abs(q.x - p.pos[0]) < (p.dx ? p.width / 2 : 0.42) && Math.abs(q.z - p.pos[2]) < (p.dx ? 0.42 : p.width / 2); return inside(L.player.position) || gate && L.npcManager.npcs.some((n) => n.deck === p.deck && !n.stashed && inside(n.pos)); }
   slam(t) {
-    if (this._full(t.portal)) return { ok: false, message: 'Somebody is in the way' }; const d = { i: t.portal.id, g: t.gate ? 1 : 0 }; this.done++;
+    if (this._full(t.portal, t.gate)) return { ok: false, message: 'Somebody is in the way' }; const d = { i: t.portal.id, g: t.gate ? 1 : 0 }; this.done++;
     if (this.match) this.match.net.ev('p.slam', d); else this.heard(0, d); return { ok: true, message: t.gate ? 'The gate will hold them a moment · Go' : 'The door will hold them a moment · Go' };
   }
   heard(from, d) {
