@@ -47,6 +47,8 @@ const RECIPE = {
   hay: [(u, v) => { const a = noise(u, v * 0.25, 128, 51), b = noise(u * 0.25, v, 128, 52), g = fbm(u, v, 9, 53), k = 0.5 + Math.max(a, b) * 0.55 + g * 0.2; return [178 * k, 138 * k, 70 * k, Math.max(a, b), 0.95]; }, 0.9, 0.012],
   // A figured paper: an ogee trellis with a flower in every opening, two greens and a little gold.
   cafe_paper: [(u, v) => { const a = Math.cos(u * Math.PI * 2), b = Math.cos(v * Math.PI * 2), f = a + b * 0.94, x = Math.min(u, 1 - u) , y = Math.min(v, 1 - v), p = Math.abs(u - 0.5), q = Math.abs(v - 0.5), bud = (m, n, s) => { const r = Math.hypot(m, n * 0.72) * s, t = Math.atan2(m, n); return ease(Math.max(0, Math.min(1, (0.62 + 0.38 * Math.cos(t * 6) - r * 4.4) * 2.4))); }, k = Math.max(bud(x, y, 1), bud(p, q, 1)), l = ease(Math.max(0, 1 - Math.abs(f) / 0.13)), g = 0.96 + (noise(u, v, 64, 61) - 0.5) * 0.12, m = Math.max(k * 0.75, l); return [(112 + m * 34) * g, (116 + m * 24) * g, (82 + m * 8) * g, 0.4 + m * 0.4, 0.88 - m * 0.2]; }, 2.9, 0.002],
+  // Old Vienna's plaster: ochre, laid by hand, with a small painted sprig here and there.
+  vienna_stucco: [(u, v) => { const n = noise(u, v, 6, 21) * 0.6 + noise(u, v, 24, 22) * 0.4, g = 0.88 + n * 0.2, U = u * 2 % 1, W = v * 2 % 1, odd = (Math.floor(u * 2) + Math.floor(v * 2)) % 2, p = U - 0.5, q = W - 0.5, r = Math.hypot(p, q), a = Math.atan2(p, q), s = odd ? 0 : ease(Math.max(0, Math.min(1, (0.13 * (0.45 + 0.55 * Math.abs(Math.cos(a * 2))) - r) * 26))), d = ease(Math.max(0, Math.min(1, (0.032 - r) * 60))); return [(176 - s * 96 + d * 70) * g, (140 - s * 64 + d * 60) * g, (84 - s * 46 + d * 10) * g, n * 0.8, 0.92]; }, 1.1, 0.003],
   leaf: [(u, v) => { const f = noise(u, v, 48, 13), g = fbm(u, v, 12, 14), k = 0.4 + f * 0.75 + g * 0.35; return [48 * k, 74 * k, 34 * k, f, 0.85]; }, 0.7, 0.05],
 };
 /** level.json's name -> one of the ship's own cloths and woods, [tint, scale]. */
@@ -54,7 +56,7 @@ const SHIP = {
   plank: 'bt_deck_planks', oak: 'oak', velvet: 'velvet', brass: 'gold', gilt: 'gold', copper: 'copper', iron: 'steel', girder: 'steel', steel: 'steel', pewter: 'steel',
   tile: 'tile', lino: 'bt_lino', black: 'black', canvas: 'linen', paper: 'linen', cloth_green: 'green', belt_fast: 'bt_deck_planks', belt_slow: 'bt_deck_planks',
 };
-const BAKED = { staff: 'staff', plaster: 'smooth', limestone: 'stone', brick: 'brick', brick_dark: 'brick', terracotta: 'brick', cobble: 'cobble', paving: 'paving', lawn: 'lawn', leaf: 'leaf', dark_wood: 'walnut', walnut: 'walnut', light_oak: 'light_oak', smooth_marble: 'marble', hay: 'hay', cafe_paper: 'cafe_paper' };
+const BAKED = { staff: 'staff', plaster: 'smooth', limestone: 'stone', brick: 'brick', brick_dark: 'brick', terracotta: 'brick', cobble: 'cobble', paving: 'paving', lawn: 'lawn', leaf: 'leaf', dark_wood: 'walnut', walnut: 'walnut', light_oak: 'light_oak', smooth_marble: 'marble', hay: 'hay', cafe_paper: 'cafe_paper', vienna_stucco: 'vienna_stucco' };
 const TINT = { brick_dark: 0xb09a92, terracotta: 0xffb890, iron: 0x6a6d74, girder: 0x7f9482, plaster: 0xffffff, walnut: 0xb08a76 };
 const GLOW = { bulb: 3.2, lamp_glow: 2.6, arc_glow: 2.6, lens: 3, gas_glow: 2, street_gas: 2.4, furnace_glow: 2, window_glow: 0.3, house_window: 0.28, shop_window: 0.34, glow_blue: 0.9, glow_rose: 0.9 };
 

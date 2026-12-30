@@ -11,6 +11,7 @@ import { furnished, inSight } from './FairShop.js?v=20261223-wheel1';
 import { bench, piece } from './FairKit.js?v=20261223-wheel1';
 import { modelled } from './FairRooms.js?v=20261223-wheel1';
 import { floors, transoms } from './FairFabric.js?v=20261223-wheel1';
+import { VIENNA, VIENNA_LAMPS, VIENNA_SOLID, inVienna, vienna } from './FairVienna.js?v=20261223-wheel1';
 import { CAFE, LAMPS, SOLID, cafe, inCafe } from './FairCafe.js?v=20261223-wheel1';
 
 /**
@@ -44,8 +45,8 @@ export async function openFair(s) {
   const open = new Map(); s.outside = (deck, x, z) => { const r = s.getRoomAt(deck, x, z); if (!r) return true; if (!open.has(r.id)) open.set(r.id, r.kind === 'promenade'); return open.get(r.id); };
 
   const lamps = { fair: [], englewood: [] };
-  lamps.fair.push(...LAMPS);
-  lampPool(s, (pos, deck) => { const near = !s.powerOff && inCafe(deck, pos.x, pos.z, 5); return (lamps[districtOf.get(deck)] || []).filter((l) => !l.out && (!l.cafe || near)); });
+  lamps.fair.push(...LAMPS, ...VIENNA_LAMPS);
+  lampPool(s, (pos, deck) => { const near = !s.powerOff && inCafe(deck, pos.x, pos.z, 5), tavern = !s.powerOff && inVienna(deck, pos.x, pos.z, 1.5); return (lamps[districtOf.get(deck)] || []).filter((l) => !l.out && (!l.cafe || near) && (!l.vienna || tavern)); });
   s.fairLamps = lamps;
 
   // Doors. The level gives an opening and which way it faces; the leaf is hung here, and its wall closes the way.
@@ -61,7 +62,7 @@ export async function openFair(s) {
   d.colliders = d.colliders.filter((c) => !/^col\.Moving bench/.test(c.id));
 
   for (const [id, x, z, w, q] of [['back', -214, -55.55, 3.3, 0.1], ['left', -215.6, -54, 0.12, 3.2], ['right', -212.4, -54, 0.12, 3.2], ['counter', -214, -52.6, 3.3, 0.55]]) d.colliders.push({ id: 'col.Stall ' + id, type: 'static', deck: 'Fair', piece: 'fore', room: 'Fair.midway', center: [x, 1.1, z], size: [w, 2.2, q] });
-  d.colliders.push(...SOLID);
+  d.colliders.push(...SOLID, ...VIENNA_SOLID);
   d.colliders.push({ id: 'col.Gangway', type: 'static', deck: 'Fair', piece: 'fore', room: 'Fair.pier', center: [98.6, 1, 0], size: [2.6, 2, 1.6] });
 
   // A chunk: everything of one cloth welded into one mesh.
@@ -79,7 +80,7 @@ export async function openFair(s) {
         if (!o.isMesh) return;
         let q = o, name = ''; const line = []; while (q && q !== gltf.scene) { name = q.name || name; line.unshift(q); q = q.parent; } name = name.replace(/_/g, ' ');
         if (/^Moving bench/.test(name) || id === 'Fair.scenery' && PLAIN.test(name)) return;
-        if (line.some((n) => /^Partition.mirror/.test(n.name) || CAFE.test(n.name))) return;   // FairMirror.js, FairCafe.js
+        if (line.some((n) => /^Partition.mirror/.test(n.name) || CAFE.test(n.name) || VIENNA.test(n.name))) return;   // FairMirror.js, FairCafe.js, FairVienna.js
         // Things that are modelled here instead: the iron doors, the coat stands, and all that is in the vault.
         let own = o; while (own && !/^(Trim.vault.(door.leaf|dial|door.frame)|Vault.door.frame|Art.case|Coin.rack|Counting.table|Deposit.boxes|Jewel.trays|Trim.coin.sacks|Trim.gold.bars|Trim.furnishing.notice.Fair.?vault|Furnishing.coat.stand)/.test(own.name)) own = own.parent; if (own) { if (/coat/.test(own.name)) pegs.add(own); return; }
         own = o; let kind = null; while (own && !(kind = /^(?:Furnishing|Trim.office).(palm|desk.lamp)/.exec(own.name))) own = own.parent;
@@ -99,7 +100,7 @@ export async function openFair(s) {
       if (id === 'Fair.manuf') for (const k of transoms(d.portals.filter((p) => /^Fair\.manuf\.door/.test(p.id)))) bins.set('transom' + k.mat.name, k);
       for (const { mat, stands, bits } of bins.values()) { const m = new T.Mesh(welded(bits), mat); m.name = id + ' · ' + mat.name; m.matrixAutoUpdate = false; m.receiveShadow = !mat.transparent; m.castShadow = stands && !mat.transparent; g.add(m); }
       for (const f of Object.values(jets)) g.add(spray(f.box, f.color));
-      const pieces = furnished([...made.values()].filter((k) => k?.parts.length), where); if (id === 'Fair.agri') pieces.push(...cafe(s)); s.furniture.set(id, pieces); if (pieces.length) g.add(...pieces);
+      const pieces = furnished([...made.values()].filter((k) => k?.parts.length), where); if (id === 'Fair.agri') pieces.push(...cafe(s)); if (id === 'Fair.midway') pieces.push(...vienna(s)); s.furniture.set(id, pieces); if (pieces.length) g.add(...pieces);
       for (const o of pegs) hangers(s, g, o);
       for (const k in swap) g.add(...stood(k, [...swap[k].values()]));
       if (id === 'Fair.admin') { s.strong = strongRoom(s); g.add(s.strong.g); }

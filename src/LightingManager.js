@@ -37,6 +37,7 @@ export class LightingManager {
       // The dining saloon and the D deck hall are lit by their bake (Saloon.js); this rig lights the people in it to match.
       saloon: { sky: c(0xffd09c), ground: c(0x7a4a2c), hemi: 0.36, key: c(0xffcb90), keyI: 1.5, dir: new THREE.Vector3(0.34, 1, 0.26).normalize(), fill: 0.3, env: 0.5, fog: c(0x1c120b), fogD: 0.006, back: c(0x0d0907) },
       // The cafe at the Fair (FairCafe.js): its gaslights do most of the work.
+      vienna: { sky: c(0xffc890), ground: c(0x8a6646), hemi: 0.6, key: c(0xffdcb4), keyI: 1.2, dir: new THREE.Vector3(-0.3, 1, 0.34).normalize(), fill: 0.25, env: 0.36, fog: c(0x1a100a), fogD: 0.007, back: c(0x0c0806) },
       cafe: { sky: c(0xffcf9a), ground: c(0x7c5a40), hemi: 0.5, key: c(0xffd9b0), keyI: 1.05, dir: new THREE.Vector3(0.34, 1, 0.26).normalize(), fill: 0.25, env: 0.4, fog: c(0x1c120b), fogD: 0.006, back: c(0x0d0907) },
     };
     this._dir = this.rigs.in.dir.clone();

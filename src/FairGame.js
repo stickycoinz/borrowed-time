@@ -1,6 +1,7 @@
 import { THREE as T } from './three.js?v=20261223-wheel1';
 import { installNight } from './FairNight.js?v=20261223-wheel1';
 import { fairBook } from './FairStories.js?v=20261223-wheel1';
+import { inVienna } from './FairVienna.js?v=20261223-wheel1';
 import { inCafe, power } from './FairCafe.js?v=20261223-wheel1';
 import { installVault } from './FairVault.js?v=20261223-wheel1';
 import { installRide } from './FairWheel.js?v=20261223-wheel1';
@@ -18,7 +19,7 @@ export const FAIR_FROM = [START[0], START[2], START[3], START[4]];
 const nothing = () => {}, still = (o, ...names) => { for (const n of names) if (o && typeof o[n] === 'function') o[n] = nothing; };
 
 export function installFair({ living: L, shipLoader: s, lighting, npcManager: M, player, hud, scene, fx }) {
-  lighting.place = (deck, x, z) => { power(!!s.powerOff); return !s.powerOff && inCafe(deck, x, z) ? 'cafe' : null; };
+  lighting.place = (deck, x, z) => { power(!!s.powerOff); return s.powerOff ? null : inCafe(deck, x, z) ? 'cafe' : inVienna(deck, x, z) ? 'vienna' : null; };
   s.level = () => fx.quality; s.hour = () => (L.run.fairSec || 0) / 3;
   // ---- the ship's own business
   const fresh = L._freshRun.bind(L);

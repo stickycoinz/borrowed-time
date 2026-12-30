@@ -26,17 +26,18 @@ export const LAMPS = [...HUNG.map(([x, z]) => [x, 2.7, z, 3.4, 10]), [-33, 2.3, 
 
 /** Lamplight and windows go when the power does, in the fire. */
 const lit_ = []; let dark = false;
+export const aglow = (m) => { if (dark) m.color.multiplyScalar(0.04); lit_.push(m); return m; };
 export function power(off) { if (off === dark) return; dark = off; for (const m of lit_) m.color.multiplyScalar(off ? 0.04 : 25); }
 
 // ---- carpet, tiles, paper ------------------------------------------------------------------------------------------
-function cloth(w, h, draw, rough, bump) {
+export function cloth(w, h, draw, rough, bump) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
   const q = document.createElement('canvas'); q.width = w; q.height = h; const b = q.getContext('2d'); b.filter = 'grayscale(1)'; b.drawImage(c, 0, 0);
   const pic = (k, colour) => { const t = new T.CanvasTexture(k); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (colour) t.colorSpace = T.SRGBColorSpace; return t; };
   return new T.MeshStandardMaterial({ map: pic(c, true), bumpMap: pic(q), bumpScale: bump, roughness: rough, metalness: 0, envMapIntensity: 0.6 });
 }
 /** Wool: every tuft a little lighter or darker than the next. */
-function tufts(g, w, h, k) { const d = g.getImageData(0, 0, w, h), a = d.data; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, m = 1 + (rnd(x + y * 131, 3) - 0.5) * k + ((x + y) % 4 < 2 ? 0.03 : -0.03); for (let j = 0; j < 3; j++) a[i + j] *= m; } g.putImageData(d, 0, 0); }
+export function tufts(g, w, h, k) { const d = g.getImageData(0, 0, w, h), a = d.data; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, m = 1 + (rnd(x + y * 131, 3) - 0.5) * k + ((x + y) % 4 < 2 ? 0.03 : -0.03); for (let j = 0; j < 3; j++) a[i + j] *= m; } g.putImageData(d, 0, 0); }
 const CLARET = '#40201b', GOLD = '#8b6d40', SAGE = '#474c33', PALE = '#8d7650', INK = '#1d100e';
 function flower(g, x, y, r, a, b, n = 8) { for (let i = 0; i < n; i++) { g.save(); g.translate(x, y); g.rotate(i / n * PI * 2); g.fillStyle = i % 2 ? b : a; g.beginPath(); g.ellipse(0, -r * 0.6, r * 0.2, r * 0.42, 0, 0, 7); g.fill(); g.restore(); } g.fillStyle = PALE; g.beginPath(); g.arc(x, y, r * 0.2, 0, 7); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(x, y, r * 0.09, 0, 7); g.fill(); }
 function field(g, w) {
@@ -57,7 +58,7 @@ function encaustic(g, w) {
   for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) { const t = 0.94 + rnd(x + y * n, 8) * 0.12; g.fillStyle = `rgb(${188 * t | 0},${174 * t | 0},${146 * t | 0})`; g.beginPath(); const a = x * s + j, b = (x + 1) * s - j, d = y * s + j, e = (y + 1) * s - j; g.moveTo(a + c, d); g.lineTo(b - c, d); g.lineTo(b, d + c); g.lineTo(b, e - c); g.lineTo(b - c, e); g.lineTo(a + c, e); g.lineTo(a, e - c); g.lineTo(a, d + c); g.fill(); }
   for (let x = 0; x <= n; x++) for (let y = 0; y <= n; y++) { g.fillStyle = (x + y) % 2 ? '#5e2a1e' : '#2b2723'; g.beginPath(); const r = c - j * 1.2; g.moveTo(x * s, y * s - r); g.lineTo(x * s + r, y * s); g.lineTo(x * s, y * s + r); g.lineTo(x * s - r, y * s); g.fill(); } tufts(g, w, w, 0.07);
 }
-function flat(mat, quads, name) {
+export function flat(mat, quads, name) {
   const P = [], U = [], ix = [], n = []; for (const q of quads) { const o = P.length / 3; for (const [x, y, z, u, v] of q) { P.push(x, y, z); U.push(u, v); n.push(0, 1, 0); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(ix); g.computeBoundingBox(); const o = new T.Mesh(g, mat); o.name = name; o.receiveShadow = true; o.matrixAutoUpdate = false; return o;
 }
@@ -72,7 +73,8 @@ function underfoot() {
 }
 
 // ---- walls and ceiling ---------------------------------------------------------------------------------------------
-const PANEL = [[0, 0], [0.004, 0.012], [0.03, 0.014], [0.04, 0.004], [0.055, 0.002], [0.09, 0.009]], COFFER = [[0, 0.1], [0.05, 0.1], [0.075, 0.07], [0.11, 0.065], [0.14, 0.03], [0.2, 0.024], [0.215, 0.034], [0.235, 0.024], [0.26, 0.014]];
+export const PANEL = [[0, 0], [0.004, 0.012], [0.03, 0.014], [0.04, 0.004], [0.055, 0.002], [0.09, 0.009]];
+const COFFER = [[0, 0.1], [0.05, 0.1], [0.075, 0.07], [0.11, 0.065], [0.14, 0.03], [0.2, 0.024], [0.215, 0.034], [0.235, 0.024], [0.26, 0.014]];
 const arch = (w, y0, spring, n = 14) => { const r = w / 2, P = [[-r, y0], [-r, spring]]; for (let i = 1; i < n; i++) { const a = PI - i / n * PI; P.push([Math.cos(a) * r, spring + Math.sin(a) * r]); } P.push([r, spring], [r, y0]); return P; };
 const pane = (y, mat, pts, z) => { const g = new T.ShapeGeometry(new T.Shape(pts.map(([a, b]) => new T.Vector2(-a, b)))); g.rotateY(PI); return y.put(mat, g, new T.Matrix4().makeTranslation(0, 0, z)); };
 /** A moulding following an arch, square in section: rows of [in from the line, out from the wall]. */
@@ -157,15 +159,14 @@ function borne(y) { y.stand(SEAT[0], 0, SEAT[1], 0, () => {
 const tableLamp = (y, x, h, z) => y.stand(x, h, z, 0, () => { y.turn('brass', [[0.001, 0], [0.055, 0], [0.058, 0.008], [0.04, 0.018], [0.014, 0.03], [0.011, 0.08], [0.018, 0.1], [0.009, 0.12], [0.008, 0.2]], O, 'y', 22); y.turn('shade', [[0.1, 0.17], [0.098, 0.172], [0.056, 0.285], [0.054, 0.288]], O, 'y', 30); y.turn('gilt', [[0.101, 0.168], [0.103, 0.173], [0.1, 0.178]], O, 'y', 26); y.turn('gilt', [[0.055, 0.284], [0.058, 0.288], [0.054, 0.292]], O, 'y', 20); });
 
 /** The light a small lamp throws on what is behind it or under it: a soft round patch added to the wall or the cloth. */
-function shine(list, home) {
+export function shine(list, home) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 10; i++) { const t = i / 10, k = (1 - t) ** 2.4; r.addColorStop(t, `rgb(${255 * k | 0},${176 * k | 0},${92 * k | 0})`); } g.fillStyle = r; g.fillRect(0, 0, 128, 128);
-  const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; const mat = new T.MeshBasicMaterial({ map, color: 0x6a6a6a, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }), quads = new T.PlaneGeometry(1, 1), P = [], U = [], ix = [], p = V(0, 0, 0); mat.name = 'cafe lamplight'; lit_.push(mat);
+  const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; const mat = new T.MeshBasicMaterial({ map, color: 0x6a6a6a, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }), quads = new T.PlaneGeometry(1, 1), P = [], U = [], ix = [], p = V(0, 0, 0); mat.name = 'cafe lamplight'; aglow(mat);
   for (const m of list) { const o = P.length / 3; for (let i = 0; i < 4; i++) { p.fromBufferAttribute(quads.attributes.position, i).applyMatrix4(m).applyMatrix4(home); P.push(p.x, p.y, p.z); U.push(quads.attributes.uv.getX(i), quads.attributes.uv.getY(i)); } for (const i of quads.index.array) ix.push(o + i); }
   const k = new T.BufferGeometry(); k.setAttribute('position', new T.Float32BufferAttribute(P, 3)); k.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); k.setIndex(ix); const o = new T.Mesh(k, mat); o.name = 'Cafe lamplight'; o.matrixAutoUpdate = false; o.renderOrder = 2; return o;
 }
 /** Everything, ready to stand in the hall's chunk. */
 export function cafe(s) {
-  dark = false; lit_.length = 0;
   const y = Object.assign(new Shop(), { glows: [] }), paper = new Shop(), lit = new Shop(), things = new Shop(), home = new T.Matrix4().makeTranslation(...MID), back = home.clone().invert(); for (const k of [y, paper, lit, things]) k.T = back;
   const on = (x, z, a, fn) => { for (const k of [paper, lit]) { k.stand(x, 0, z, a, () => {}); } const m = new T.Matrix4().compose(V(x, 0, z), new T.Quaternion().setFromAxisAngle(V(0, 1, 0), a), V(1, 1, 1)); for (const k of [y, paper, lit]) k.T = back.clone().multiply(m); fn(); for (const k of [y, paper, lit]) k.T = back; };
   on(0, Z0, PI, () => {   // from the hall; its u runs the other way from x
@@ -182,7 +183,7 @@ export function cafe(s) {
   });
   ceiling(y); doorway(y); kitchenDoor(y);
   for (const [x, z] of COLUMNS) column(things, x, z); borne(things); for (const [x, z] of PAIRS) things.stand(x, 0, z + 0.65, 0, () => KIT.bentwood[0](things)); for (const [x, z] of HUNG) things.stand(x, 2.93, z, 0, () => gasolier(things)); for (const [x, z] of TABLES) tableLamp(things, x + 0.17, 0.752, z + 0.17); for (const [x, z] of PAIRS) tableLamp(things, x, 0.752, z + 0.19);
-  const where = (x, z) => s.getRoomAt('Fair', x, z), room = where(MID[0], MID[2]), glow = new T.MeshBasicMaterial({ vertexColors: true, color: 0x8f8f8f }); glow.name = 'cafe window'; lit_.push(glow);
+  const where = (x, z) => s.getRoomAt('Fair', x, z), room = where(MID[0], MID[2]), glow = new T.MeshBasicMaterial({ vertexColors: true, color: 0x8f8f8f }); glow.name = 'cafe window'; aglow(glow);
   const still = furnished([{ parts: y.parts(), m: home }], where), stand = furnished([{ parts: things.parts(), m: home }], where); for (const o of still) o.castShadow = false;
   const plain = [[paper.bits.paper, fairMaterial({ name: 'cafe_paper' })], [lit.bits.tint, glow]].map(([bits, mat]) => { const g = welded(bits); g.applyMatrix4(home); g.computeBoundingBox(); const o = new T.Mesh(g, mat); o.name = 'Cafe · ' + mat.name; o.receiveShadow = mat !== glow; o.matrixAutoUpdate = false; return o; });
   const palm = stood('palm', [new T.Matrix4().compose(V(SEAT[0], 0.97, SEAT[1]), new T.Quaternion(), V(0.78, 0.78, 0.78))]);
