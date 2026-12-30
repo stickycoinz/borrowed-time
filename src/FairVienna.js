@@ -46,16 +46,16 @@ function board(g, w, h) {
   for (const s of [-1, 1]) { const x = w / 2 + s * w * 0.41; for (let i = 0; i < 8; i++) { g.save(); g.translate(x, h / 2); g.rotate(i / 8 * PI * 2); g.beginPath(); g.ellipse(0, -h * 0.13, h * 0.035, h * 0.09, 0, 0, 7); g.fill(); g.restore(); } } tufts(g, w, h, 0.07);
 }
 /** Upright strips: along the wall from a to b, y0 to y1, turned to face the way it says. */
-function strips(mat, list, name) {
+export function strips(mat, list, name) {
   const P = [], N = [], U = [], ix = []; for (const { p, q, y0, y1, n, u } of list) { const o = P.length / 3; for (const [e, y, a, b] of [[p, y0, 0, 0], [q, y0, u, 0], [q, y1, u, 1], [p, y1, 0, 1]]) { P.push(e[0], y, e[1]); N.push(n[0], 0, n[1]); U.push(a, b); } const c = (q[0] - p[0]) * n[1] - (q[1] - p[1]) * n[0]; ix.push(...(c > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((i) => i + o)); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(ix); g.computeBoundingBox(); const m = new T.Mesh(g, mat); m.name = name; m.receiveShadow = true; m.matrixAutoUpdate = false; return m;
 }
 
 // ---- walls ---------------------------------------------------------------------------------------------------------
 /** A squared timber from one point of a wall to another. */
-const timber = (y, a, b, c, d, w, out, mat = 'walnut') => { const l = Math.hypot(c - a, d - b); y.stand((a + c) / 2, (b + d) / 2, 0, 0, () => y.b(mat, -l / 2, l / 2, -w / 2, w / 2, -out, 0, 0.01), 0, Math.atan2(d - b, c - a)); };
+export const timber = (y, a, b, c, d, w, out, mat = 'walnut') => { const l = Math.hypot(c - a, d - b); y.stand((a + c) / 2, (b + d) / 2, 0, 0, () => y.b(mat, -l / 2, l / 2, -w / 2, w / 2, -out, 0, 0.01), 0, Math.atan2(d - b, c - a)); };
 /** A curved brace out of the wall and up to the beam. */
-function brace(y, u, foot, head, reach, w = 0.13) { const s = new T.Shape(); s.moveTo(0, foot); s.quadraticCurveTo(reach * 0.22, head - 0.12, reach, head - 0.1); s.lineTo(reach, head); s.lineTo(0, head); s.lineTo(0, foot); const g = new T.ExtrudeGeometry(s, { depth: w - 0.02, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 1, curveSegments: 10 }); g.deleteAttribute('uv'); g.rotateY(PI / 2); return y.put('walnut', g, new T.Matrix4().makeTranslation(u - w / 2 + 0.01, 0, -0.06)); }
+export function brace(y, u, foot, head, reach, w = 0.13, mat = 'walnut') { const s = new T.Shape(); s.moveTo(0, foot); s.quadraticCurveTo(reach * 0.22, head - 0.12, reach, head - 0.1); s.lineTo(reach, head); s.lineTo(0, head); s.lineTo(0, foot); const g = new T.ExtrudeGeometry(s, { depth: w - 0.02, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 1, curveSegments: 10 }); g.deleteAttribute('uv'); g.rotateY(PI / 2); return y.put(mat, g, new T.Matrix4().makeTranslation(u - w / 2 + 0.01, 0, -0.06)); }
 /** Bottle glass: round panes in lead, green and amber, with the light of the street behind them. */
 function bullseyes(y, glow, u, w = 1.2, y0 = 2.14, y1 = 3.2, nx = 6) {
   y.stand(u, 0, 0, 0, () => glow.stand(u, 0, 0, 0, () => {
@@ -65,11 +65,11 @@ function bullseyes(y, glow, u, w = 1.2, y0 = 2.14, y1 = 3.2, nx = 6) {
   }));
 }
 /** A coat of arms, painted on wood. */
-function arms(y, u, h, k) {
+export function arms(y, u, h, k) {
   const C = [['7a1c16', 'c8a24a'], ['1f3a5c', 'c9c2ae'], ['2c4a2c', 'c8a24a'], ['201a18', 'c8a24a']][k % 4], out = (s) => { const q = new T.Shape(); q.moveTo(-0.2 * s, 0.24 * s); q.lineTo(0.2 * s, 0.24 * s); q.lineTo(0.2 * s, 0); q.quadraticCurveTo(0.19 * s, -0.19 * s, 0, -0.29 * s); q.quadraticCurveTo(-0.19 * s, -0.19 * s, -0.2 * s, 0); return q; }, plate = (m, s, d, z) => { const g = new T.ExtrudeGeometry(out(s), { depth: d, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 10 }); g.deleteAttribute('uv'); y.put(m, g, new T.Matrix4().makeTranslation(0, 0, z - d)); };
   y.stand(u, h, 0, 0, () => { plate('gilt', 1, 0.02, -0.008); plate('*' + C[0], 0.86, 0.014, -0.028); const b = '*' + C[1]; if (k % 4 === 0) y.b(b, -0.17, 0.17, -0.035, 0.05, -0.058, -0.05, 0.002); else if (k % 4 === 1) { y.b(b, -0.028, 0.028, -0.2, 0.2, -0.058, -0.05, 0.002).b(b, -0.165, 0.165, 0.03, 0.085, -0.058, -0.05, 0.002); } else if (k % 4 === 2) for (const [x, q] of [[-0.08, 0.11], [0.08, 0.11], [0, -0.07]]) { for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; y.ball(b, x + Math.sin(a) * 0.03, q + Math.cos(a) * 0.03, -0.052, 0.021, 7); } } else timber(y, -0.13, 0.15, 0.1, -0.14, 0.06, 0.058, b); });
 }
-const plate = (y, u, h, r, k) => y.stand(u, h + r, -0.045, 0, () => { const c = ['*2c4a78', '*8a3020', '*3a5a34'][k % 3]; y.turn('china', [[0.001, -0.004], [r * 0.6, -0.004], [r * 0.7, -0.014], [r, -0.022], [r, -0.014], [r * 0.7, 0], [0.001, 0.004]], O, 'z', 26); y.turn(c, [[r * 0.8, -0.0195], [r * 0.9, -0.0222]], O, 'z', 26); for (let i = 0; i < 6; i++) y.ball(c, Math.sin(i * PI / 3) * r * 0.26, Math.cos(i * PI / 3) * r * 0.26, -0.004, r * 0.11, 6); y.ball('*b8892e', 0, 0, -0.004, r * 0.12, 6); }, -0.12);
+export const plate = (y, u, h, r, k) => y.stand(u, h + r, -0.045, 0, () => { const c = ['*2c4a78', '*8a3020', '*3a5a34'][k % 3]; y.turn('china', [[0.001, -0.004], [r * 0.6, -0.004], [r * 0.7, -0.014], [r, -0.022], [r, -0.014], [r * 0.7, 0], [0.001, 0.004]], O, 'z', 26); y.turn(c, [[r * 0.8, -0.0195], [r * 0.9, -0.0222]], O, 'z', 26); for (let i = 0; i < 6; i++) y.ball(c, Math.sin(i * PI / 3) * r * 0.26, Math.cos(i * PI / 3) * r * 0.26, -0.004, r * 0.11, 6); y.ball('*b8892e', 0, 0, -0.004, r * 0.12, 6); }, -0.12);
 const bottle = (y, u, h, z, k) => { const c = ['*20351f', '*3a2412', '*2b3a1c', '*4a1c14'][k % 4], q = 0.9 + rnd(k, 2) * 0.25; y.turn(c, [[0.001, 0], [0.036, 0.002], [0.038, 0.02], [0.038, 0.17 * q], [0.03, 0.2 * q], [0.013, 0.235 * q], [0.013, 0.29 * q], [0.001, 0.292 * q]], V(u, h, z), 'y', 12); y.turn('#c9b98c', [[0.0386, 0.05], [0.0388, 0.13 * q]], V(u, h, z), 'y', 12); };
 /** Panelling as high as a man, with a shelf along the top and what is kept on it. low: where a window comes down behind the shelf. */
 function wall(y, stucco, a, b, posts, low = [], gaps = []) {
