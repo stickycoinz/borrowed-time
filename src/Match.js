@@ -120,7 +120,10 @@ export class Match {
       for (const s of deal.seats) if (s.seat !== this.me) { await this._body(s); await this.pvp.deals.shoot(s.seat, s.look); }
       this.L.hideout?.setActive?.(false);
       this.dealt = true; const [x, z, h, deck, y] = this.spawn(); this.dealt = false; await this.L.takedown?.teleport?.(x, y, z, h, deck);   // that deck, ready before the others are kept waiting
-      this.renderer.compile(this.scene, this.camera);
+      // Nobody sets out before their whole ship is standing: decks put together under your feet are what made the first minutes stutter.
+      const S = this.L.shipLoader; if (S.rush) S.rush.on = S.wholeAt !== 1; const say = setInterval(() => { if (this.phase === 'dealing') this.lobby.counting((FAIR ? 'Coming in · ' : 'Coming aboard · ') + Math.round((S.wholeAt || 0) * 100) + '%'); }, 250);
+      try { await Promise.race([S.whole?.(), new Promise((r) => setTimeout(r, 90000))]); } finally { clearInterval(say); }
+      await S.warm?.(this.scene);
       this.phase = 'loading'; this.net.text({ t: 'loaded', round: deal.round });
       if (this.late) this._go(0);
     } catch (e) { console.error('[Match] could not come aboard', e); this.lobby.counting('This page could not load the match. Reload to try again.'); }

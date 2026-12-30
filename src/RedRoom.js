@@ -107,6 +107,9 @@ function maskGeometry(n) {
 const EYES = {};
 let card = null;
 
+/** Cut to each kind of face while the ship is put together, not as you step aboard. */
+export const fitMask = (actor) => maskGeometry({ bt29: actor, root: actor.model });
+
 /** A half mask shaped to this person's own face. Returns it, so whoever put it on can take it off again. */
 export function wearMask(n) {
   const g = maskGeometry(n); let head = null;

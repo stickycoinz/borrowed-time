@@ -7,7 +7,13 @@ import {installSpecie} from './Specie.js?v=20261223-wheel1'
 import {reshape} from './ShapeFix.js?v=20261223-wheel1'
 import {loadSaloon,installSaloon,installLanding,installLift,landingDoor,passageLeaf,cabinLeaf,installPassages,saloonSkips,hallSigns} from './Saloon.js?v=20261223-wheel1'
 import {deckSkips,deckMaterial,installBoatDeck} from './BoatDeck.js?v=20261223-wheel1'
-const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve):requestAnimationFrame(resolve))   // a tab behind another still puts the ship together
+/** While nobody is walking about, the ship goes together as fast as the computer can manage. */
+export const rush={on:false}
+const TWINS=new WeakMap()
+/** One material on single things and on rows of things is set up again each time the two take turns. The rows get a twin that is the same material in every other way. */
+function twins(g){g.traverse(o=>{const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||m.transparent&&m.side===T.DoubleSide)return;const k=(o.isInstancedMesh?'i':'')+(o.instanceColor?'c':'')+(o.receiveShadow?'':'n');if(!k||Object.hasOwn(m,'twinOf'))return
+ let set=TWINS.get(m);if(!set)TWINS.set(m,set={});o.material=set[k]??=Object.create(m,{id:{value:1e6+m.id*8+Object.keys(set).length},uuid:{value:T.MathUtils.generateUUID()},twinOf:{value:m}})})}
 // Lamp globes: bright in the middle, dimmer at the rim like milk glass, and well above white so they bloom.
 export function glow(mats){
  for(const m of mats){
@@ -267,7 +273,7 @@ export function requestChunk(s,id){
  if(!matrix.wardrobe&&s.propSwap?.ready&&s.propSwap.claim(g,room,shape,s.shape(shape),matrix))continue
  batch.get(shape).push(matrix)
  }
- if(performance.now()-start>2){await frame();start=performance.now()}
+ if(performance.now()-start>(rush.on?30:2)){await frame();start=performance.now()}
  }
  alignWayfindingSigns(id,batch)
  const weld=new Map(),whole=WELD&&id!=='Boat.main'&&id!=='lift.cab'   // boats and the lift are taken apart in play
@@ -283,9 +289,9 @@ export function requestChunk(s,id){
  if(list.length===1){mesh=new T.Mesh(geo,mat);mesh.matrix.copy(list[0]);mesh.matrixAutoUpdate=false}
  else{mesh=new T.InstancedMesh(geo,mat,list.length);list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.computeBoundingSphere()}
  bindParts(mesh,list);mesh.receiveShadow=true;mesh.castShadow=casts;g.add(mesh)
- if(performance.now()-start>2){await frame();start=performance.now()}
+ if(performance.now()-start>(rush.on?30:2)){await frame();start=performance.now()}
  }
- for(const {mat,casts,bits} of weld.values()){const mesh=new T.Mesh(welded(bits),mat);mesh.matrixAutoUpdate=false;mesh.receiveShadow=true;mesh.castShadow=casts;g.add(mesh);if(performance.now()-start>2){await frame();start=performance.now()}}
+ for(const {mat,casts,bits} of weld.values()){const mesh=new T.Mesh(welded(bits),mat);mesh.matrixAutoUpdate=false;mesh.receiveShadow=true;mesh.castShadow=casts;g.add(mesh);if(performance.now()-start>(rush.on?30:2)){await frame();start=performance.now()}}
  if(c.gates.length){
  s.liftGateMeshes.set(meta.deck,foldingGate(s,g,s.getDeckFloor(meta.deck)))
  }
@@ -305,9 +311,9 @@ export function requestChunk(s,id){
  const aft=e[14]>0,m=passageSign(s,meta.deck,aft);m.scale.setScalar(1.7);m.position.set(e[12],e[13],e[14]+(aft?-.064:.064));m.rotation.y=aft?Math.PI:0;g.add(m)}
  doorPlates(s,g,c.instances.map(i=>i[0]))
  s.propSwap?.mount(g,c.instances.map(i=>i[0]))
- if(WELD)hangTogether(s,g)
+ if(WELD){hangTogether(s,g);twins(g)}
  g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)o.matrixAutoUpdate=false});rests(g);await s.warm?.(g);s.loadedChunks.set(id,g)
- if(performance.now()-start>2)await frame()
+ if(performance.now()-start>(rush.on?30:2))await frame()
  return g
  }).finally(()=>s.loadingPromises.delete(id))
  s.loadingPromises.set(id,job);s.queue=job.catch(()=>{});return job

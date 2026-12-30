@@ -11,11 +11,19 @@ import { THREE } from './three.js?v=20261223-wheel1';
 const S = 512;
 const fract = (x) => x - Math.floor(x);
 const hash = (x, y, s) => fract(Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453);
+/** The same few random numbers are asked for hundreds of thousands of times: worked out once. */
+const grids = new Map(); let lastG = null, lx = 0, ly = 0, ls = 0;
+function lattice(px, py, s) {
+  if (px === lx && py === ly && s === ls) return lastG; lx = px; ly = py; ls = s;
+  if (!Number.isInteger(px) || !Number.isInteger(py) || px * py > 66000) return lastG = null;
+  const k = px + '_' + py + '_' + s; let G = grids.get(k); if (!G) { G = new Float64Array(px * py); for (let y = 0; y < py; y++) for (let x = 0; x < px; x++) G[y * px + x] = hash(x, y, s); grids.set(k, G); }
+  return lastG = G;
+}
 // Value noise that repeats every (px, py) cells.
 function noise(x, y, px, py, s) {
   const x0 = Math.floor(x), y0 = Math.floor(y); let u = x - x0, v = y - y0;
   u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
-  const m = (a, b) => ((a % b) + b) % b, h = (i, j) => hash(m(x0 + i, px), m(y0 + j, py), s);
+  const m = (a, b) => ((a % b) + b) % b, G = lattice(px, py, s), h = G ? (i, j) => G[m(y0 + j, py) * px + m(x0 + i, px)] : (i, j) => hash(m(x0 + i, px), m(y0 + j, py), s);
   return (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v;
 }
 const fbm = (u, v, fx, fy, s, o = 3) => { let a = 0, k = 0.5, t = 0; for (let i = 0; i < o; i++) { a += k * noise(u * fx, v * fy, fx, fy, s + i); t += k; k *= 0.5; fx *= 2; fy *= 2; } return a / t; };
@@ -160,14 +168,18 @@ export function addClothAttribute(mesh, body) {
     }
   }
   const D = new Float32Array(N).fill(0.2), A = new Float32Array(N);
+  // An edge whose middle is further off than the best so far plus half its length cannot be nearer: that leaves a handful.
+  const M = segs.length, F = new Float64Array(M * 8);
+  segs.forEach(([a, b, s, l], j) => { const q = pos[a], r = pos[b]; F.set([q[0], q[1], q[2], r[0] - q[0], r[1] - q[1], r[2] - q[2], s, l], j * 8); });
   for (let i = 0; i < N; i++) {
-    const p = pos[i];
-    for (const [a, b, s, l] of segs) {
-      const q = pos[a], r = pos[b], dx = r[0] - q[0], dy = r[1] - q[1], dz = r[2] - q[2];
-      const t = Math.max(0, Math.min(1, ((p[0] - q[0]) * dx + (p[1] - q[1]) * dy + (p[2] - q[2]) * dz) / (l * l || 1)));
-      const d = Math.hypot(p[0] - q[0] - dx * t, p[1] - q[1] - dy * t, p[2] - q[2] - dz * t);
-      if (d < D[i]) { D[i] = d; A[i] = s + l * t; }
+    const [X, Y, Z] = pos[i]; let best = 0.2, at = 0;
+    for (let j = 0; j < M * 8; j += 8) {
+      const x = X - F[j], y = Y - F[j + 1], z = Z - F[j + 2], dx = F[j + 3], dy = F[j + 4], dz = F[j + 5], l = F[j + 7], far = best + l * 0.5;
+      const mx = x - dx * 0.5, my = y - dy * 0.5, mz = z - dz * 0.5; if (mx * mx + my * my + mz * mz > far * far) continue;
+      const t = Math.max(0, Math.min(1, (x * dx + y * dy + z * dz) / (l * l || 1))), ex = x - dx * t, ey = y - dy * t, ez = z - dz * t, d = Math.sqrt(ex * ex + ey * ey + ez * ez);
+      if (d < best) { best = d; at = F[j + 6] + l * t; }
     }
+    D[i] = best; A[i] = at;
   }
   const name = mesh.name + ' ' + (mesh.parent?.name || '');
   const low = /Trouser/i.test(name) ? -1 : /skirt|Hem|Gored/i.test(name) ? 1 : 0;

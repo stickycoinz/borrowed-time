@@ -111,7 +111,7 @@ export async function openFair(s) {
     s.loadingPromises.set(id, job); return job;
   };
   s.prepare = async (decks) => { const ids = new Set(); for (const k of decks) for (const id of s.floors.get(k) || []) ids.add(id); await Promise.all([...ids].map((id) => s.loadChunk(id))); };
-  s.whole = () => (s.wholeJob ??= s.prepare(['Englewood']));
+  s.whole = () => (s.wholeJob ??= s.prepare(['Englewood']).then(() => s.warmPeople?.()).catch((e) => console.warn('[Fair]', e)).then(() => { s.wholeAt = 1; }));
   s.behind = async (p) => { if (!s.doorVisuals.has(p.id)) throw Error('Unbound ' + p.id); };
   const sight = inSight(s);
   /** The lion, wherever the clock says he is. s.lionOut is when somebody lifted his gate. */

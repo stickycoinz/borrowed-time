@@ -6,7 +6,7 @@
 // Everything it shows is read from the parts that already know it, so nothing here changes the rules.
 // Gold for lines, labels and what you can press; white for words; red only for danger.
 import { FAIR } from './Place.js?v=20261223-wheel1';
-import { treads, tag, liftTag, stairsOn, liftOn, nearest } from './Stairs.js?v=20261223-wheel1';
+import { treads, tag, liftTag, stairsOn, liftOn, nearest, stamp } from './Stairs.js?v=20261223-wheel1';
 import { placePanels } from './Panels.js?v=20261223-wheel1';
 const FONT = "'Segoe UI Variable Text','Segoe UI Variable','Segoe UI','Helvetica Neue',system-ui,sans-serif";
 const BIG = "'Segoe UI Variable Display','Segoe UI Variable','Segoe UI','Helvetica Neue',system-ui,sans-serif";
@@ -203,7 +203,7 @@ export class LitHud {
     const seen = new Set(); for (const e of stairsOn(s, deck)) { const [X, Y] = on(e.x, e.z); if (Math.hypot(X, Y) < rim) { tag(c, X, Y, e, 25, FONT); if (!e.crew) seen.add(e.up); } }
     for (const e of nearest(s, deck, p)) { if (seen.has(e.up)) continue; const [X, Y] = on(e.x, e.z), r = Math.hypot(X, Y) || 1; if (r < rim) continue; let a = Math.atan2(Y, X); if (this._up != null && !e.up) { const g = Math.atan2(Math.sin(a - this._up), Math.cos(a - this._up)); if (Math.abs(g) < .62) a = this._up + (g < 0 ? -.62 : .62); } if (e.up) this._up = a; tag(c, Math.cos(a) * rim, Math.sin(a) * rim, e, 25, FONT); }
     this._up = null; c.fillStyle = '#7d2317'; c.strokeStyle = '#fff3d0'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -15); c.lineTo(11, 11); c.lineTo(0, 5); c.lineTo(-11, 11); c.closePath(); c.stroke(); c.fill();
-    c.font = '700 22px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#4a2a14'; c.fillText(FAIR ? 'N' : 'B', -Math.sin(n) * (R - 18), -Math.cos(n) * (R - 18));
+    stamp(c, -Math.sin(n) * (R - 18), -Math.cos(n) * (R - 18), 'north', 34, 34, (q, x, y) => { q.font = '700 22px ' + FONT; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = '#4a2a14'; q.fillText(FAIR ? 'N' : 'B', x, y); });
   }
 
   /** Boats still on deck: one that has been taken over by its crew is drawn where it hangs, one that has left is not. */
@@ -242,7 +242,8 @@ export class LitHud {
     if (this.pin && asks) this.pin.t = 1;
     for (const n of this.news) { n.t -= dt; n.el.classList.toggle('out', n.t < 0.5); if (n.t <= 0) n.el.remove(); }
     this.news = this.news.filter((n) => n.t > 0);
-    const under = this.obj.offsetTop + this.obj.offsetHeight; this.feed.style.top = under + 8 + 'px'; L.cardBox = { left: this.obj.offsetLeft - 8, bottom: under + this.feed.offsetHeight };
+    const sig = this._text + this.foot.hidden + this.news.length + goal.length + innerWidth + innerHeight, t = performance.now();   // measured when it changes, and once a second in case
+    if (sig !== this._box || t > (this._boxAt || 0)) { this._box = sig; this._boxAt = t + 1000; const under = this.obj.offsetTop + this.obj.offsetHeight; L.cardBox = { left: this.obj.offsetLeft - 8, bottom: under + this.feed.offsetHeight }; this.feed.style.top = under + 8 + 'px'; }
     this.feed.hidden = !L.style?.ui.hidden && !asks;                   // the pay card has that spot while it is up
   }
   _post(text, cls, html) {

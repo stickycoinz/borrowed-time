@@ -779,7 +779,7 @@ export class LivingSlice {
       btnPayDebt: q('btnPayDebt'), btnPayDebt2: q('btnPayDebt2'),
     };
 
-    q('btnFirstJob').onclick = () => { this.first.again(); this.stepAboard(); };
+    q('btnFirstJob').onclick = () => { this.first.again(); this.boardWhenReady(); };
     this._renderToolsStatic();
     this._buildSafeWheelSVG();
     this._bindEvents();
@@ -835,7 +835,7 @@ export class LivingSlice {
   }
 
   _bindEvents() {
-    this.dom.btnStepAboard.onclick = () => this.stepAboard();
+    this.dom.btnStepAboard.onclick = () => this.boardWhenReady();
     // One mode: Living Ship. Classic Raid and its sub-modes (Casino, Cargo, 2P, Original voyage)
     // are shelved, not deleted: open the page with ?classic=1 to get the button back.
     if (!new URLSearchParams(location.search).has('classic')) this.dom.btnClassicContract.hidden = true;
@@ -1175,6 +1175,14 @@ export class LivingSlice {
     this.camera.setViewOffset(innerWidth, innerHeight, innerWidth * 0.235, 0, innerWidth, innerHeight);
   }
 
+  /** Not before the whole ship is standing: whoever pressed early waits here, with a count, and not on the first staircase. */
+  async boardWhenReady() {
+    const S = this.shipLoader, b = this.dom.btnStepAboard; if (this._boarding) return; if (!S?.whole || S.wholeAt === 1) return this.stepAboard();
+    this._boarding = true; const was = b.textContent, say = () => { b.textContent = 'Getting ready · ' + Math.round((S.wholeAt || 0) * 100) + '%'; }; say(); const t = setInterval(say, 250);
+    try { await Promise.race([S.whole(), new Promise((r) => setTimeout(r, 90000))]); } finally { clearInterval(t); b.textContent = was; this._boarding = false; if (S.rush) S.rush.on = false; }
+    if (!document.querySelector('#btLobby:not([hidden])')) this.stepAboard();
+  }
+
   /** taleNo: given in a match, where everybody is dealt the same evening (Match.js). */
   stepAboard(taleNo = null) {
     this._boatCover();
@@ -1343,7 +1351,7 @@ export class LivingSlice {
       if (this.mode === 'staging' && !document.querySelector('#btLobby:not([hidden])')) {
         const on = document.activeElement, title = this.activeHideoutTab === 'title', step = { ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1 }[e.code];
         if (e.code === 'Escape' && !title) this._setHideoutTab('title');
-        else if (e.code === 'Enter' && !e.repeat) { if (on?.tagName === 'BUTTON' && this.dom.stage.contains(on)) { e.preventDefault(); on.click(); } else if (title) this.stepAboard(); }
+        else if (e.code === 'Enter' && !e.repeat) { if (on?.tagName === 'BUTTON' && this.dom.stage.contains(on)) { e.preventDefault(); on.click(); } else if (title) this.boardWhenReady(); }
         else if (step && title) { const all = [...this.dom.hideoutTabs.querySelectorAll('button')].filter((b) => b.offsetParent).sort((a, b) => a.offsetTop - b.offsetTop); e.preventDefault(); const i = all.indexOf(on); all[i < 0 ? 0 : (i + step + all.length) % all.length].focus(); }
       }
       return true;

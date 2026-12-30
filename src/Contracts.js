@@ -125,7 +125,7 @@ export class Contracts {
     const t = L.force?.mine; if (t?.a.me && t.d.s != null) { if (this.take?.of !== t) this.take = { of: t, s: t.d.s, calm: this.calm }; this.take.seen = [...t.seen].filter((w) => w.remote == null).length; this.take.t = now(); }
     if ((this.t -= dt) > 0) return; const step = 0.1 - this.t; this.t = 0.1; if (this.M.isHost) this._give(); if (live) this._innocent();
     const r = this.R.list.get(this.target), show = live && !!r && !r.dead && !r.left && !this.R.dying; this.box.hidden = !(show || this.near && live); this.box.classList.toggle('none', !show);
-    for (const e of [this.pic, this.cap, this.what, this.ring, this.want]) e.style.display = show ? '' : 'none'; L.dealBox = this.box.hidden ? null : { right: this.box.offsetLeft + this.box.offsetWidth + 6, bottom: this.box.offsetTop + this.box.offsetHeight + 6 }; if (show) { this._point(L.tools?.powers?.lure(this.target) || r.n); this._ask(); } this._hunter(live && !this.R.dying && !this.R.safe, step);
+    for (const e of [this.pic, this.cap, this.what, this.ring, this.want]) e.style.display = show ? '' : 'none'; if (this.box.hidden) L.dealBox = null; else if (!L.dealBox || now() > (this.boxAt || 0) || this.boxOf !== this.asked + show) { this.boxAt = now() + 1000; this.boxOf = this.asked + show; L.dealBox = { right: this.box.offsetLeft + this.box.offsetWidth + 6, bottom: this.box.offsetTop + this.box.offsetHeight + 6 }; } if (show) { this._point(L.tools?.powers?.lure(this.target) || r.n); this._ask(); } this._hunter(live && !this.R.dying && !this.R.safe, step);
   }
   _ask() {
     const theirs = this.run(this.target), mine = this.run(this.me), key = this.way + theirs + ',' + mine; if (key === this.asked) return; this.asked = key;

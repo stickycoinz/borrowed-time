@@ -177,11 +177,13 @@ const cached=(k,make)=>{if(!mats.has(k))mats.set(k,make());return mats.get(k)}
 function redraw(file,paint,flipY=true){
  const c=document.createElement('canvas');c.width=c.height=4
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.flipY=flipY
- const im=new Image();im.onload=()=>{
+ const im=new Image();im.onload=async()=>{
   const n=Math.min(1024,im.width),big=document.createElement('canvas');big.width=n;big.height=Math.round(n*im.height/im.width)
   const x=big.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,big.width,big.height)
   const d=x.getImageData(0,0,big.width,big.height),a=d.data
-  for(let i=0;i<a.length;i+=4){const o=paint(a[i]/255,a[i+1]/255,a[i+2]/255);a[i]=o[0]*255;a[i+1]=o[1]*255;a[i+2]=o[2]*255}
+  // A few milliseconds at a time: a whole wallpaper in one go stopped the game for most of a second.
+  let from=performance.now();for(let i=0;i<a.length;i+=4){const o=paint(a[i]/255,a[i+1]/255,a[i+2]/255);a[i]=o[0]*255;a[i+1]=o[1]*255;a[i+2]=o[2]*255
+   if(!(i&16383)&&performance.now()-from>4){await new Promise(r=>setTimeout(r,8));from=performance.now()}}
   x.putImageData(d,0,0);t.dispose();t.image=big;t.needsUpdate=true
  };im.src=AAA+file+'_albedo.jpg'
  return t

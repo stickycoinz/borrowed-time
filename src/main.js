@@ -26,7 +26,7 @@ import { voyage } from './Voyage.js?v=20261223-wheel1';
 let stories;
 import { FAIR, HOME } from './Place.js?v=20261223-wheel1';
 import { installFair } from './FairGame.js?v=20261223-wheel1';
-import { THREE } from './three.js?v=20261223-wheel1';
+import { THREE, loadGLB, fetchGLBBuffer } from './three.js?v=20261223-wheel1';
 import { showCabins } from './Cabins.js?v=20261223-wheel1';
 import { showUnderworld } from './UnderworldRooms.js?v=20261223-wheel1';
 import { PropPlacer } from './PropPlacer.js?v=20261223-wheel1';
@@ -52,6 +52,8 @@ import { LitHud } from './LitHud.js?v=20261223-wheel1';
 import { createTilt } from './ShipTilt.js?v=20261223-wheel1';
 import { Cinema } from './Cinema.js?v=20261223-wheel1';
 import { warmRooms } from './Cabins.js?v=20261223-wheel1';
+import { fitMask } from './RedRoom.js?v=20261223-wheel1';
+import { rush } from './Kit.js?v=20261223-wheel1';
 import { warmCabins } from './Saloon.js?v=20261223-wheel1';
 let tilt = null;
 
@@ -85,19 +87,35 @@ shipLoader.warm = (g) => {
   if (!graphics?.running) return null;   // while the game is loading they are all built together
   if (fx.quality) fx.begin();
   const done = renderer.compileAsync(g, camera, scene); renderer.setRenderTarget(null);
-  return Promise.race([done, new Promise((r) => setTimeout(r, 4000))]).catch(() => {}).then(() => hand(g));
+  return Promise.race([done, new Promise((r) => setTimeout(r, 6000))]).catch(() => {}).then(() => hand(g));
 };
 /** Its pictures go to the graphics card one a frame. */
 const handed = new WeakSet();
 async function hand(g) {
   const list = new Set(); g.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture && m[k].image && !handed.has(m[k])) list.add(m[k]); });
-  for (const t of list) { handed.add(t); if (t.isRenderTargetTexture || t.image.complete === false) continue; try { renderer.initTexture(t); } catch { /* drawn when it is ready */ } await new Promise((r) => setTimeout(r, 8)); }
+  for (const t of list) { handed.add(t); if (t.isRenderTargetTexture || t.image.complete === false) continue; try { await t.image.decode?.(); renderer.initTexture(t); } catch { /* drawn when it is ready */ } if (!document.hidden) await new Promise((r) => setTimeout(r, 8)); }
 }
 /** The whole ship is put together behind the menu and the opening, so that climbing a stair never has to wait for a deck. */
 async function wholeShip() {
-  for (const deck of ['C', 'E', 'B', 'A', 'Boat', 'F', 'Lower']) { await shipLoader.prepare([deck]).catch((e) => console.warn('[Ship]', deck, e)); await new Promise((r) => setTimeout(r, 60)); }
+  if (living?.mode === 'staging') rush.on = true;
+  for (const f of ['Meridian', 'Specie']) loadGLB('./assets/ship13/' + f + '.glb').catch(() => {});   // on their way before their decks are
+  const all = ['C', 'E', 'B', 'A', 'Boat', 'F', 'Lower'];
+  for (const deck of all) { await shipLoader.prepare([deck]).catch((e) => console.warn('[Ship]', deck, e)); shipLoader.wholeAt = (all.indexOf(deck) + 1) / (all.length + 1); await new Promise((r) => setTimeout(r, document.hidden ? 0 : 20)); }
+  await warmPeople(); rush.on = false;
 }
-shipLoader.whole = () => (shipLoader.wholeJob ??= wholeShip());
+/** One of every kind of cloth, skin and hair, solid and see-through (you, when the camera is close), so that nobody new stops the game as they come near. */
+async function warmPeople() {
+  const seen = new Set(), list = [], kinds = [player?.anim.bt29, ...npcManager.npcs.map((n) => n.bt29)];
+  for (const a of kinds) a?.model.traverse((o) => { if (!o.isMesh || Array.isArray(o.material)) return; const m = o.material, k = [m.type, m.customProgramCacheKey(), !!m.map, !!m.normalMap, !!m.alphaTest, m.side, !!o.isSkinnedMesh, o.receiveShadow, Object.keys(o.geometry.attributes).length, m.vertexColors].join('|'); if (!seen.has(k)) { seen.add(k); list.push(o); } });
+  for (const a of kinds) if (a && !FAIR) { fitMask(a); }
+  for (const clear of [true, false]) {
+    const was = list.map((o) => o.material.alphaHash); if (clear) for (const o of list) o.material.alphaHash = true;
+    if (fx.quality) fx.begin(); const job = renderer.compileAsync({ traverse: (f) => list.forEach(f), traverseVisible: () => {} }, camera, scene); renderer.setRenderTarget(null);
+    list.forEach((o, i) => { o.material.alphaHash = was[i]; }); await Promise.race([job, new Promise((r) => setTimeout(r, 6000))]).catch(() => {});
+  }
+}
+shipLoader.warmPeople = warmPeople; shipLoader.rush = rush;
+shipLoader.whole = () => (shipLoader.wholeJob ??= wholeShip().catch((e) => console.warn('[Ship]', e)).then(() => { shipLoader.wholeAt = 1; }));
 const fx = new Cinema(renderer); lighting.look = fx.look;
 lighting.setShadows(fx.quality >= 2);
 const graphics = new Graphics({ renderer, fx, lighting });   // Settings: how hard the game may work the computer
@@ -143,6 +161,9 @@ const fill = (k) => { const l = document.getElementById('bootLine'); if (l) l.st
 async function boot() {
   try {
     window.__opening?.step(0.08, 'Getting the ship ready');
+    // Everybody's clothes and movements set off now, beside the ship, not once she is here.
+    for (const n of ['Chesterfield', 'Travel', 'Casino', 'Peacoat', 'Cabin', 'Dining', 'Porter', 'Officer']) fetchGLBBuffer('./assets/bt29/' + n + '.glb').catch(() => {});
+    for (const n of ['Idle_Mixamo', 'ual1_core', 'Destiny_SittingPlayingCards_HUMANIK_769', 'SittingTalking_Gossip_mixamo', 'Typing_UsingMouse_mixamo', 'ual2_core']) fetchGLBBuffer('./assets/anims/mixamo/' + n + '.glb').catch(() => {});
     await shipLoader.loadManifest();
     if (!FAIR) {
     // Mapped furniture: draw the prop pack's models where the ship's boxes were mapped (PropSwap.js).

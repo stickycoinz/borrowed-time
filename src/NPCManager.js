@@ -99,6 +99,7 @@ function under(roots, x, y, z, far, all = false) {
   return out.sort((a, b) => b - a);
 }
 
+let rested = 0;
 export class NPCManager {
   /** Which action clip a Build 29 character plays this frame: [key or null, restart a one-shot]. */
   _actFor(n) {
@@ -225,7 +226,7 @@ export class NPCManager {
       let base = null, base0 = null;
       if (bt29) {
         const [ch, tint] = bt29For(HAND_RIGS_CATALOG[tpl.rigIdx].id);
-        const body29 = await loadBT29(ch);
+        const body29 = await loadBT29(ch); if (performance.now() - rested > 24) { await new Promise((r) => setTimeout(r)); rested = performance.now(); }   // the page stays awake while they are dressed
         actor = seeded(1000 + i, () => new BT29Actor(body29, tint, null, skinHex(baseTone(i))));   // the same head of hair on every page of a match
         model = actor.model;
         // Each person's own look; applyCrowdLook overlays the share that copies the player.

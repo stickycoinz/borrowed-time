@@ -49,7 +49,7 @@ function shareTextures(gltf, mergeMaterials) {
       t.userData.btShared = true;
       textureStats.textures++;
       const a = assoc.get(t);
-      const uri = a && json.images[json.textures?.[a.textures]?.source]?.uri;
+      const pic = a && json.images[json.textures?.[a.textures]?.source], uri = pic?.uri || pic?.extras?.k;
       if (!uri) continue;
       const have = sharedSources.get(uri);
       if (have && have !== t.source) { t.source = have; textureStats.shared++; }
