@@ -28,7 +28,7 @@ export function lines(seats, names = null, deaths = []) {
   const all = names ? [...names].map(([seat, name]) => ({ seat, name })) : seats.map((s) => ({ seat: s.seat, name: s.name }));
   return all.map(({ seat, name }) => {
     const s = seats?.find((q) => q.seat === seat), r = s?.res, seen = deaths.filter(([by, who]) => by === seat && who !== seat).length;
-    return { seat, name, on: !!s && !r, how: r?.how || (s ? null : 'left'), haul: r?.how === 'escaped' ? num(r.haul) : 0, most: Math.max(num(r?.most), r?.how === 'escaped' ? 0 : num(r?.haul)), kills: Math.max(num(r?.k), seen), guests: num(r?.g), boat: r?.boat, by: r?.by };
+    return { seat, name, on: !!s && !r, how: r?.how || (s ? null : 'left'), haul: r?.how === 'escaped' ? num(r.haul) : 0, most: Math.max(num(r?.most), num(r?.haul))   /* what you are paid for getting out counts as held */, kills: Math.max(num(r?.k), seen), guests: num(r?.g), boat: r?.boat, by: r?.by };
   });
 }
 /** The three prizes. A draw is shared. Nobody wins with nothing. */
