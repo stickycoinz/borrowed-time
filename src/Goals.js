@@ -7,6 +7,7 @@
 //   ACHIEVEMENTS  For thieves, killers, storytellers and spies. Kept in the profile and shown in the hideout.
 //   Nothing here changes what the stories do. It watches them: E.heard, E.log and the run. One of these for each player, when there are six.
 import { savedSkills } from './Skills.js?v=20261223-wheel1';
+import { savedPowers } from './Powers.js?v=20261223-wheel1';
 import { Tally } from './Tally.js?v=20261223-wheel1';
 import { cabinName, prizeName } from './Jobs.js?v=20261223-wheel1';
 import { keyFor } from './Keys.js?v=20261223-wheel1';
@@ -191,7 +192,7 @@ const place = (s) => FAIR ? s.replace('off the ship', 'out').replace('later voya
 /** What an old or damaged save is missing. */
 export function progress(saved = {}) {
   const ids = (a, all) => Array.isArray(a) ? [...new Set(a)].filter((v) => all.some((q) => q.id === v)) : [], s = saved.stats || {};
-  return { skills: savedSkills(saved.skills), dirt: ids(saved.dirt, DIRT), achievements: ids(saved.achievements, ACHIEVEMENTS), stats: { clean: Math.max(0, +s.clean || 0), goals: Math.max(0, +s.goals || 0), known: ids(s.known, DIRT), ...Object.fromEntries(['kills', 'escapes', 'earned', 'tops', 'fairs'].map((k) => [k, Math.max(0, +s[k] || 0)])) } };
+  return { skills: savedSkills(saved.skills), powers: savedPowers(saved.powers), dirt: ids(saved.dirt, DIRT), achievements: ids(saved.achievements, ACHIEVEMENTS), stats: { clean: Math.max(0, +s.clean || 0), goals: Math.max(0, +s.goals || 0), known: ids(s.known, DIRT), ...Object.fromEntries(['kills', 'escapes', 'earned', 'tops', 'fairs'].map((k) => [k, Math.max(0, +s[k] || 0)])) } };
 }
 
 export class Goals {

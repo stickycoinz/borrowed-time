@@ -133,6 +133,7 @@ export class CharacterController {
       const sinY = Math.sin(cameraYaw);
       const cosY = Math.cos(cameraYaw);
       if(this.autoSpeed)targetSpeed=this.autoSpeed;else if(keys.KeyK&&this.kSlow!==false&&!this.isRunning)targetSpeed=Math.min(1.47,targetSpeed);
+      if(this.smoked){targetSpeed=Math.min(targetSpeed,1.3);this.isRunning=false}   // coughing (Powers.js)
       targetSpeed *= this.wade ?? 1;   // flooded decks (ShipTilt)
       desiredX = (-sinY * fwd + cosY * strafe) * targetSpeed;
       desiredZ = (-cosY * fwd - sinY * strafe) * targetSpeed;

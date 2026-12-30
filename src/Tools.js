@@ -1,22 +1,24 @@
-// Borrowed Time · Living Ship: three things in your pockets (keys 1, 2, 3), each with a cooldown.
+// Borrowed Time · Living Ship: the three powers you carry (keys 1, 2, 3), each with a cooldown. Six to choose from, on the
+// Skills and powers page: these three, and Smoke, Copycats and Decoy (Powers.js).
 //
-//   1  COINS         thrown where you look. Everyone near where they land looks that way for a few seconds and sees
+//      COINS         thrown where you look. Everyone near where they land looks that way for a few seconds and sees
 //                    nothing else: purses are open, and a man hunting you goes to the noise. Closer than 3 m to you
 //                    he is not fooled.
-//   2  QUICK CHANGE  about a second and a half standing still. You copy a real guest on this deck (coat, dye, hair),
+//      QUICK CHANGE  about a second and a half standing still. You copy a real guest on this deck (coat, dye, hair),
 //                    so you have a new set of twins. Crew forget your face; the detective loses his case against you.
 //                    Not while crew are watching. If the detective saw you do it, it did not fool him, and you are
 //                    told only that somebody saw. Used again, you are back in your own clothes.
-//   3  SNUFF         a pinch in the eyes of whoever is in reach: blind and reeling for five seconds. A steward after
+//      SNUFF         a pinch in the eyes of whoever is in reach: blind and reeling for five seconds. A steward after
 //                    you, or the guest you are facing. Do it to the wrong guest and people shout.
 import { THREE as T } from './three.js?v=20261223-wheel1';
 import { sees } from './Social.js?v=20261223-wheel1';
 import { postPose, isFemaleBody, bt29For } from './BT29.js?v=20261223-wheel1';
 import { HAND_RIGS_CATALOG } from './AnimationController.js?v=20261223-wheel1';
 import { reach, lean } from './Grip.js?v=20261223-wheel1';
+import { Powers, POWERS, savedPowers } from './Powers.js?v=20261223-wheel1';
 
 const V = T.Vector3, Q = T.Quaternion;
-const COOL = { coins: 35, change: 90, snuff: 60 };
+const COOL = { coins: 35, change: 90, snuff: 60, smoke: 60, copycats: 80, decoy: 70 };
 const THROW = 8, HEARD = 8, HEARD_HUNTER = 20, LURE = 5.5, LURE_HUNTER = 3.5, NOT_FOOLED = 3;
 const CHANGE_SEC = 1.6, SWAP_AT = 1.0, CHANGE_SEEN = 11;
 const SNUFF_REACH = 2.5, REEL = 5, WRONG_HEAT = 20;
@@ -24,13 +26,15 @@ const THROW_SEC = 0.55, LET_GO = 0.24;
 const CREW = ['steward', 'officer', 'guard'];
 const MOVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const COINS = 7, PUFFS = 14;
-const ICON = {
+export const ICON = {
+  smoke: '<path d="M9 25c-3.500 0-5-2-5-4.200S6 17 8 17c-.5-4 2-6.500 5-6.500 2.500 0 4.300 1.500 5 3.500 1-.7 2-1 3.200-1 3 0 4.800 2 4.800 4.500 1.500.4 2.500 1.700 2.500 3.500 0 2.500-1.800 4-4.500 4z"/><path d="M12 6.500c0-2 1.500-3 3-3M20 9c0-1.600 1.200-2.500 2.500-2.500"/>',
+  copycats: '<circle cx="16" cy="10" r="3.600"/><path d="M9.500 26c0-6 2.500-9 6.500-9s6.500 3 6.500 9"/><path d="M8.500 8.500a3 3 0 1 0 0 5.600M3.500 23c0-4 1.200-6.300 3.800-6.900M23.500 8.500a3 3 0 1 1 0 5.600M28.500 23c0-4-1.200-6.300-3.800-6.900"/>',
+  decoy: '<circle cx="18.500" cy="6.500" r="3"/><path d="M17 12l-4 6 5 3-1 7M13 18l-3 4-5 .5M17 12l5 4 4-1M16.500 12l-5 .5-2.500 4M3 9h5M2 13h4"/>',
   coins: '<ellipse cx="10" cy="20" rx="7" ry="3"/><path d="M3 20v3.5c0 1.7 3.1 3 7 3s7-1.300 7-3V20"/><ellipse cx="21" cy="9" rx="6" ry="6"/><path d="M21 6v6M13 14l-2-3M16 16l-1-1"/>',
   change: '<path d="M4 13h24M8.500 13c0-6 2.500-9 7.500-9s7.500 3 7.500 9M4 13c1 2 6 3 12 3s11-1 12-3"/><path d="M16 22c-2-2.500-5-2-6.500.5C8.500 24 7 24 6 23.500 8 27.500 13.500 27 16 24.500c2.500 2.500 8 3 10-1-1 .5-2.500.5-3.500-1C21 20 18 19.500 16 22z"/>',
   snuff: '<path d="M5 18h15v7c0 1.500-3.500 3-7.500 3S5 26.500 5 25z"/><ellipse cx="12.500" cy="18" rx="7.500" ry="2.600"/><path d="M17 13c0-2 2-3 3.500-2 .5-3 5-3 5.500 0 3 0 3 4 .5 4.500M22 19.500h.1M26 18.500h.1M24 22h.1"/>',
 };
-const LABEL = { coins: 'Coins', change: 'Quick change', snuff: 'Snuff' };
-const IDS = ['coins', 'change', 'snuff'];
+const LABEL = Object.fromEntries(Object.entries(POWERS).map(([k, v]) => [k, v[0]]));
 
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const at = (o) => { o.updateWorldMatrix(true, false); return new V().setFromMatrixPosition(o.matrixWorld); };
@@ -78,7 +82,7 @@ export function dustTexture() {
 export class Tools {
   constructor(L) {
     this.L = L;
-    this.cd = { coins: 0, change: 0, snuff: 0 };
+    this.cd = Object.fromEntries(Object.keys(COOL).map((k) => [k, 0]));
     this.fling = null; this.changing = null; this.toss = null; this.cloud = null; this.own = null;
     this.reels = new Set(); this.lured = new Set();
     this._build();
@@ -93,8 +97,12 @@ export class Tools {
       '#tools .cool svg{opacity:.7}#tools .hot{border-color:#ffd890;box-shadow:0 0 0 1px #ffd890,0 0 16px #e8b04c66}#tools .worn{border-color:#8bffe6bb}';
     this.ui = document.createElement('div');
     this.ui.id = 'tools'; this.ui.hidden = true;
-    this.ui.innerHTML = IDS.map((id, i) => `<div class="t" data-id="${id}"><svg viewBox="0 0 32 32">${ICON[id]}</svg><u></u><b>${i + 1}</b><i></i><small>${LABEL[id]}</small></div>`).join('');
-    document.head.append(css); document.body.append(this.ui);
+    document.head.append(css); document.body.append(this.ui); this.powers = new Powers(this, this.dust.children[0].material.map); this.fill();
+  }
+  /** The three in your pockets, as they were chosen. */
+  fill() {
+    const ids = savedPowers(this.L.profile?.powers); if (ids.join() === this.ids?.join()) return; this.ids = ids;
+    this.ui.innerHTML = ids.map((id, i) => `<div class="t" data-id="${id}"><svg viewBox="0 0 32 32">${ICON[id]}</svg><u></u><b>${i + 1}</b><i></i><small>${LABEL[id]}</small></div>`).join('');
     this.slots = Object.fromEntries([...this.ui.children].map((e) => [e.dataset.id, { el: e, cool: e.querySelector('u'), sec: e.querySelector('i'), name: e.querySelector('small') }]));
   }
 
@@ -113,7 +121,7 @@ export class Tools {
 
   /** New voyage, or back to the hideout: full pockets, your own clothes. */
   reset() {
-    for (const id of IDS) this.cd[id] = 0;
+    for (const id in this.cd) this.cd[id] = 0; this.powers.reset(); this.L.slams?.reset(); this.fill();
     for (const n of this.lured) n.lured = 0;
     this.lured.clear();
     for (const r of this.reels) { r.n.stagger = 0; postPose.delete(r); }
@@ -131,13 +139,13 @@ export class Tools {
 
   // ---------------------------------------------------------------- keys
   press(code) {
-    const id = { Digit1: 'coins', Digit2: 'change', Digit3: 'snuff' }[code];
+    const id = this.ids[['Digit1', 'Digit2', 'Digit3'].indexOf(code)];
     if (!id) return false;
     const L = this.L, td = L.takedown;
     if (L.lens?.open || L.isModalOpen() || td?.busy || this.changing || this.fling) return true;
     const why = td?.brig?.inside ? 'They have emptied your pockets' : L.player.isHiding ? 'Get out first' : this.cd[id] > 0 ? LABEL[id] + ' · ready in ' + Math.ceil(this.cd[id]) + ' s' : '';
     if (why) { this._toast(why); L.audio?.playLocked?.(); return true; }
-    if (id === 'coins') this._throwCoins(); else if (id === 'change') this._startChange(); else this._throwSnuff();
+    if (id === 'coins') this._throwCoins(); else if (id === 'change') this._startChange(); else if (id === 'snuff') this._throwSnuff(); else this._power(id);
     return true;
   }
 
@@ -147,6 +155,12 @@ export class Tools {
     const f = this.fling = new Fling(p.anim.bt29, low);
     f.act = act;
     if (f.actor) postPose.add(f);
+  }
+
+  _power(id) {
+    const L = this.L, p = L.player; if (L._rigBusy || L.force?.busy || p.activeStair || p.inLift || p.isSeated && id === 'smoke') { this._toast('Not here'); L.audio?.playLocked?.(); return; }
+    if (id === 'smoke') this._arm(true, null, () => this.powers.throwSmoke()); else if (!this.powers[id]()) { this._toast('Nobody near enough who could pass for you'); L.audio?.playLocked?.(); return; }
+    this.cd[id] = COOL[id];
   }
 
   // ---------------------------------------------------------------- 1 coins
@@ -316,7 +330,7 @@ export class Tools {
     const after = n === L.heat?.chase?.n, him = n === H?.n;
     n.stagger = REEL; n.huntSpeed = 0; n.waitTimer = Math.max(n.waitTimer || 0, REEL);
     this._blind(n, REEL);
-    if (n.bt29) { const r = new Reel(n); this.reels.add(r); postPose.add(r); }
+    this.reel(n, REEL);
     L.audio?.playNpcVoice?.(n.bt29?.tpl?.female ? 360 : 240);
     if (after) { L.heat.chase.grab = 0; L.heat.chase.last.copy(p.position); }
     if (him) H.stung();
@@ -328,6 +342,9 @@ export class Tools {
     }
     this._toast(him ? 'Got them · That is the detective · Run, or accuse them now' : after ? n.name + ' can’t see · Run' : CREW.includes(n.role) ? n.name + ' can’t see · They will want a word' : 'Wrong person · ' + (seen.length ? seen.length + ' saw you do it' : 'Nobody saw'));
   }
+
+  /** Bent over, seeing nothing. */
+  reel(n, sec) { n.stagger = Math.max(n.stagger || 0, sec); n.huntSpeed = 0; if (n.bt29 && ![...this.reels].some((r) => r.n === n)) { const r = new Reel(n); this.reels.add(r); postPose.add(r); } }
 
   _puff(n) {
     const inv = this.L.propGroup.matrixWorld.clone().invert(), p = this.L.player.position;
@@ -355,7 +372,7 @@ export class Tools {
   // ---------------------------------------------------------------- every live frame
   update(dt) {
     const L = this.L;
-    for (const id of IDS) this.cd[id] = Math.max(0, this.cd[id] - dt);
+    this.powers.update(dt); for (const id in this.cd) this.cd[id] = Math.max(0, this.cd[id] - dt);
     for (const n of this.lured) {
       n.lured = Math.max(0, n.lured - dt);
       if (n.lookLure && n.isStaticCrowd && !n.seated) { const d = n.lureH - n.facing; n.facing = n.model.rotation.y = n.facing + Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 4); }
@@ -381,7 +398,7 @@ export class Tools {
     if (hide) return;
     const off = L.takedown?.brig?.inside || L.takedown?.busy || L.player.isHiding;
     const chaser = L.heat?.chase && !L.heat.chase.searching ? L.heat.chase.n : null;
-    for (const id of IDS) {
+    for (const id of this.ids) {
       const s = this.slots[id], left = this.cd[id], ready = !left && !off;
       const hot = ready && id === 'snuff' && !!chaser && chaser.visible && flat(chaser.pos, L.player.position) < SNUFF_REACH;
       const cls = 't' + (left || off ? ' cool' : '') + (hot ? ' hot' : '') + (id === 'change' && this.own ? ' worn' : '');
@@ -393,5 +410,5 @@ export class Tools {
     }
   }
 
-  state() { return { cd: IDS.map((i) => Math.ceil(this.cd[i])).join(), own: this.own, changing: !!this.changing, lured: [...this.lured].map((n) => n.id), reel: [...this.reels].map((r) => r.n.id) }; }
+  state() { return { powers: this.powers.state(), cd: this.ids.map((i) => Math.ceil(this.cd[i])).join(), own: this.own, changing: !!this.changing, lured: [...this.lured].map((n) => n.id), reel: [...this.reels].map((r) => r.n.id) }; }
 }

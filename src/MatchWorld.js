@@ -193,6 +193,8 @@ export class World {
     if (k === 'v.fist' || k === 'p.fist') return this.L.fists?.heard(from, k, d);
     if (k === 'v.pick' || k === 'p.pick' || k === 'p.drop') return this.L.fists?.moves.heard(from, k, d);
     if (k === 'p.lock') { if (!mine) this.L.takedown?.shut(d.i, !!d.on); return; }
+    if (/^p\.(smoke|copy|unlike|decoy)$/.test(k)) return this.L.tools?.powers.heard(from, k, d);
+    if (k === 'p.slam') return this.L.slams?.heard(from, d);
     this.M.pvp.heard(from, k, d);
   }
   hear(d) {

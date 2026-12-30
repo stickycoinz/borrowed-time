@@ -205,6 +205,7 @@ export class Force {
     const p = this.p, td = this.L.takedown;
     if (this.busy || td?.struggle || td?.dead || td?.brig?.inside || p.isSeated || p.isHiding) return 'HANDS FULL';
     if (this.L.heat?.chase && !this.L.heat.chase.searching) return 'THEY ARE ON YOU';
+    if (this.L.tools?.powers?.choked) return 'YOU CANNOT SEE';
     if (kind === 'ko' && n.seated) return 'WAIT TILL THEY STAND';
     if (n.flight || p.activeStair || n.onStair || p.inLift !== !!n.inLift && p.inLift) return 'NOT ON THE STAIRS';
     if (p.position.distanceTo(n.pos) > REACH) return 'MOVE CLOSER';
@@ -225,6 +226,7 @@ export class Force {
         const back = this._behind(n), all = back ? ['rear_stab_blend', 'rail_garrote', 'neck_break', 'chloroform_takedown'] : ['front_hug_stab', 'elevator_ambush_takedown_v1'], k = (this.kills || 0) % all.length;
         if (back && !(n.remote == null && this.L.evening?.step?.of(n))) list.push('rail_push_takedown');   // never somebody a story needs: the sea keeps what they carry
         list.push(...all.slice(k), ...all.slice(0, k));
+        const want = this.match?.pvp.deals?.wants?.(n); if (want === 'blade' || want === 'hands') { const cut = (c) => /stab|elevator|chloroform/.test(c) === (want === 'blade') && c !== 'rail_push_takedown' ? 0 : 1; list.sort((a, b) => cut(a) - cut(b)); }   // the way the client asked for, when there is room for it
       }
     } else {
       list.push('rear_chokehold');

@@ -219,7 +219,7 @@ export class Match {
     add(H?.chase?.n); for (const b of H?.pursuit?.back || []) add(b.n || b); if (H?.pursuit?.n) add(H.pursuit.n);
     add(L.hunter?.n); for (const g of L.hunter?.leaving || []) add(g.n); add(td?.struggle?.n); add(td?.brig?.guard);
     for (const n of L.fists?.company?.people || []) add(n);
-    this.world.wants(add); return out;
+    add(L.tools?.powers?.run?.n); this.world.wants(add); return out;
   }
   _claims() {
     if (L_over(this.L)) { for (const n of this.owned) this._letGo(n); return; }

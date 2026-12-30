@@ -129,7 +129,7 @@ body:has(.ls-modal:not([hidden])) :is(#lsPhaseBanner,.ar-subtitle),body:has(#lsP
 const KEYS = [
   [['W', 'A', 'S', 'D'], 'Move'], [['Shift'], 'Run'], [['C'], 'Crouch'], [['Mouse'], 'Look round'], [['Q'], 'Look over the other shoulder'],
   [['E'], 'Talk, take, open, hide, board'], [['Hold E'], 'More with a person: study, lift, poison, accuse'],
-  [['1', '2', '3'], 'Throw coins, quick change, snuff'], [['B'], 'Follow somebody'], [['Hold F'], 'Pick a lock'], [['A', 'D'], 'In turn, to struggle free'],
+  [['1', '2', '3'], 'The three powers you carry'], [['B'], 'Follow somebody'], [['Hold F'], 'Pick a lock'], [['A', 'D'], 'In turn, to struggle free'],
   [['J'], 'Notes'], [['M'], 'Deck plan'], [['V'], 'Mute'], [['H'], 'Hide the screen'],
 ];
 const node = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };

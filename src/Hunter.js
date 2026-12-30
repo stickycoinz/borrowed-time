@@ -21,6 +21,7 @@ import { THREE as T } from './three.js?v=20261223-wheel1';
 import { sees, walk } from './Social.js?v=20261223-wheel1';
 import { floodDepth } from './ShipTilt.js?v=20261223-wheel1';
 import { inView } from './Knots.js?v=20261223-wheel1';
+const withPowers = (L, s) => { const own = L.tools?.ids || [], a = own.indexOf('change'), b = own.indexOf('snuff'); return s.replace(' change clothes (2),', a < 0 ? '' : ' change clothes (' + (a + 1) + '),').replace(' throw snuff (3),', b < 0 ? '' : ' throw snuff (' + (b + 1) + '),'); };
 import { lookalike } from './Holding.js?v=20261223-wheel1';
 import { hash01 } from './Look.js?v=20261223-wheel1';
 
@@ -503,7 +504,7 @@ export class Hunter {
     this.ui.className = v ? 'on l' + v : '';
     if (!v) return;                              // keep the words while it fades
     this.ui.querySelector('b').textContent = SAY[v];
-    this.ui.querySelector('small').textContent = TIP[v];
+    this.ui.querySelector('small').textContent = withPowers(this.L, TIP[v]);
   }
 
   state() {

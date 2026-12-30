@@ -18,7 +18,7 @@ export const GROUPS = [
   ['People and things', [
     ['KeyE', 'Talk, take, open, hide, board. Hold: more with a person', ['KeyE']], ['KeyF', 'Hold: pick a lock, drag a body', ['KeyF']],
     ['KeyZ', 'Hide a body you are dragging', ['KeyZ']], ['KeyB', 'Follow somebody', ['KeyB']], ['KeyL', 'Sit down', ['KeyL']], ['KeyT', 'Talk at the table', ['KeyT']],
-    ['Digit1', 'Throw coins, or first answer', ['Digit1']], ['Digit2', 'Quick change, or second answer', ['Digit2']], ['Digit3', 'Snuff, or third answer', ['Digit3']],
+    ['Digit1', 'First power, or first answer', ['Digit1']], ['Digit2', 'Second power, or second answer', ['Digit2']], ['Digit3', 'Third power, or third answer', ['Digit3']],
     ['KeyY', 'Swap your goal', ['KeyY']], ['KeyX', 'Shove somebody away. In the water: give up', ['KeyX']],
   ]],
   ['Fighting', [['GunAim', 'Hold: draw and aim', ['Mouse2', 'KeyG']], ['GunFire', 'Punch. Hold: a heavy one. While aiming: fire', ['Mouse0']], ['Guard', 'Hold: put your fists up', ['KeyR', 'Mouse3']]]],

@@ -4,6 +4,9 @@
 //                that they are here: which of these people it is, you have to see for yourself. The picture is the one taken when the
 //                contract was given out, so changing your clothes makes it wrong.
 //   PAY          $400, and more for doing it well: nobody saw, no running first, poison, and somebody who killed you before.
+//   THE CLIENT   Wants it done one way: a blade, bare hands from behind, poison or a pistol. Do it so for $350 more. The next one wants another.
+//   ON A RUN     Contracts without dying pay more at three, five and seven, a way of killing you have not used yet pays once, and so does
+//                putting an end to somebody else's run.
 //   LOST         Kill a passenger who has nothing to do with anything, or let your target get the better of you.
 //   YOUR HUNTER  One who runs at you gives themselves away. One who walks up quietly does not: only if they hang about you too long are
 //                you told that somebody may be watching. Never who. Throw them off, or hit them hard from in
@@ -14,7 +17,10 @@ import { loadBT29, BT29Actor } from './BT29.js?v=20261223-wheel1';
 
 import { FAIR, STACK as DECKS, floorName } from './Place.js?v=20261223-wheel1';
 const RUN = 2.2, FIRST = 15000;
-export const PAY = { contract: 400, unseen: 200, patient: 150, poison: 250, revenge: 200, other: 100, hunter: 200, stopped: 250, lost: 100 };
+export const PAY = { contract: 400, unseen: 200, patient: 150, poison: 250, revenge: 200, other: 100, hunter: 200, stopped: 250, lost: 100, way: 350, fresh: 100, three: 200, five: 400, ended: 250 };
+const WAYS = { blade: 'With a blade', hands: 'Bare hands, from behind', poison: 'With poison', shot: 'With a pistol' }, HANDS = new Set(['rail_garrote', 'neck_break', 'rear_chokehold']);
+/** Which of the four a death was; over the side is none of them. */
+const wayOf = (how) => (WAYS[how] ? how : HANDS.has(how) ? 'hands' : /stab|elevator|barstool|chloroform/.test(how) ? 'blade' : how);
 const REST = { done: 12000, taken: 6000, stopped: 15000, innocent: 20000, left: 4000 };
 const SAY = { taken: 'Somebody else got to your target first', stopped: 'Your target got the better of you · Contract lost', innocent: 'That was not your target · Contract lost', left: (FAIR ? 'Your target has left the Fair' : 'Your target is off the ship') + ' · Another contract is coming' };
 const SITTING = 14;   // somebody at a table: the ring is full, and says no more, for the whole room
@@ -25,6 +31,7 @@ const PLATE = 'background:linear-gradient(180deg,rgba(20,29,34,.80),rgba(9,14,18
 const CSS = `#btDeal{position:absolute;left:22px;top:62px;width:228px;box-sizing:border-box;padding:9px;display:grid;grid-template-columns:62px 1fr 50px;gap:4px 11px;align-items:center;${PLATE}}
 #btDeal canvas{width:62px;height:78px;border-radius:6px;border:1px solid rgba(222,190,122,.6);background:#1b1713}
 #btDeal small{display:block;font:600 12px/1.3 inherit;color:#d3b577}#btDeal b{display:block;font-weight:600;font-size:15px;line-height:1.25}#btDeal svg{width:50px;height:50px;overflow:visible}
+#btDeal .want{grid-column:1/-1;font-size:13px;line-height:1.35;color:#f2e6cc}#btDeal .want i{font-style:normal;color:#ffe2a6}#btDeal .want span{display:block}
 #btDeal p{grid-column:1/-1;margin:3px 0 0;padding:6px 9px;border-radius:6px;background:rgba(120,30,20,.62);border:1px solid #e2523c;font-size:13px;font-weight:600;line-height:1.3}
 #btNear{position:fixed;inset:0;z-index:27;pointer-events:none;opacity:0;transition:opacity .7s;box-shadow:inset 0 0 90px 6px rgba(120,22,12,.42)}#btNear.on{opacity:.75}#btNear.run{opacity:1}
 #btPaid{position:absolute;top:236px;right:26px;min-width:206px;box-sizing:border-box;padding:10px 14px 11px;font-size:14px;line-height:1.55;opacity:0;transition:opacity .3s;${PLATE};border-left:3px solid #e8c67c}#btPaid.on{opacity:1}
@@ -39,10 +46,10 @@ export class Contracts {
     this.ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.ring.setAttribute('viewBox', '-25 -25 50 50'); this.ring.setAttribute('aria-hidden', 'true');
     this.ring.innerHTML = '<circle r="21" fill="rgba(9,14,18,.5)" stroke="rgba(222,190,122,.4)" stroke-width="1.5"/><path fill="none" stroke="#ffe2a6" stroke-width="5" stroke-linecap="round"/><path fill="#ffe2a6" d="M0-9 7 3H-7z" style="display:none"/><circle r="3" fill="#d3b577"/>';
     [this.arc, this.step] = this.ring.querySelectorAll('path');
-    this.box = el('section', { id: 'btDeal', hidden: true }, this.pic, el('div', {}, this.cap, this.what), this.ring, this.warn);
+    this.want = el('div', { className: 'want' }); this.box = el('section', { id: 'btDeal', hidden: true }, this.pic, el('div', {}, this.cap, this.what), this.ring, this.want, this.warn);
     this.card = el('section', { id: 'btPaid' }); this.edge = el('div', { id: 'btNear' }); document.body.append(this.edge); this.begin();
   }
-  begin() { Object.assign(this, { map: new Map(), due: new Map(), last: new Map(), dosed: new Map(), ways: new Map(), uneasy: 0, owe: new Set(), serial: 0, t: 0, take: null, ran: now(), counted: null, close: 0, hot: null, paidLost: -1e9, near: 0, t0: now(), log: [] }); this.box.hidden = true; this.edge.className = ''; this.card.className = ''; }
+  begin() { Object.assign(this, { map: new Map(), due: new Map(), last: new Map(), dosed: new Map(), ways: new Map(), uneasy: 0, owe: new Set(), serial: 0, t: 0, take: null, ran: now(), counted: null, close: 0, hot: null, paidLost: -1e9, near: 0, t0: now(), log: [], tally: [], used: new Set(), way: null, wasRun: 0 }); this.box.hidden = true; this.edge.className = ''; this.card.className = ''; }
 
   // ---------------------------------------------------------------- who has whom
   get me() { return this.M.me; }
@@ -68,11 +75,18 @@ export class Contracts {
     if (k !== 'p.deal' || from !== this.M.net.host || !Number.isInteger(d?.s) || !(d.n > (this.map.get(d.s)?.n || 0) || this.map.get(d.s)?.sent)) return;
     this.serial = Math.max(this.serial, d.n); if (!this.map.get(d.s)?.sent || this.map.get(d.s).n === d.n) this.map.set(d.s, { t: Number.isInteger(d.t) ? d.t : null, n: d.n }); this.log.push([d.s, d.t, d.w]);
     if (d.s !== this.me) return; if (d.t == null) { if (SAY[d.w]) this.L.hud?.showToast?.(SAY[d.w]); return; }
-    this._show(); this.given = (this.given || 0) + 1; this.L.audio?.playCardSnap?.();
+    this._choose(); this._show(); this.given = (this.given || 0) + 1; this.L.audio?.playCardSnap?.();
     if (this.given < 3) this.L.hud?.showToast?.('You have a contract · Follow the ring, then find that face');
   }
+  /** What this client wants. The first, a blade; after that something you still have the means for, and not what the last one wanted. */
+  _choose() { const L = this.L; if (!this.way) { this.way = 'blade'; return; } const can = ['blade', 'hands', ...(L.evening?.step?.doses > 0 ? ['poison'] : []), ...(L.gun?.shotsLeft > 0 ? ['shot'] : [])].filter((w) => w !== this.way); this.way = can[Math.floor(Math.random() * can.length)]; }
+  /** Force.js asks which movement to take first. */
+  wants(n) { return n.remote != null && n.remote === this.target ? this.way : null; }
+  /** Players this one has killed since they last died themselves. */
+  run(seat) { let k = 0; for (const [by, from] of this.tally) if (from === seat) k = 0; else if (by === seat) k++; return k; }
   /** Somebody is dead, on every page. Before the host has ended anything. */
   dead(from, d) {
+    this.wasRun = this.run(from); this.tally.push([d.by, from]);
     if (d.by === this.me && from !== this.me && !this.R.finished) this._pay(from, d); if (from === this.me && d.by != null) this.owe.add(d.by); this.hot = null;
     if (this.M.isHost) for (const [s, c] of [...this.map]) if (c.t === from) this._end(s, d.by === s ? 'done' : 'taken');
   }
@@ -92,7 +106,9 @@ export class Contracts {
     const mine = this.target === from, dose = this.dosed.get(from), a = d.how === 'poison' ? dose : this.take?.s === from && now() - this.take.t < 9000 ? this.take : null, lines = []; this.dosed.delete(from);
     if (mine) {
       lines.push(['Contract', PAY.contract]); if (a && a.seen === 0 && d.how !== 'shot') lines.push(['Nobody saw', PAY.unseen]); if (a?.calm && d.how !== 'shot') lines.push(['Never ran', PAY.patient]); if (d.how === 'poison') lines.push(['Poison', PAY.poison]);
-      if (this.owe.has(from)) lines.push(['Revenge', PAY.revenge]);
+      if (this.owe.has(from)) lines.push(['Revenge', PAY.revenge]); const way = wayOf(d.how), row = this.run(this.me);
+      if (way === this.way) lines.push(['As the client asked', PAY.way]); if (this.used.size && !this.used.has(d.how)) lines.push(['A new way to do it', PAY.fresh]); this.used.add(d.how);
+      if (row === 3) lines.push(['Three in a row', PAY.three]); else if (row === 5 || row === 7) lines.push([(row === 5 ? 'Five' : 'Seven') + ' in a row', PAY.five]); if (this.wasRun >= 3) lines.push(['Ended a run of ' + this.wasRun, PAY.ended]);
     } else if (!this.R.paid.has(from)) lines.push(this.hunters.includes(from) ? ['Your hunter', PAY.hunter] : ['Not your target', PAY.other]);
     this.owe.delete(from); this.R.paid.add(from); if (lines.length) this._card(mine ? 'Contract done' : 'One thief fewer', lines);
   }
@@ -109,11 +125,15 @@ export class Contracts {
     const t = L.force?.mine; if (t?.a.me && t.d.s != null) { if (this.take?.of !== t) this.take = { of: t, s: t.d.s, calm: this.calm }; this.take.seen = [...t.seen].filter((w) => w.remote == null).length; this.take.t = now(); }
     if ((this.t -= dt) > 0) return; const step = 0.1 - this.t; this.t = 0.1; if (this.M.isHost) this._give(); if (live) this._innocent();
     const r = this.R.list.get(this.target), show = live && !!r && !r.dead && !r.left && !this.R.dying; this.box.hidden = !(show || this.near && live); this.box.classList.toggle('none', !show);
-    for (const e of [this.pic, this.cap, this.what, this.ring]) e.style.display = show ? '' : 'none'; L.dealBox = this.box.hidden ? null : { right: this.box.offsetLeft + this.box.offsetWidth + 6, bottom: this.box.offsetTop + this.box.offsetHeight + 6 }; if (show) this._point(r.n); this._hunter(live && !this.R.dying && !this.R.safe, step);
+    for (const e of [this.pic, this.cap, this.what, this.ring, this.want]) e.style.display = show ? '' : 'none'; L.dealBox = this.box.hidden ? null : { right: this.box.offsetLeft + this.box.offsetWidth + 6, bottom: this.box.offsetTop + this.box.offsetHeight + 6 }; if (show) { this._point(L.tools?.powers?.lure(this.target) || r.n); this._ask(); } this._hunter(live && !this.R.dying && !this.R.safe, step);
+  }
+  _ask() {
+    const theirs = this.run(this.target), mine = this.run(this.me), key = this.way + theirs + ',' + mine; if (key === this.asked) return; this.asked = key;
+    this.want.replaceChildren(el('span', {}, WAYS[this.way] || 'Any way you like', this.way ? el('i', { textContent: ' · ' + money(PAY.way) + ' more' }) : ''), ...(theirs >= 3 ? [el('span', {}, 'On a run of ' + theirs, el('i', { textContent: ' · ' + money(PAY.ended) + ' to end it' }))] : []), ...(mine >= 2 ? [el('span', { textContent: 'You have done ' + mine + ' without dying' })] : []));
   }
   /** They are somewhere in the arc, and hardly ever in the middle of it: a line straight at them would undo every disguise. */
   _point(n) {
-    const p = this.L.player, a = DECKS.indexOf(n.deck), b = DECKS.indexOf(p.currentDeck), d = flat(n.pos, p.position), near = n.seated ? SITTING : NEAR, f = this.L.tpCam.getForwardXZ(), x = n.pos.x - p.position.x, z = n.pos.z - p.position.z, other = n.deck !== p.currentDeck;
+    const p = this.L.player, a = DECKS.indexOf(n.deck), b = DECKS.indexOf(p.currentDeck), d = flat(n.pos, p.position), near = this.L.tools?.powers?.smoked(n) ? 30 : n.seated ? SITTING : NEAR, f = this.L.tpCam.getForwardXZ(), x = n.pos.x - p.position.x, z = n.pos.z - p.position.z, other = n.deck !== p.currentDeck;
     const name = FAIR ? floorName(n.deck) : n.deck === 'Boat' ? 'Boat Deck' : n.deck === 'Lower' ? 'Lower deck' : n.deck === 'Fair' ? 'The Fair' : n.deck + ' Deck', say = other ? name + (a < 0 || b < 0 ? '' : a > b ? ', above' : ', below') : d < near ? 'Very close' : d < 20 ? 'Close' : d < 45 ? 'Not far' : 'A long way off';
     if (this.what.textContent !== say) this.what.textContent = say;
     const lift = other && a >= 0 && b >= 0; this.step.setAttribute('transform', a > b ? '' : 'rotate(180)'); this.step.style.display = lift ? '' : 'none';
@@ -159,6 +179,6 @@ export class Contracts {
   }
 
   share() { return [...this.map].map(([s, c]) => [s, c.t, c.n]); }
-  told(list) { for (const [s, t, n] of list || []) if (n > (this.map.get(s)?.n || 0)) { this.serial = Math.max(this.serial, n); this.map.set(s, { t, n }); if (s === this.me && t != null) this._show(); } }
-  state() { return { map: this.share(), target: this.target, hunters: this.hunters, near: this.near, hot: this.hot, paid: this.lines, warn: this.warn.hidden ? '' : this.warn.textContent, say: this.what.textContent }; }
+  told(list) { for (const [s, t, n] of list || []) if (n > (this.map.get(s)?.n || 0)) { this.serial = Math.max(this.serial, n); this.map.set(s, { t, n }); if (s === this.me && t != null) { this._choose(); this._show(); } } }
+  state() { return { way: this.way, run: this.run(this.me), map: this.share(), target: this.target, hunters: this.hunters, near: this.near, hot: this.hot, paid: this.lines, warn: this.warn.hidden ? '' : this.warn.textContent, say: this.what.textContent }; }
 }

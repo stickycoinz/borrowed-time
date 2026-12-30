@@ -137,6 +137,7 @@ export class InteractionManager {
     const p=this.shipLoader.portalsById.get(id),v=this.shipLoader.doorVisuals.get(id)
     if(this.pending.has(id)||!v||this.animating.has(v))return false
     if(!open&&this.occupied(p))return false
+    if(open&&this.living?.slams?.holds(id))return false   // slammed in somebody's face (Slams.js)
     const quiet=this.match?.hush,start=()=>{
       if(!quiet)this.match?.world.door(id,open)
       this.doorStates.set(id,open)
@@ -180,6 +181,7 @@ export class InteractionManager {
     }
   }
   toggleDoor(portal, playerRole) {
+    if (this.living?.slams?.holds(portal.id)) return { ok: false, message: 'It is held shut · Wait, or go round' };
     const isOpen = !!this.doorStates.get(portal.id);
     if (!isOpen && portal.locked) {
       if (portal.strong) { this.audioManager?.playLocked(); return { ok: false, message: 'An iron door · It opens by its number, or not at all' }; }   // whatever you are wearing
@@ -247,6 +249,7 @@ export class InteractionManager {
     let best = null;
     let bestScore = Infinity;
 
+    const slam = this.living?.slams?.near(player); if (slam) return slam;   // with somebody after you, before anything else
     const consider = (item, dist, worldPos) => {
       // Facing bias: objects in front of camera get lower (better) score than objects behind
       const dx = worldPos[0] - p.x;
@@ -419,6 +422,7 @@ export class InteractionManager {
     if (!target) return null;
     if (target.spot) return this.living.hiding.enter(target.spot);
 
+    if (target.kind === 'slam') return this.living.slams.slam(target);
     if (target.kind === 'ride') return this.shipLoader.ground.take(target.ride);
     if (target.kind === 'door') {
       if(this.raid&&cabinDoor(this.raid,target.portal)&&!canEnter(this.raid,target.portal))return {ok:false,message:'Hold F to pick the lock, then E to open'}

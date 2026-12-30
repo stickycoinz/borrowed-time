@@ -58,7 +58,7 @@ export class Lobby {
   show(r, me) {
     this.room = r; this.root.hidden = false;
     if (this.tree) {   // your skills, over the list: whoever comes and goes meanwhile, it stays put
-      if (this.box.querySelector('#btTreeIn')) return; const inner = el('div', { id: 'btTreeIn' }); this.box.replaceChildren(el('h2', { textContent: 'Skills' }), inner, el('div', { className: 'row' }, this.button('btnTreeBack', 'Back to the lobby', 'ls-primary-btn', () => { this.tree = false; this.show(this.room, me); }))); this.act.skills(inner); document.getElementById('btnTreeBack').focus(); return;
+      if (this.box.querySelector('#btTreeIn')) return; const inner = el('div', { id: 'btTreeIn' }); this.box.replaceChildren(el('h2', { textContent: 'Skills and powers' }), inner, el('div', { className: 'row' }, this.button('btnTreeBack', 'Back to the lobby', 'ls-primary-btn', () => { this.tree = false; this.show(this.room, me); }))); this.act.skills(inner); document.getElementById('btnTreeBack').focus(); return;
     }
     const mine = r.seats.find((s) => s.seat === me), hosting = r.host === me, link = (shell ? shell.page : (this.lan && /^(127\.|localhost$)/.test(location.hostname) ? (/^https:/.test(this.lan) ? this.lan : 'http://' + this.lan + (location.port ? ':' + location.port : '')) : location.origin) + location.pathname) + (FAIR ? '?place=fair&join=' : '?join=') + r.code, ready = r.seats.filter((s) => s.on && (s.ready || s.seat === r.host)).length;
     const list = el('ol', { id: 'btSeats' });
@@ -72,7 +72,7 @@ export class Lobby {
     const focus = document.activeElement?.id;
     this.box.replaceChildren(el('h2', { textContent: 'Play together' }), el('p', { textContent: 'Tell the others this code, or send them the link.' }), el('div', { className: 'code', id: 'btCodeShown', textContent: r.code }), copy, list, this.line = el('p', { className: 'say', textContent: this.sure ? list2 + (late.length > 1 ? ' are' : ' is') + ' not ready. Ask them to press Ready, or go without them.' : hosting ? late.length ? 'Waiting for ' + list2 + ' to press Ready.' : 'Anybody who is not ready stays behind.' : 'Your clothes are what the others will see. Change them before you join.' }),
       el('div', { className: 'row' }, hosting ? this.button('btnStart', this.sure ? 'Leave them behind' : ready > 1 ? 'Set out with ' + ready + ' players' : 'Set out alone', 'ls-primary-btn', set) : this.button('btnReady', mine?.ready ? 'Not ready after all' : 'Ready', 'ls-primary-btn', () => this.act.ready(!mine?.ready)),
-        ...(this.act.skills ? [this.button('btnSkills', 'Skills', 'ls-ghost-btn', () => { this.tree = true; this.show(this.room, me); })] : []),
+        ...(this.act.skills ? [this.button('btnSkills', 'Skills and powers', 'ls-ghost-btn', () => { this.tree = true; this.show(this.room, me); })] : []),
         this.button('btnLeave', 'Leave', 'ls-ghost-btn', () => this.act.leave())));
     if (focus) document.getElementById(focus)?.focus();
   }

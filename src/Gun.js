@@ -41,7 +41,7 @@ export class Gun {
     const L = this.L, p = this.p, td = L.takedown;
     if (L.mode !== 'live' || L.isModalOpen() || L.boarding || L.lens?.open || L.oneGlass?.busy || L.match?.pvp?.dying || L.match?.pvp?.finished || !p.anim?.bt29) return 'busy';
     if (L.force?.busy || td?.struggle || td?.dead || td?.act || td?.brig?.moving || L.tools?.changing) return 'busy';
-    if (td?.brig?.inside) return 'They took your gun'; if (p.isHiding) return 'Get out first'; if (p.isSeated) return 'Stand up first'; if (p.activeStair) return 'Not on the stairs'; if (p.dragging) return 'Put them down first';
+    if (L.tools?.powers?.choked) return 'You cannot see'; if (td?.brig?.inside) return 'They took your gun'; if (p.isHiding) return 'Get out first'; if (p.isSeated) return 'Stand up first'; if (p.activeStair) return 'Not on the stairs'; if (p.dragging) return 'Put them down first';
     return '';
   }
   /** GunFire, from the keyboard. */

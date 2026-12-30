@@ -81,6 +81,7 @@ import { LockPick } from './LockPick.js?v=20261223-wheel1';
 import {Mingle} from './Mingle.js?v=20261223-wheel1';
 import { Hunter } from './Hunter.js?v=20261223-wheel1';
 import { Tools } from './Tools.js?v=20261223-wheel1';
+import { Slams } from './Slams.js?v=20261223-wheel1';
 import { Style } from './Style.js?v=20261223-wheel1';
 import { Reception } from './Reception.js?v=20261223-wheel1';
 import { OneGlass } from './OneGlass.js?v=20261223-wheel1';
@@ -188,7 +189,8 @@ export class LivingSlice {
     this._installAudioUnlock();
     this._murmurTimer = 0;
     this._buildWorldProps();
-    this.tools = new Tools(this);   // coins, quick change, snuff (keys 1-3)
+    this.tools = new Tools(this);   // the three powers you carry (keys 1-3)
+    this.slams = new Slams(this);   // doors and gates shut in somebody's face
     this.style = new Style(this);   // clean and clever thefts pay more
     this._assignCast();
     this._buildDOM();
@@ -465,7 +467,7 @@ export class LivingSlice {
             <button id="btnStepAboard" type="button">Step aboard</button>
             <button type="button" data-tab="disguises">Wardrobe</button>
             <button type="button" data-tab="armory">Guns</button>
-            <button type="button" data-tab="briefing">Skills</button>
+            <button type="button" data-tab="briefing">Skills and powers</button>
             <button type="button" data-tab="trophies">Trophies</button>
             <button type="button" data-tab="overview">How to play</button>
             <button type="button" id="btAgain" onclick="window.__opening?.play()">Watch the opening</button>
@@ -1133,7 +1135,7 @@ export class LivingSlice {
 
   /** 'title' is the ship and the menu; the others open a page over it, the wardrobe beside you. */
   _setHideoutTab(tab) {
-    const names = { title: '', overview: 'How to play', briefing: 'Skills', disguises: 'Wardrobe', armory: 'Guns', trophies: 'Trophies', settings: 'Settings' };
+    const names = { title: '', overview: 'How to play', briefing: 'Skills and powers', disguises: 'Wardrobe', armory: 'Guns', trophies: 'Trophies', settings: 'Settings' };
     const t = names[tab] != null ? tab : 'title', d = this.dom, from = this.activeHideoutTab;
     this.activeHideoutTab = t; d.stage.dataset.page = t; this.hideout?.show(t === 'disguises');
     for (const e of d.paneOverview.children) e.hidden = e.dataset.on !== t;
@@ -1429,7 +1431,7 @@ export class LivingSlice {
       }
       this.run.seatAt = seat.at;
     }
-    this.tools.update(dt);
+    this.tools.update(dt); this.slams.update(dt);
     this.style.update(dt);
     this.hunter.update(dt);   // before the evacuation, which copies everyone's routine
     if (this.mode !== 'live') return;
