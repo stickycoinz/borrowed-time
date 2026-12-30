@@ -317,7 +317,7 @@ export class LivingSlice {
   }
 
   isModalOpen() {
-    return this.mode==='foundering' || !!this.boarding || this.pickpocket.open || this.social.open || this.safe.open || this.mode === 'staging' || this.mode === 'payout';
+    return this.mode==='foundering' || !!this.boarding || this.social.open || this.safe.open || this.mode === 'staging' || this.mode === 'payout';
   }
 
   // ---------------------------------------------------------------------------
@@ -1210,7 +1210,7 @@ export class LivingSlice {
     if (this.npcManager?.group) this.npcManager.group.visible = true;
 
     // Reset per-voyage state. The player profile is separate.
-    this.takedown?.reset?.(); this.force?.reset(); this.gun?.reset(); this.fists?.reset();
+    this.takedown?.reset?.(); this.force?.reset(); this.gun?.reset(); this.fists?.reset(); this.hands?.reset(); this.roll?.reset();
     club.resetLiving(this);
     const i=this.interaction;
     i.lootCollected.clear(); i.keysHeld.clear(); i.extractionCountdown=null;
@@ -1322,15 +1322,11 @@ export class LivingSlice {
   // ---------------------------------------------------------------------------
   handleKeyDown(e) {
     if(this.boarding)return true;
+    if(this.mode==='live'&&!e.repeat&&!this.oneGlass.busy&&(this.roll?.press(e.code)||this.hands?.press(e.code))){e.preventDefault();return true;}
     if(this.mode==='live'&&!e.repeat&&!this.oneGlass.busy&&(this.gun?.press(e.code)||this.fists?.press(e.code))){e.preventDefault();return true;}
     if(this.mode==='live'&&(e.repeat?this.oneGlass.busy&&e.code!=='Escape':this.oneGlass.press(e.code))){e.preventDefault();return true;}
     if(this.mode==='live'&&!e.repeat&&(this.evening.step.press(e.code)||this.goals.press(e.code))){e.preventDefault();return true;}
     // Active mini-game modal controls take priority
-    if (this.pickpocket.open) {
-      if (e.code === 'Space') { e.preventDefault(); this._attemptPickpocket(); return true; }
-      if (e.code === 'Escape') { e.preventDefault(); this._closePickpocket(); return true; }
-      return true;
-    }
     if (this.social.open) {
       if(e.repeat)return true;
       if (e.code === 'Escape') { e.preventDefault(); this._closeSocial(); return true; }
@@ -1833,7 +1829,7 @@ export class LivingSlice {
   }
 
   _updateContextPrompt() {
-    if (this.isModalOpen() || this.oneGlass.busy || this.player.isHiding || this.player.isSeated) {
+    if (this.isModalOpen() || this.pickpocket.open || this.oneGlass.busy || this.player.isHiding || this.player.isSeated) {
       this.dom.actionPrompt.hidden = true;
       return;
     }
@@ -1867,8 +1863,6 @@ export class LivingSlice {
   // 8. Mini-Game A: Interactive Radial Pickpocket Timing Ring
   // ---------------------------------------------------------------------------
   _openPickpocket(target) {
-    this.clearInputs?.();
-    document.exitPointerLock?.();
     const isAsh = target === this.cast.ashworth;
     const hasGloves = this.hasGear('quickfingers');
     const outfit = STAGING_OUTFITS.find(o=>o.id===this.player.anim?.currentSpec?.id)||{};
@@ -1892,7 +1886,6 @@ export class LivingSlice {
     this._updatePickpocketNeedle();
     this.dom.ppModal.hidden = false;
     this.dom.actionPrompt.hidden = true;
-    this._hideAllWorldPins();
   }
 
   _drawSweetArc() {
@@ -1908,7 +1901,7 @@ export class LivingSlice {
     // Who would see it if you pressed now: the same people Heat.js will act on.
     const w = this.lens?.observersOf?.(this.pickpocket.target) || [];
     const crew = w.find(n => ['steward', 'officer', 'guard'].includes(n.role));
-    const s = w.length ? 'Watched by ' + (crew || w[0]).name + (w.length > 1 ? ' and ' + (w.length - 1) + ' more' : '') : this.hunter?.n && this.hunter.seen ? 'Somebody has an eye on you · Back off' : 'Nobody is watching';
+    const s = w.length ? 'Watched by ' + (crew || w[0]).name + (w.length > 1 ? ' +' + (w.length - 1) : '') : this.hunter?.n && this.hunter.seen ? 'Somebody has an eye on you · Back off' : 'Nobody is watching';
     if (this.dom.ppWatch.textContent !== s) { this.dom.ppWatch.textContent = s; this.dom.ppWatch.classList.toggle('seen', s !== 'Nobody is watching'); }
     const st = this.style.preview(this.pickpocket.target, w), said = st ? st.rank + ' +' + money(st.pay) + ' · ' + st.rows.map(r => r.name).join(' · ') : 'Seen: no style pay';
     if (this.dom.ppStyle.textContent !== said) this.dom.ppStyle.textContent = said;

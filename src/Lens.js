@@ -127,7 +127,7 @@ export class Lens {
 
   live() {
     const activePhase = this.r.phase === 'live' || (this.living?.mode === 'live' && this.r.phase === 'story');
-    return activePhase && !this.r.cinema && !this.r.holdGuard && !this.living?.takedown?.busy && this.allowed();
+    return activePhase && !this.r.cinema && !this.r.holdGuard && !this.living?.takedown?.busy && !this.living?.pickpocket?.open && !this.living?.hands?.busy && this.allowed();
   }
 
   cycle(d) {

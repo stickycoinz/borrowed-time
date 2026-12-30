@@ -19,7 +19,7 @@ import { apart, coatName, unlike } from './Wardrobe.js?v=20261223-wheel1';
 import { World } from './MatchWorld.js?v=20261223-wheel1';
 import { Rivals } from './Rivals.js?v=20261223-wheel1';
 
-const DECK = FAIR ? Object.keys(FLOORS) : ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], ACT = [null, 'Down', 'Struggle', 'Stagger', 'Search', 'SearchLow', 'Punch', 'Rise', 'GetUp', 'Crouch', 'Jab', 'Heavy', 'Shove', 'HitHead', 'Reel'];
+const DECK = FAIR ? Object.keys(FLOORS) : ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], ACT = [null, 'Down', 'Struggle', 'Stagger', 'Search', 'SearchLow', 'Punch', 'Rise', 'GetUp', 'Crouch', 'Jab', 'Heavy', 'Shove', 'HitHead', 'Reel', 'Roll'];
 const POSE_MS = 66, PEOPLE_MS = 100, ALL_MS = 2000, BEHIND = 110, BEHIND_CROWD = 200, FAR = 150, ME = 26, ONE = 11;
 const HID = 1, SAT = 2, LOW = 4, LIFT = 8, AWAY = 16, STAIR = 32, FISTS = 64, READY = 128;
 const START = FAIR ? GROUNDS : [['D', 0.1, 7.6], ['C', -1.2, 8.4], ['B', -3.1, 6], ['A', -1.5, 5.2], ['D', -7.3, 19.5], ['C', -7.3, -25.4], ['B', 6.9, 12], ['A', -7.9, -10], ['D', -3.9, -5.2]];

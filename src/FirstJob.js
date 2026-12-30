@@ -11,7 +11,7 @@ const STORE = 'bt.first', BLEND = 2, LAST = 14, FIRE = 480;
 const read = () => { try { return localStorage.getItem(STORE); } catch { return null; } }, write = (v) => { try { localStorage.setItem(STORE, v); } catch { /* private window */ } };
 // "Hold E" and "press Space" are written with the usual keys: Keys.js puts yours in. Anything else asks keyFor.
 const over = (j) => j.stage === 'done' || j.stage === 'lost', cap = (s) => s.replace(/^./, (c) => c.toUpperCase());
-const LIFT = () => 'Get behind them and hold E, then choose Lift. Press Space when the needle is in the gold.';
+const LIFT = () => 'Get behind them and press F. Press F again when the needle is in the gold.';
 
 /** A crewman other than the steward with an eye on you, when you are standing at the box. */
 const watched = (L) => (L._canInteractSafe() ? L.reception.watchers().find((n) => n !== L.reception.clerk) : null);
@@ -60,7 +60,7 @@ export class FirstJob {
       : r.leadTriggered || r.jobs?.some((j) => ['known', 'key'].includes(j.stage)) ? null : out('Your next target is on the way', 'Until then, steal something, or hold Space in a group to blend in.');
     const far = /^(.*?), (above|below)$/.exec(say);
     if (far) return out('Go to ' + far[1].replace(/^Lower/, 'the Lower').replace(/^Boat/, 'the Boat'), 'Your target is ' + far[2] + ' you. The stairs are on the plan, and ' + keyFor('KeyM') + ' opens it.');
-    if (say === 'Very close') return out('Your target is one of these people', 'Match the picture. Get behind them and hold E for the knife. Kill a passer-by and you lose the contract.');
+    if (say === 'Very close') return out('Your target is one of these people', 'Match the picture. Get behind them and press V for the knife. Kill a passer-by and you lose the contract.');
     return /^(Close|Not far|A long way off)$/.test(say) ? out('Follow the ring to your target', 'Walk like everybody else. Somebody is looking for you too.') : out('Go to ' + say.replace(/^The /, 'the '), 'That is where your target is.');
   }
 }

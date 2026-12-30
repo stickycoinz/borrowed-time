@@ -9,21 +9,21 @@ const STORE = 'bt.controls.1';
 export const GROUPS = [
   ['Moving', [
     ['KeyW', 'Forward', ['KeyW']], ['KeyS', 'Back', ['KeyS']], ['KeyA', 'Left', ['KeyA']], ['KeyD', 'Right', ['KeyD']],
-    ['ShiftLeft', 'Run', ['ShiftLeft', 'ShiftRight']], ['KeyC', 'Crouch', ['KeyC']], ['Space', 'Walk slowly and blend in, or stop the needle. In a fight: step out of the way', ['Space']],
+    ['ShiftLeft', 'Run', ['ShiftLeft', 'ShiftRight']], ['KeyC', 'Crouch', ['KeyC']], ['Space', 'Walk slowly and blend in, or stop the needle. In a fight: step out of the way. Running, or with a gun on you: roll', ['Space']], ['Roll', 'Roll', ['Mouse4']],
   ]],
   ['Looking', [
     ['KeyQ', 'Look over the other shoulder', ['KeyQ']], ['AltLeft', 'Look round without turning', ['AltLeft', 'AltRight']],
     ['ArrowLeft', 'Look left', ['ArrowLeft']], ['ArrowRight', 'Look right', ['ArrowRight']], ['ArrowUp', 'Look up', ['ArrowUp']], ['ArrowDown', 'Look down', ['ArrowDown']],
   ]],
   ['People and things', [
-    ['KeyE', 'Talk, take, open, hide, board. Hold: more with a person', ['KeyE']], ['KeyF', 'Hold: pick a lock, drag a body', ['KeyF']],
+    ['KeyE', 'Talk, take, open, hide, board. Hold: more with a person', ['KeyE']], ['KeyF', 'Pick a pocket, search a body. Hold: pick a lock', ['KeyF']],
     ['KeyZ', 'Hide a body you are dragging', ['KeyZ']], ['KeyB', 'Follow somebody', ['KeyB']], ['KeyL', 'Sit down', ['KeyL']], ['KeyT', 'Talk at the table', ['KeyT']],
     ['Digit1', 'First power, or first answer', ['Digit1']], ['Digit2', 'Second power, or second answer', ['Digit2']], ['Digit3', 'Third power, or third answer', ['Digit3']],
     ['KeyY', 'Swap your goal', ['KeyY']], ['KeyX', 'Shove somebody away. In the water: give up', ['KeyX']],
   ]],
-  ['Fighting', [['GunAim', 'Hold: draw and aim', ['Mouse2', 'KeyG']], ['GunFire', 'Punch. Hold: a heavy one. While aiming: fire', ['Mouse0']], ['Guard', 'Hold: put your fists up', ['KeyR', 'Mouse3']]]],
+  ['Fighting', [['Kill', 'Kill, up close', ['KeyV']], ['GunAim', 'Hold: draw and aim', ['Mouse2', 'KeyG']], ['GunFire', 'Punch. Hold: a heavy one. While aiming: fire', ['Mouse0']], ['Guard', 'Hold: put your fists up', ['KeyR', 'Mouse3']]]],
   ['The screen', [
-    ['KeyJ', 'Notes', ['KeyJ']], ['KeyM', 'Deck plan', ['KeyM']], ['KeyV', 'Mute', ['KeyV']], ['KeyH', 'Hide the screen', ['KeyH']],
+    ['KeyJ', 'Notes', ['KeyJ']], ['KeyM', 'Deck plan', ['KeyM']], ['KeyV', 'Mute', ['KeyN']], ['KeyH', 'Hide the screen', ['KeyH']],
     ['Enter', 'Step aboard, from the menu', ['Enter']], ['Escape', 'This menu, or go back', ['Escape']],
   ]],
 ];
@@ -43,6 +43,7 @@ export const onChange = (f) => { changed.add(f); };
   let o; try { o = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch { /* start with the usual keys */ }
   if (!o || typeof o !== 'object') return;
   prefs.invertY = o.invertY === true; prefs.invertX = o.invertX === true; if (o.look >= 0.2 && o.look <= 3) prefs.look = +o.look;
+  if (o.binds && !o.binds.Kill && o.binds.KeyV?.[0] === 'KeyV' && !Object.values(o.binds).flat().includes('KeyN')) o.binds.KeyV = ['KeyN', o.binds.KeyV[1] || ''];   // the sound moved to N when V became the knife
   for (const id of ACTIONS.keys()) { const b = o.binds?.[id]; if (!b) { const taken = Object.values(o.binds || {}).flat(); prefs.binds[id] = prefs.binds[id].map((k) => (taken.includes(k) ? '' : k)); }   // a new action never takes a key you had given to something else
     if (Array.isArray(b)) prefs.binds[id] = [0, 1].map((i) => (typeof b[i] === 'string' && !KEPT.test(b[i]) ? b[i].slice(0, 24) : '')); }
 })();
@@ -107,6 +108,7 @@ window.addEventListener('blur', () => { for (const [code, id] of held) if (code.
 // ---------------------------------------------------------------- what is written on the screen
 const TOKEN = { Space: 'Space', SPACE: 'Space', Shift: 'ShiftLeft', Alt: 'AltLeft', Esc: 'Escape', Enter: 'Enter', 1: 'Digit1', 2: 'Digit2', 3: 'Digit3' };
 for (const id of ACTIONS.keys()) if (id.startsWith('Key')) TOKEN[id.slice(3)] = id;
+TOKEN.V = 'Kill'; TOKEN.N = 'KeyV';   // the knife has V, and the sound has N
 const SHOWN = new Set(Object.values(TOKEN)), T = "(Space|SPACE|Shift|Alt|Esc|Enter|[A-Z](?![A-Za-z'’]))";
 const PROSE = new RegExp("\\b([Hh]old|HOLD|[Tt]ap|TAP|[Pp]ress|PRESS)(\\s+)" + T + "(?:( and | or | ?/ ?)" + T + ")?", 'g'), RAW = new RegExp("(^|\\s{2,}|· )" + T + "(?=\\s{2,})", 'g'), TO = new RegExp("(^|[ (])" + T + "(?= to [a-z])", 'g'), BOX = new RegExp('([(\\[])' + T + '(?=[)\\]])', 'g'), CAP = new RegExp('^((?:Hold |Tap )?)(' + T.slice(1, -1) + '|[123])$');
 const put = (t) => (TOKEN[t] ? keyFor(TOKEN[t]) : t);

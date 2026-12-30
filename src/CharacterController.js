@@ -232,7 +232,7 @@ export class CharacterController {
       this.modelSlot.rotation.y = this.facing;
     }
 
-    const footstep = this.anim.update(dt, this.speed, this.isCrouching, this.isRunning, turnRate);
+    const footstep = this.rolling && this.anim.actBT29(dt, 'Roll') ? false : this.anim.update(dt, this.speed, this.isCrouching, this.isRunning, turnRate);
     if (footstep && audioManager) {
       const {surface}=zone(this.currentDeck,this.currentRoom,this.activeStair,this.inLift);
       const intensity = this.isRunning ? 1.0 : (this.isCrouching ? 0.35 : 0.65);

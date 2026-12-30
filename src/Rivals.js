@@ -162,7 +162,7 @@ export class Rivals {
     const L = this.L, p = L.player, r = L.run, d = this.dying, td = L.takedown, [x, y, z, h, deck] = this.M.again();
     if (d.robbed) { r.haul = 0; L._updateLiveHudText?.(); }
     L.force?._rise('me', true); if (td) { td._lockBrig(false); Object.assign(td.brig, { inside: false, moving: false, guard: null }); td.gun = td.dead = null; td.marked = null; }
-    L.heat?.reset?.(); L.heat?.forget?.(); L.gun?.reset(); L.fists?.reset(); const b29 = p.anim?.bt29, up = () => { if (b29) { b29.act = null; b29.update(2, 0); } }; up();
+    L.heat?.reset?.(); L.heat?.forget?.(); L.gun?.reset(); L.fists?.reset(); L.hands?.reset(); L.roll?.reset(); const b29 = p.anim?.bt29, up = () => { if (b29) { b29.act = null; b29.update(2, 0); } }; up();
     try { await td?.teleport?.(x, y, z, h, deck); } catch (e) { console.warn('[Rivals] coming back', e); }
     if (this.dying !== d || this.finished) return;
     if (L.force) L.force.overside = false; p.modelSlot.visible = true; up(); this.dying = null; this.safeUntil = performance.now() + SAFE * 1000; L.heat._calm = 10; this.fall.classList.remove('on'); this.M.net.ev('p.back', {});
@@ -171,7 +171,7 @@ export class Rivals {
   /** F, beside the body of one of the others. */
   reach(p) {
     const s = this.sick, h = s?.told ? this.list.get(s.by) : null; if (h && this.hidden(h) && !h.dead && h.n.deck === p.currentDeck && flat(h.n.pos, p.position) < DRAG && Math.abs(h.n.pos.y - p.position.y) < 1.5) return { say: 'Drag them out', go: () => { this.L.audio?.playPickpocket?.(true); this.to(s.by, 'v.out'); } };
-    for (const v of this.list.values()) if (v.dead && !v.gone && !v.body.open && v.n.deck === p.currentDeck && flat(v.n.pos, p.position) < 1.7) return { say: 'Search the body', go: () => { const seen = this.L.lens?.observersOf?.(v.n) || []; if (seen.length) this.L.heat.theft(seen); this.M.net.ev('p.rob', { s: v.seat }); } };
+    for (const v of this.list.values()) if (v.dead && !v.gone && !v.body.open && v.n.deck === p.currentDeck && flat(v.n.pos, p.position) < 2) return { say: 'Search the body', body: v.n, go: () => { const seen = this.L.lens?.observersOf?.(v.n) || []; if (seen.length) this.L.heat.theft(seen); this.M.net.ev('p.rob', { s: v.seat }); } };
     return null;
   }
 

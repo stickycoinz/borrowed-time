@@ -636,7 +636,7 @@ body.td-busy #arPrompt,body.td-busy #lsActionPrompt{display:none!important}
       n.facing = n.model.rotation.y = Math.atan2(p.position.x - n.pos.x, p.position.z - n.pos.z);
       g.aim += dt;
       this._aimPose(n, smooth(g.aim / 0.4));
-      if (g.aim >= AIM_SECS) this._shot(n);
+      if (g.aim >= AIM_SECS) { if (this.L.roll?.slip()) { g.aim = -0.7; n.bt29?.pistol?.fire(); this._gunshot(this.L.audio); this._toast('He missed · Get out of his sight'); } else this._shot(n); }
       return;
     }
     g.aim = Math.max(0, g.aim - dt * 2);

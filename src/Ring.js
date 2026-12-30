@@ -32,7 +32,7 @@ export class Ring {
   }
   spend(x) { this.breath = Math.max(0, this.breath - x); this.rest = 0.55; if (this.breath < 0.08) this.winded = true; }
   /** Out of the way still? You may go as soon as the fist is drawn back; another player gives you less. */
-  slip(ms = CLEAR) { return performance.now() - (this.went || -1e9) < ms; }
+  slip(ms = CLEAR) { return performance.now() - (this.went || -1e9) < ms || !!this.L.roll?.slip(); }
 
   // ---------------------------------------------------------------- your feet
   /** The blend-in key. True when it was a step out of the way. */

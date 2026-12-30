@@ -2,6 +2,8 @@ import './Keys.js?v=20261223-wheel1';
 import { Settings } from './Settings.js?v=20261223-wheel1';
 import { Gun } from './Gun.js?v=20261223-wheel1';
 import { Fists } from './Fists.js?v=20261223-wheel1';
+import { Hands } from './Hands.js?v=20261223-wheel1';
+import { Roll } from './Roll.js?v=20261223-wheel1';
 import { Blows } from './Blows.js?v=20261223-wheel1';
 import { installRetarget, everybody } from './BT29.js?v=20261223-wheel1';
 import { makeBodies } from './FarBody.js?v=20261223-wheel1';
@@ -274,7 +276,7 @@ async function boot() {
       document.getElementById('arHud').hidden=true
       tpCam.update(.05,player,keys);shipLoader.refreshLights(player.position,player.currentDeck);drawRaid=panel(raid,clearAllInputs,camera);
       living = new LivingSlice({ scene, camera, tpCam, player, npcManager, interaction, hud, audio, raid, shipLoader, clearInputs: clearAllInputs });
-      living.force = new Force(living); living.gun = new Gun(living); living.blows = new Blows(living); living.fists = new Fists(living); living.takedown = new Takedown(living, { teleport: (x,y,z,h,d)=>window.__BT_DEBUG__?.teleport?.(x,y,z,h,d) });
+      living.force = new Force(living); living.gun = new Gun(living); living.blows = new Blows(living); living.fists = new Fists(living); living.hands = new Hands(living); living.roll = new Roll(living); living.takedown = new Takedown(living, { teleport: (x,y,z,h,d)=>window.__BT_DEBUG__?.teleport?.(x,y,z,h,d) });
       tilt = living.tilt = createTilt({ shipLoader, camera, renderer, audio, npcs: () => npcManager?.npcs });
       if (FAIR) installFair({ living, shipLoader, lighting, npcManager, player, hud, tpCam, scene, camera, fx });
       interaction.living=living;living.ocean=lighting.ocean;living.lighting=lighting;
@@ -524,7 +526,7 @@ const perfActors = () => npcManager.npcs.map((n) => ({
     ref: n,
   }));
 function stepSim(dt) {
-  const held=living?.watch?.pre(dt)||living?.takedown?.pre(dt,keys)||living?.oneGlass?.pre(dt)||living?.fists?.pre(dt,keys)||living?.gun?.pre(dt,keys)
+  const held=living?.watch?.pre(dt)||living?.takedown?.pre(dt,keys)||living?.oneGlass?.pre(dt)||living?.roll?.pre(dt)||living?.hands?.pre(dt,keys)||living?.fists?.pre(dt,keys)||living?.gun?.pre(dt,keys)
   if(!held&&!living?.tools?.pre(dt,keys)&&!storyPose(dt)&&!(raid?.phase==='live'&&raid.cross?.prepare(dt,keys,tpCam.getSteeringYaw()))&&!living?.mingle?.prepare(dt,keys))player.update(dt, keys, tpCam.getSteeringYaw(), interaction.lift, audio);
   departures(raid,dt,keys);interaction.update(dt, player, npcManager, tpCam.getForwardXZ());
   if(raid?.holdGuard||living?.watch?.on||living?.oneGlass?.owns||living?.fists?.ring.on&&interaction.nearestPrompt?.npc!==living.fists.ring.on)interaction.nearestPrompt=null
@@ -537,7 +539,7 @@ function stepSim(dt) {
   if (propPlacer) propPlacer.setActiveDeck(player.currentDeck);
   lens?.afterStep();
   tpCam.update(dt, player, keys);living?.watch?.after();
-  hands(raid,camera);dragPose(player);living?.force?.camera(camera);living?.takedown?.camera?.(camera,dt);if(living?.gun){living.gun.camera(camera);living.gun.after(dt);living.fists.card();living.blows.after(dt,camera)}
+  hands(raid,camera);dragPose(player);living?.force?.camera(camera);living?.takedown?.camera?.(camera,dt);if(living?.gun){living.gun.camera(camera);living.gun.after(dt);living.roll.after(dt);living.fists.card();living.blows.after(dt,camera)}
   // Keep the shoulder view clear when a passerby crosses the camera boom.
   const eye=player.position.clone();eye.y+=1.4
   const line=camera.position.clone().sub(eye),den=Math.max(.001,line.lengthSq())

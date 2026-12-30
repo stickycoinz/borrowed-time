@@ -1,6 +1,6 @@
 // Borrowed Time · YOUR GUN. Hold to draw it and aim, press to fire.
 //
-//   You stand still while it is up, and it takes a moment to level. A shot goes where the ring points, as far as that gun carries, and not through walls.
+//   You can only walk slowly while it is up, and it takes a moment to level. A shot goes where the ring points, as far as that gun carries, and not through walls.
 //   Whoever is hit dies. Every gun but the quiet one is heard all over that part of the deck: people turn, and the crew come for you.
 //   In a match the page of the player who was hit decides whether they were (for a guest, the page that runs the ship), as with a knife (Force.js).
 import { THREE as T } from './three.js?v=20261223-wheel1';
@@ -19,7 +19,7 @@ export const GUNS = {
 };
 export const STARTER = 'WEAPON_DERRINGER';
 export const gunWords = (g) => g.shots + ' shots a voyage · Good to ' + g.far + ' metres' + (g.quiet ? ' · Only people close by hear it' : ' · Loud');
-const ARMED_IN = 9, HEARD = 20, QUIET = 4, CREW = ['steward', 'officer', 'guard'], V = T.Vector3, UP = new V(0, 1, 0);
+const WALK = 1.25, ARMED_IN = 9, HEARD = 20, QUIET = 4, CREW = ['steward', 'officer', 'guard'], V = T.Vector3, UP = new V(0, 1, 0);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, r2 = (x) => Math.round(x * 100) / 100;
 
 export class Gun {
@@ -41,7 +41,7 @@ export class Gun {
     const L = this.L, p = this.p, td = L.takedown;
     if (L.mode !== 'live' || L.isModalOpen() || L.boarding || L.lens?.open || L.oneGlass?.busy || L.match?.pvp?.dying || L.match?.pvp?.finished || !p.anim?.bt29) return 'busy';
     if (L.force?.busy || td?.struggle || td?.dead || td?.act || td?.brig?.moving || L.tools?.changing) return 'busy';
-    if (L.tools?.powers?.choked) return 'You cannot see'; if (td?.brig?.inside) return 'They took your gun'; if (p.isHiding) return 'Get out first'; if (p.isSeated) return 'Stand up first'; if (p.activeStair) return 'Not on the stairs'; if (p.dragging) return 'Put them down first';
+    if (L.tools?.powers?.choked) return 'You cannot see'; if (td?.brig?.inside) return 'They took your gun'; if (p.isHiding) return 'Get out first'; if (p.isSeated) return 'Stand up first'; if (p.activeStair) return 'Not on the stairs'; if (L.roll?.on || L.hands?.busy) return 'busy'; if (p.dragging) return 'Put them down first';
     return '';
   }
   /** GunFire, from the keyboard. */
@@ -57,21 +57,22 @@ export class Gun {
     const want = !!keys.GunAim && !this.block(); if (want !== this.on) { this.on = want; this._tell(); if (want) { this.seenOut = 0; this.p.velocity?.set(0, 0, 0); } }
     const tc = this.L.tpCam; if (tc) tc.baseShoulderOffset = want ? 0.6 : 0.42;   // a step further out while it is up, so you see the gun and whoever is in front of it
     this.cool = Math.max(0, this.cool - dt); this.f = Math.max(0, Math.min(1, this.f + dt / (want ? this.spec.draw : -0.3)));
-    if (!want) return false; const p = this.p; p.velocity?.set(0, 0, 0); p.speed = 0; p.isRunning = false; p.isCrouching = false; p.anim?.update?.(dt, 0, false, false, 0); return true;
+    this.dt = dt; if (!want) return false; const p = this.p, was = p.autoSpeed, face = p.facing; p.autoSpeed = WALK;
+    p.update(dt, { KeyW: keys.KeyW, KeyA: keys.KeyA, KeyS: keys.KeyS, KeyD: keys.KeyD }, tc?.yaw ?? 0, this.L.interaction?.lift, this.L.audio); p.autoSpeed = was; p.facing = p.modelSlot.rotation.y = face; return true;   // a slow walk, whichever way, with your eyes where they were
   }
 
   /** After the camera has settled: turn to where it looks, bring it in close, and find who the ring is on. */
   camera(cam) {
-    const L = this.L, p = this.p, k = ease(this.f), A = p.anim?.bt29, dt = 1 / 60;
-    this.kick *= 0.86; const base = this.fov0 ??= cam.fov, fov = base - 14 * k; if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    const L = this.L, p = this.p, k = ease(this.f), A = p.anim?.bt29, dt = this.dt || 1 / 60;
+    this.kick *= Math.pow(0.86, dt * 60); const base = this.fov0 ??= cam.fov, fov = base - 14 * k; if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); }
     if (this.on && this.block()) { this.on = false; this._tell(); }
     this.ui.classList.toggle('up', this.on && k > 0.5); if (!this.f && !this.was) return; this.was = this.f > 0;
     if (A) pistolOf(A).hold(this.id);
     if (!this.on) { if (A?.pistol) A.pistol.aim(k, this.pitch); return; }
     const d = cam.getWorldDirection(new V()), eye = cam.position.clone(); this.target = this._find(eye, d); const chest = p.position.clone(); chest.y += 1.42;
     const to = this.target ? this.target.at.clone() : eye.clone().addScaledVector(d, Math.max(6, this.spec.far)), yaw = Math.atan2(to.x - chest.x, to.z - chest.z); let turn = yaw - p.facing; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    p.facing += turn * 0.3; p.modelSlot.rotation.y = p.facing; this.pitch = Math.max(-0.7, Math.min(0.7, Math.atan2(to.y - chest.y, Math.hypot(to.x - chest.x, to.z - chest.z))));
-    A.pistol.aim(k, this.pitch + this.kick);
+    p.facing += turn * (1 - Math.exp(-dt * 24)); p.modelSlot.rotation.y = p.facing; this.pitch = Math.max(-0.7, Math.min(0.7, Math.atan2(to.y - chest.y, Math.hypot(to.x - chest.x, to.z - chest.z))));
+    const v = p.velocity || { x: 0, z: 0 }; A.pistol.aim(k, this.pitch + this.kick, L.fists?.ring.legs(A, p.modelSlot, p.facing, v.x, v.z, dt) || 0);
     if (this.eager && this.f >= 0.97 && this.cool <= 0) { const late = performance.now() - this.eager; this.eager = 0; if (late < 700) this.press('GunFire'); }
     this.ui.classList.toggle('hit', !!this.target && !this.target.no); this.ui.classList.toggle('no', !!this.target?.no); const n = this.shotsLeft; this.say.textContent = this.target?.no || (n ? n + (n === 1 ? ' shot left' : ' shots left') : 'Empty');
     const t = performance.now(); if (t - (this.told2 || 0) > 180) { this.told2 = t; this._tell(); }
@@ -114,10 +115,10 @@ export class Gun {
   }
   /** Who will know it was you: everybody near for a loud one, whoever is looking for a quiet one. */
   _seen(n) { const L = this.L, p = this.p, S = GUNS[this.id]; if (!S.quiet) return L.npcManager.npcs.filter((o) => o !== n && o.remote == null && !o.down && !o.dead && !o.stashed && o.deck === p.currentDeck && o.pos.distanceTo(p.position) < 14 && L.raid.c.sight(o.deck, { x: o.pos.x, y: o.pos.y + 1.45, z: o.pos.z }, { x: p.position.x, y: p.position.y + 1.45, z: p.position.z }, 0.02) === 1); return L.takedown._witnesses(n || {}).filter((o) => o.remote == null); }
-  _noise(n, seen = this._seen(n)) {
-    const L = this.L, S = this.spec, crew = seen.filter((w) => CREW.includes(w.role)); if (S.quiet && !seen.length) { L.hud?.showToast?.(n ? 'They are dead · Nobody heard' : 'You missed · Nobody heard'); return; }
+  _noise(n, seen = this._seen(n), over = false) {
+    const L = this.L, S = this.spec, crew = seen.filter((w) => CREW.includes(w.role)); if (S.quiet && !seen.length) { L.hud?.showToast?.(n ? 'They are dead · Nobody heard' : (over ? 'They rolled clear' : 'You missed') + ' · Nobody heard'); return; }
     crew.slice(0, 3).forEach((w) => L.heat?.remember?.(w)); L.heat?.add?.(crew.length ? 100 : seen.length ? 75 : 45); if (crew.length && n) this.armed ??= ARMED_IN;
-    L.hud?.showToast?.((n ? 'They are dead' : 'You missed') + ' · ' + (crew.length ? 'The crew saw you. Run' : seen.length ? (seen[0].name || 'Somebody') + ' saw you' : 'Everybody heard that. Get away'));
+    L.hud?.showToast?.((n ? 'They are dead' : over ? 'They rolled clear' : 'You missed') + ' · ' + (crew.length ? 'The crew saw you. Run' : seen.length ? (seen[0].name || 'Somebody') + ' saw you' : 'Everybody heard that. Get away'));
   }
 
   // ---------------------------------------------------------------- on every page
@@ -126,16 +127,16 @@ export class Gun {
     if (k === 'p.aim') { if (from !== M.me && r) this.others.set(from, { n: r.n, f: this.others.get(from)?.f || 0, on: !!d.on, g: GUNS[d.g] ? d.g : STARTER, p: Math.max(-0.8, Math.min(0.8, +d.p || 0)), k: 0 }); return; }
     if (k === 'p.shot') { if (GUNS[d.g] && Array.isArray(d.at)) this.bang(from, d); return; }
     if (k === 'v.shot') return this._judge(from, d);
-    if (k === 'v.miss') { if (this.waiting) { const w = this.waiting; this.waiting = null; this._noise(null, w.seen); } return; }
+    if (k === 'v.miss') { if (this.waiting) { const w = this.waiting; this.waiting = null; this._noise(null, w.seen, !!d.r); } return; }
     if (k === 'p.hit' && (d.s != null ? d.s === from : from === M.net.host)) this.hit(d.by, d);
   }
   _judge(from, d) {
-    const M = this.match, L = this.L, no = (why) => { this.refused++; this.why = why; if (from === M.me) this.heard(from, 'v.miss', {}); else M.net.ev('v.miss', {}, from); }, S = GUNS[d?.g], r = M.rivals.get(from), now = performance.now();
+    const M = this.match, L = this.L, no = (why) => { this.refused++; this.why = why; if (from === M.me) this.heard(from, 'v.miss', {}); else M.net.ev('v.miss', { r: why === 'rolled' ? 1 : 0 }, from); }, S = GUNS[d?.g], r = M.rivals.get(from), now = performance.now();
     if (!S || r && (r.dead || r.done || r.left)) return no('gone');
     const log = (this.tally ||= new Map()).get(from) || []; if (from !== M.me && (log.length >= 7 || now - (log.at(-1) || -1e9) < 350)) return no('too many');
     const last = r?.n.buf.at(-1), by = from === M.me ? { deck: this.p.currentDeck, pos: this.p.position } : last && { deck: last.deck, pos: last }; if (!by) return no('where');
     let him, deck, y;
-    if (d.s != null) { const p = this.p; if (d.s !== M.me || M.pvp.finished || M.pvp.dying || M.pvp.safe || L.mode !== 'live' || L.boarding || p.isHiding || p.activeStair || L.force?.mine) return no('cannot'); him = p.position; deck = p.currentDeck; }
+    if (d.s != null) { const p = this.p; if (d.s !== M.me || M.pvp.finished || M.pvp.dying || M.pvp.safe || L.mode !== 'live' || L.boarding || p.isHiding || p.activeStair || L.force?.mine) return no('cannot'); if (L.roll?.slip()) { L.hud?.showToast?.('The shot went over you'); return no('rolled'); } him = p.position; deck = p.currentDeck; }
     else { const n = M.world.npc(d.n); if (!n || n.dead || n.stashed || n.taken || n.flight || L.evening?.step.of(n)?.immune?.(n)) return no('npc'); him = n.pos; deck = n.deck; }
     if (by.deck !== deck || flat(by.pos, him) > S.far + 2.5) return no('far');
     const eye = (q) => ({ x: q.x, y: q.y + 1.4, z: q.z }); if (L.raid.c.sight(deck, eye(by.pos), eye(him), 0.02) !== 1 && L.raid.c.sight(deck, { x: d.at[0], y: d.at[1] + 1.4, z: d.at[2] }, eye(him), 0.02) !== 1) return no('wall');
@@ -144,7 +145,7 @@ export class Gun {
   /** The flash and the noise. */
   bang(from, d) {
     const L = this.L, M = this.match, mine = !M || from === M.me, p = this.p, S = GUNS[d.g], o = this.others.get(from), actor = mine ? p.anim?.bt29 : M.rivals.get(from)?.n.bt29, at = new V(...d.at), far = at.distanceTo(p.position);
-    if (actor && (mine || d.d === p.currentDeck)) { const g = pistolOf(actor); g.hold(d.g); g.fire(S.quiet ? 0.05 : 0.09); if (o) { o.k = 0.32; o.f = 1; } }
+    if (actor && (mine || d.d === p.currentDeck)) { const g = pistolOf(actor); g.hold(d.g); g.fire(S.quiet ? 0.05 : 0.09); const m = g.gun.muzzle; if (m && L.blows) { const v = m.getWorldPosition(new V()), f = m.getWorldPosition(new V()).sub(g.hand.getWorldPosition(new V())).normalize(); L.blows.puff(v.addScaledVector(f, 0.08), f.multiplyScalar(0.7), { size: 0.8, color: 0xb9b6ae, n: S.quiet ? 4 : 9 }); } if (o) { o.k = 0.32; o.f = 1; } }
     const same = d.d === p.currentDeck, loud = mine ? 1 : same ? Math.max(0, 1 - far / (S.quiet ? 9 : 55)) : S.quiet || far > 30 ? 0 : 0.12; if (loud > 0) this._sound(loud, S.quiet, same ? far : 40);
     // People turn towards it, on the page that moves them.
     for (const n of L.npcManager.npcs) if (n.remote == null && !n.puppet && !n.down && !n.dead && !n.stashed && n.deck === d.d && n.pos.distanceTo(at) < (S.quiet ? QUIET : HEARD)) { n.waitTimer = Math.max(n.waitTimer || 0, 2.2 + Math.random()); if (!n.seated && !n.taken) n.facing = n.model.rotation.y = Math.atan2(at.x - n.pos.x, at.z - n.pos.z); }
@@ -167,7 +168,9 @@ export class Gun {
     if (this.waiting && performance.now() - this.waiting.t > 2500) { const w = this.waiting; this.waiting = null; this._noise(null, w.seen); }
     for (const [seat, o] of this.others) {
       const r = this.match?.rivals.get(seat), a = o.n.bt29; if (!r || !a) { this.others.delete(seat); continue; } const on = o.on && !r.dead && !r.done && !r.left;
-      o.f = Math.max(0, Math.min(1, o.f + dt / (on ? 0.32 : -0.3))); o.k *= 0.86; if (!o.f && !o.up) continue; o.up = o.f > 0; const g = pistolOf(a); g.hold(o.g); g.aim(ease(o.f), o.p + o.k);
+      o.f = Math.max(0, Math.min(1, o.f + dt / (on ? 0.32 : -0.3))); o.k *= Math.pow(0.86, dt * 60); if (!o.f && !o.up) continue; o.up = o.f > 0; const g = pistolOf(a); g.hold(o.g);
+      const n = o.n, w = o.w ||= { x: n.pos.x, z: n.pos.z, vx: 0, vz: 0 }, q = Math.min(1, dt * 12); if (dt > 0) { w.vx += ((n.pos.x - w.x) / dt - w.vx) * q; w.vz += ((n.pos.z - w.z) / dt - w.vz) * q; } w.x = n.pos.x; w.z = n.pos.z;
+      g.aim(ease(o.f), o.p + o.k, on && !n.act && !n.down && !n.taken && !n.squared && this.L.fists?.ring.legs(a, n.model, n.facing, w.vx, w.vz, dt) || 0);
     }
   }
   _sound(v, quiet, far) {

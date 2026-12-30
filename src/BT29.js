@@ -40,6 +40,7 @@ Object.assign(EXTRA, {
   Jab: [MX + 'ual1_core.glb', 'Punch_Jab', {}],
   Down: [MX + 'ual1_core.glb', 'Death01', {}],                  // knocked down: falls and stays on the floor
   GetUp: [MX + 'ual2_core.glb', 'LayToIdle', {}],
+  Roll: [MX + 'ual1_core.glb', 'Roll', {}],
   Rise: [MX + 'ual1_core.glb', 'Sitting_Exit', {}],             // standing up from a chair
   Struggle: [MX + 'ual1_core.glb', 'Push_Loop', { lockXZ: true }],
   Stagger: [MX + 'ual1_core.glb', 'Hit_Chest', {}], // flinch after you break free (UAL2 Hit_Knockback ends on the floor)
@@ -50,8 +51,8 @@ Object.assign(EXTRA, {
   Reel: [MX + 'ReceivingAnUppercut.glb', null, { from: 0.12, maxDur: 1.5, travel: true }],
 });
 export const SIT_LOOPS = ['SitRest', 'SitCards', 'SitTalk', 'SitType'];
-export const ACTS = ['Search', 'SearchLow', 'Punch', 'Down', 'GetUp', 'Rise', 'Struggle', 'Stagger', 'Jab', 'Heavy', 'Shove', 'HitHead', 'Reel'];
-const ONCE = ['Punch', 'Jab', 'Down', 'GetUp', 'Rise', 'Stagger', 'Heavy', 'Shove', 'HitHead', 'Reel'];
+export const ACTS = ['Search', 'SearchLow', 'Punch', 'Down', 'GetUp', 'Rise', 'Struggle', 'Stagger', 'Jab', 'Heavy', 'Shove', 'HitHead', 'Reel', 'Roll'];
+const ONCE = ['Punch', 'Jab', 'Down', 'GetUp', 'Rise', 'Stagger', 'Heavy', 'Shove', 'HitHead', 'Reel', 'Roll'];
 
 /**
  * Build 29 characters (BT-29-Grok-Handoff): four approved Mixamo characters (65 joints, clips
@@ -424,6 +425,7 @@ export class BT29Actor {
     this.w = { Idle: 1, Walk: 0, Run: 0, Crouch: 0, Sit: 0 };
     for (const k of ['CrouchIdle', 'CrouchWalk', ...SIT_LOOPS, ...ACTS]) if (this.a[k]) this.w[k] = 0;
     for (const k of ONCE) if (this.a[k]) { this.a[k].setLoop(THREE.LoopOnce, 1); this.a[k].clampWhenFinished = true; }
+    if (this.a.Roll) this.a.Roll.timeScale = this.a.Roll.getClip().duration / 0.98;   // Roll.js
     this.act = null;
     // Idle and seated loops start at a random point so a crowd doesn't breathe in step.
     for (const k of ['Idle', ...SIT_LOOPS]) if (this.a[k]) this.a[k].time = Math.random() * this.a[k].getClip().duration;
@@ -612,7 +614,7 @@ export class BT29Actor {
       if (this.back) { a.Walk.timeScale *= -1; a.Run.timeScale *= -1; }   // stepping backwards (Ring.js)
       if (tgt.Run > 0 && tgt.Walk > 0) a.Run.time = (a.Walk.time / a.Walk.getClip().duration) * a.Run.getClip().duration;
     }
-    const k = Math.min(1, dt * 8);
+    const k = Math.min(1, dt * (this.act === 'Roll' ? 20 : 8));
     for (const key in tgt) { this.w[key] += (tgt[key] - this.w[key]) * k; a[key].setEffectiveWeight(this.w[key]); }
     // Seated poses: the hips are moved onto the seat point, at seat height.
     let ox = 0, oz = 0, oy = 0;

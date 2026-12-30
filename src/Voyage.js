@@ -60,12 +60,12 @@ export async function voyage({getLiving=()=>null,audio,hud,player,interaction,cl
     for(const [head,lines] of ship.goals?.notes()||[]){el('h3',head);for(const line of lines)el('p',line)}
     if(FAIR){
      el('h3','The treasury vault');for(const line of ship.vault.notes())el('p',line)
-     el('h3','How it works');el('p','Tap '+keyFor('KeyE')+' to talk. Hold '+keyFor('KeyE')+' behind somebody to lift a pocket. Press '+keyFor('KeyF')+' for what else you can do where you are.')
+     el('h3','How it works');el('p','Tap '+keyFor('KeyE')+' to talk. Behind somebody, press '+keyFor('KeyF')+' to pick their pocket or '+keyFor('Kill')+' to kill them. Press '+keyFor('Space')+' while you run to roll clear of a shot.')
      el('p','The lights fail at 8:11 PM. After that there are three ways out: the cabs at the far end of the Midway, the evening train, and the lake steamer. Be on one of them, or lose your haul.')
      button('Back to the fair',close);return
     }
     el('h3','How it works')
-    el('p','Tap E to talk. Hold E behind somebody to lift a pocket. Press E at the Reception strongbox to try the dial or use the key.')
+    el('p','Tap E to talk. Behind somebody, press F to pick their pocket or V to kill them. Press Space while you run to roll clear of a shot. Press E at the Reception strongbox to try the dial or use the key.')
     el('p','Climb the Grand Staircase or take the lift to Boat Deck. Head to starboard and press E beside lifeboat 1 or 2. Be aboard before 12:40 AM or lose your haul.')
     el('p','Casino profit · $' + ship.casinoProfit().toLocaleString('en-US') + ' included in haul. Free chips do not count.');
     button('Back to the ship',close)

@@ -1,6 +1,7 @@
 // The officers' revolver: the snub .38 from the prop pack, held in the right hand with the arm levelled.
 // Used by the armed officer aboard (Takedown.js) and the one guarding Lifeboat 1 (LastWatch.js).
 import { THREE, loadGLB } from './three.js?v=20261223-wheel1';
+import { lean } from './Grip.js?v=20261223-wheel1';
 
 const DIR = './assets/props/v1.1.0/hideout-weapons-trophies/', SNUB = 'WEAPON_SNUB_REVOLVER';
 // Grip centre and muzzle of each, in the prop's own metres.
@@ -71,7 +72,7 @@ export class Pistol {
   }
 
   /** f 0 (away) .. 1 (levelled); pitch in radians, positive up. */
-  aim(f, pitch = 0) { this.f = f; this.pitch = pitch; this.apply(); }
+  aim(f, pitch = 0, turn = 0) { this.f = f; this.pitch = pitch; this.turn = turn; this.apply(); }   // turn: the hips go with the step, the gun does not
 
   /** Runs after the animation each frame (BT29.js), so walking and idling never drop the arm. */
   apply() {
@@ -80,7 +81,8 @@ export class Pistol {
     this.up = f > 0;
     for (const { b, open, shut } of this.fingers) b.quaternion.slerpQuaternions(open, shut, f);
     if (!f) return;
-    const B = this.actor.bones, mq = this.actor.model.getWorldQuaternion(_w).clone();
+    if (Math.abs(this.turn || 0) > 0.01) lean(this.actor, 0, 0, this.turn * f);
+    const B = this.actor.bones, mq = this.actor.model.getWorldQuaternion(_w).clone(); if (this.turn) mq.premultiply(new Q().setFromAxisAngle(new V(0, 1, 0), this.turn));
     const dir = (x) => new V(x, Math.sin(this.pitch), Math.cos(this.pitch)).normalize().applyQuaternion(mq);
     this._point(B.RightArm, B.RightForeArm, dir(0.16), f);      // slightly across the chest, so the sights meet the eye line
     this._point(B.RightForeArm, B.RightHand, dir(0.02), f);

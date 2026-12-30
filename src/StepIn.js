@@ -129,7 +129,7 @@ export class StepIn {
   // ---------------------------------------------------------------- F: snatch, search, pick up
   _reach() {
     const L = this.L, p = L.player;
-    if (L.mode !== 'live' || L.isModalOpen() || L.oneGlass?.busy || p.isHiding || p.isSeated && !L.wheel?.riders.has('you') || p.inLift || L.takedown?.busy || L.takedown?.brig?.inside) return null;
+    if (L.mode !== 'live' || L.isModalOpen() || L.oneGlass?.busy || L.pickpocket?.open || p.isHiding || p.isSeated && !L.wheel?.riders.has('you') || p.inLift || L.takedown?.busy || L.takedown?.brig?.inside) return null;
     for (const S of this.E.on) for (const x of S.things) {
       if (x.stage === 'passing' && x.holder !== 'you') {
         const [a, b] = S._pair(x).map((q) => q.n);
@@ -137,8 +137,8 @@ export class StepIn {
       }
       if (x.holder === 'hidden' && x.spot.deck === p.currentDeck && Math.hypot(x.spot.x - p.position.x, x.spot.z - p.position.z) < 1.9) return { say: x.pick || 'Take ' + x.what + ' from where it is hidden', go: () => this._gain(S, x, 0, 'You found ' + x.what) };
     }
-    const b = this.bodies.find((q) => !q.gone && !q.searched && q.t > 1.2 && q.n.deck === p.currentDeck && flat(q.n.pos, p.position) < 1.7 && Math.abs(q.n.pos.y - p.position.y) < 1);   // also from the foot of the stairs
-    if (b) return { say: 'Search the body', go: () => this._search(b) };
+    const b = this.bodies.find((q) => !q.gone && !q.searched && q.t > (q.mine ? 0 : 0.6) && q.n.deck === p.currentDeck && flat(q.n.pos, p.position) < 2 && Math.abs(q.n.pos.y - p.position.y) < 1);   // also from the foot of the stairs
+    if (b) return { say: 'Search the body', body: b.n, go: () => this._search(b) };
     for (const S of [...this.E.on, ...this.extra]) { const r = S.reach?.(p); if (r) return r; }
     return (L.match?.on ? L.match.pvp.reach(p) : null) || L.fists?.moves.reach(p) || null;
   }
@@ -213,7 +213,7 @@ export class StepIn {
       else { n.waitTimer = Math.max(n.waitTimer || 0, 0.5); const h = Math.atan2(p.position.x - n.pos.x, p.position.z - n.pos.z) - n.facing; n.facing += Math.atan2(Math.sin(h), Math.cos(h)) * Math.min(1, dt * 5); n.model.rotation.y = n.facing; }
     }
     if (L.takedown?.brig?.inside || L.takedown?.brig?.moving) for (const S of this.E.on) for (const x of S.things) if (x.holder === 'you') S.seized(x, 'you are searched');
-    const r = this._reach();
+    const r = L.hands?.busy ? null : this._reach();
     if (r?.hold && L.keys?.KeyF && L.player.speed < 0.5 && !this.spent) { this.hold += dt; if (this.hold >= r.hold) { this.hold = 0; this.spent = true; r.go(); } } else { this.hold = 0; if (!L.keys?.KeyF) this.spent = false; }
     const say = r ? (r.hold ? 'Hold · ' : '') + r.say + (this.hold ? ' ' + '▮'.repeat(1 + Math.floor(this.hold / r.hold * 5)) : '') : '';
     if (this.ui.hidden !== !r) this.ui.hidden = !r;

@@ -254,15 +254,17 @@ export class LitHud {
   }
 
   _person(dt, menu) {
-    const L = this.L, p = L.player, lens = this.lens, quiet = menu || lens.open || p.isHiding || p.isSeated || L.oneGlass?.busy || L.takedown?.busy || !lens.live();
+    const L = this.L, p = L.player, lens = this.lens, quiet = menu || L.match?.pvp?.dying || L.pickpocket.open || lens.open || p.isHiding || p.isSeated || L.oneGlass?.busy || L.takedown?.busy || !lens.live();
     const seen = quiet ? null : lens.target(), n = seen && (lens.wanted(seen) || seen.pos.distanceTo(p.position) < 1.7 || L._canTalk(seen) || !L.liftBlock(seen)) ? seen : null;   // nobody you can do nothing with
     const own = lens.owner(), thing = own !== 'person';
     this.who.hidden = !n; if (!n) { this.last = null; return; }
-    const block = L.liftBlock(n), hold = block ? 'More' : 'Lift, or more';
-    const eyes = block ? '' : L.whoHtml || '', sig = n.id + n.name + thing + hold + eyes;
+    const block = L.liftBlock(n), hold = 'More', t = performance.now(); if (n !== this.kn || t - this.kt > 160) { this.kn = n; this.kt = t; const w = L.force?.ready && L.force.slots(n).length ? L.force.block('slay', n) : 'no'; this.kill = !w || w === 'MOVE CLOSER'; }
+    const eyes = block ? '' : L.whoHtml || '', sig = n.id + n.name + thing + !block + this.kill + eyes;
     if (sig !== this._sig) {
       this._sig = sig; const kids = [node('h5', '', n.name || n.role)], line = (k, s) => { const e = node('p'); e.append(node('kbd', '', k), s); return e; };
       if (!thing) kids.push(line('E', 'Talk'));
+      if (!block) kids.push(line('F', 'Pick their pocket'));
+      if (this.kill) kids.push(line('V', 'Kill'));
       kids.push(line('Hold E', hold));
       if (eyes) { const e = node('div', 'eyes'); e.innerHTML = eyes; kids.push(e); }
       this.who.replaceChildren(...kids); this.w = this.who.offsetWidth; this.h = this.who.offsetHeight;
