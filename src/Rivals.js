@@ -14,6 +14,7 @@ const BACK = 5, SAFE = 4;   // seconds on the floor, and seconds nobody can touc
 import { FAIR } from './Place.js?v=20261223-wheel1';
 const HOW = { escaped: 'Escaped', caught: 'Caught', sunk: FAIR ? 'Left behind in the fire' : 'Went down with the ship', killed: 'Killed', left: 'Left' };
 const SEAT = [[0, 0], [0.42, 0], [-0.42, 0], [0.2, 0.45], [-0.2, -0.45], [0, 0.9]];
+import { Spectate } from './Spectate.js?v=20261223-wheel1';
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 
 const DEATHS = { neck_break: 'Your neck was broken', rear_stab_blend: 'Stabbed in the back', front_hug_stab: 'Stabbed', rail_garrote: 'Strangled', rear_chokehold: 'Strangled', chloroform_takedown: 'Smothered', elevator_ambush_takedown_v1: 'Stabbed' };
@@ -21,7 +22,7 @@ export class Rivals {
   constructor(M) {
     Object.assign(this, { M, L: M.L, finished: null, sick: null, named: new Set(), robbed: new Map(), boats: {}, kills: [] });
     document.head.append(el('style', { textContent: '#btSick{position:fixed;inset:0;z-index:25;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(ellipse at center,#0000 28%,#1d2b12c4 78%,#0a1206f2)}#btEnd{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:5px;text-align:left}#btEnd li{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:8px 12px;border:1px solid #ffffff22;border-radius:6px;background:#ffffff0a;font-size:15px}#btEnd li.me{border-color:#c9a35c}#btEnd small{grid-column:1/-1;color:#c3d5da;font-size:13px}#btEndSay{margin:0 0 8px;color:#ffd890;font-size:14px}' }));
-    this.hunt = new Hunt(this); this.deals = new Contracts(this);
+    this.hunt = new Hunt(this); this.deals = new Contracts(this); this.L.watch = new Spectate(M);   // once you are out
     document.body.append(this.shade = el('div', { id: 'btSick' }));
     document.head.append(el('style', { textContent: '#btFall{position:fixed;inset:0;z-index:46;display:grid;place-content:center;justify-items:center;gap:6px;pointer-events:none;text-align:center;color:#f6ecd6;font:600 16px/1.4 "Segoe UI",system-ui,sans-serif;background:radial-gradient(ellipse at center,#0a060699 0,#0a0606d9 75%);opacity:0;transition:opacity .5s}#btFall.on{opacity:1}#btFall h2{margin:0;font:400 34px/1.15 Georgia,serif;color:#fff5df}#btFall b{font:400 84px/1 Georgia,serif;color:#e8c66a;font-variant-numeric:tabular-nums}#btFall p{margin:0;max-width:440px}' }));
     document.body.append(this.fall = el('div', { id: 'btFall' }, el('h2'), el('p', { textContent: 'You are back in' }), el('b'), el('p', { className: 'w' })));
@@ -188,11 +189,11 @@ export class Rivals {
     const box = this.L.dom?.payoutModal?.querySelector('.ls-payout-rows'); if (!box || !this.M.deal) return;
     const who = new Map(this.M.deal.seats.map((s) => [s.seat, s.name])), rows = [...who].map(([seat, name]) => { const s = this.seats?.find((q) => q.seat === seat), res = seat === this.M.me ? this.finished : s?.res; return { seat, name, res: res || (s ? null : { how: 'left', haul: 0 }) }; });
     const paid = (o) => o.res?.how === 'escaped' ? o.res.haul : -1; rows.sort((a, b) => paid(b) - paid(a)); const still = rows.filter((o) => !o.res).length;
-    if (this.ended && rows.length > 1) return this._top(box, who);
+    if (this.ended) this.L.watch.card(); if (this.ended && rows.length > 1) return this._top(box, who);
     const list = el('ol', { id: 'btEnd' });
     for (const o of rows) { const li = el('li', { className: o.seat === this.M.me ? 'me' : '' }, el('b', { textContent: o.name + (o.seat === this.M.me ? ' (you)' : '') }), el('span', { textContent: !o.res ? (FAIR ? 'Still at the Fair' : 'Still aboard') : HOW[o.res.how] + (o.res.how === 'escaped' ? ' · ' + money(o.res.haul) : '') })); const s = o.res?.how === 'killed' ? (this.ended ? 'Killed by ' + (who.get(o.res.by) || 'somebody') : 'Killed') : o.res?.boat ? o.res.boat : ''; if (s) li.append(el('small', { textContent: s })); list.append(li); }
     for (const id of ['btEnd', 'btEndSay', 'btTop']) document.getElementById(id)?.remove();
-    box.before(el('p', { id: 'btEndSay', textContent: this.ended ? 'Everybody is accounted for.' : still ? still + (still > 1 ? ' are' : ' is') + (FAIR ? ' still at the Fair.' : ' still aboard.') + ' Who did what is told when they are done.' : '' }), list);
+    box.before(el('p', { id: 'btEndSay', textContent: this.ended ? 'Everybody is accounted for.' : still ? still + (still > 1 ? ' are' : ' is') + (FAIR ? ' still at the Fair.' : ' still aboard.') + ' Who did what is told when they are done.' : '' }), list); this.L.watch.card();
   }
   /** Everybody is off the ship: the top of the room (Room.js), and what it earned you. */
   _top(box, who) {

@@ -191,6 +191,6 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
   }
   /** Ours to move from now on (Match.js). */
   const wake = (n) => { if (now() >= FIRE && !n.way) { n.stopIdx = 0; n._leg = null; } };
-  return { begin, step, world, wake, look, after(dt) { if (L.mode === 'staging' && now() > 0) { L.run.fairSec = 0; begin(); lights(300); }   // back at the menu: a new evening
-    if (L.mode === 'payout') { lights(now()); fire.set(now()); leave(now()); look(dt); } }, finish, get away() { return !!view; }, get state() { return { t: now(), air, boarding: boarding?.t, fled, watching: M.npcs.filter((n) => n.way && !n.way.id).length, at: Object.fromEntries(WAYS.map((w) => [w.id, M.npcs.filter((n) => n.way === w && inside(w, n.pos)).length])), stashed: M.npcs.filter((n) => n.stashed).length }; } };
+  return { begin, step, world, wake, look, clock: () => watch(now()), after(dt) { if (L.mode === 'staging' && now() > 0) { L.run.fairSec = 0; begin(); lights(300); }   // back at the menu: a new evening
+    if (L.mode === 'payout') { lights(now()); fire.set(now()); leave(now()); if (!L.watch?.on) look(dt); } }, finish, get away() { return !!view; }, get state() { return { t: now(), air, boarding: boarding?.t, fled, watching: M.npcs.filter((n) => n.way && !n.way.id).length, at: Object.fromEntries(WAYS.map((w) => [w.id, M.npcs.filter((n) => n.way === w && inside(w, n.pos)).length])), stashed: M.npcs.filter((n) => n.stashed).length }; } };
 }

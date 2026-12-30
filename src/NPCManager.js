@@ -692,7 +692,7 @@ export class NPCManager {
       if (n.leaveAt === undefined || n.out || (n.held ? t < n.hold.call : this.evacClock < n.leaveAt)) continue;   // evacClock is real seconds; the call goes by the ship's clock
       if (n.cabinGuest && n.stashed && !n.held) { comeOut(this, n); continue; }
       if (n.hold && !n.held && !n.climbing && n.deck === n.hold.deck) { gather(this, n, n.visible); continue; }   // lives here
-      if (!n.climbing) { if (n.held) { n.hold = null; n.held = false; } n.climbing = true; n.routine = []; n.speed = Math.max(n.speed, 2.7 + (n.id % 5) * 0.13); n.seated = false; n._leg = null; n.waitTimer = 0; this._nextStair(n); }
+      if (!n.climbing || !n.path) { if (n.held) { n.hold = null; n.held = false; } n.climbing = true; n.routine = []; n.speed = Math.max(n.speed, 2.7 + (n.id % 5) * 0.13); n.seated = false; n._leg = null; n.waitTimer = 0; this._nextStair(n); }
       if (!n.visible) {
         // Nobody simulates people off the player's deck: hop on a timer at their walking pace.
         if (n.hopAt == null) n.hopAt = this.evacClock + 1.3 * Math.hypot(((n.down2 ? n.st?.tx : n.st?.bx) ?? n.pos.x) - n.pos.x, ((n.down2 ? n.st?.tz : n.st?.bz) ?? n.pos.z) - n.pos.z) / n.speed + (n.st?.runLen || 6) / n.speed + 1;

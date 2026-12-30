@@ -503,10 +503,10 @@ const perfActors = () => npcManager.npcs.map((n) => ({
     ref: n,
   }));
 function stepSim(dt) {
-  const held=living?.takedown?.pre(dt,keys)||living?.oneGlass?.pre(dt)||living?.fists?.pre(dt,keys)||living?.gun?.pre(dt,keys)
+  const held=living?.watch?.pre(dt)||living?.takedown?.pre(dt,keys)||living?.oneGlass?.pre(dt)||living?.fists?.pre(dt,keys)||living?.gun?.pre(dt,keys)
   if(!held&&!living?.tools?.pre(dt,keys)&&!storyPose(dt)&&!(raid?.phase==='live'&&raid.cross?.prepare(dt,keys,tpCam.getSteeringYaw()))&&!living?.mingle?.prepare(dt,keys))player.update(dt, keys, tpCam.getSteeringYaw(), interaction.lift, audio);
   departures(raid,dt,keys);interaction.update(dt, player, npcManager, tpCam.getForwardXZ());
-  if(raid?.holdGuard||living?.oneGlass?.owns||living?.fists?.ring.on&&interaction.nearestPrompt?.npc!==living.fists.ring.on)interaction.nearestPrompt=null
+  if(raid?.holdGuard||living?.watch?.on||living?.oneGlass?.owns||living?.fists?.ring.on&&interaction.nearestPrompt?.npc!==living.fists.ring.on)interaction.nearestPrompt=null
   if(raid?.phase==='live')raid.update(dt,keys,tpCam.getForwardXZ())
   crowdPerf.update(dt, camera, player.position, perfActors());
   npcManager.update(dt, player, player.currentDeck, interaction, crowdPerf);animateGuests(dt);animateCabinets(raid,dt);living?.takedown?.update(dt,keys);if(living?.mode==='live'||match?.on){living?.force?.update(dt);living?.fists?.update(dt)}
@@ -515,7 +515,7 @@ function stepSim(dt) {
   showUnderworld(shipLoader, player, interaction, dt);
   if (propPlacer) propPlacer.setActiveDeck(player.currentDeck);
   lens?.afterStep();
-  tpCam.update(dt, player, keys);
+  tpCam.update(dt, player, keys);living?.watch?.after();
   hands(raid,camera);dragPose(player);living?.force?.camera(camera);living?.takedown?.camera?.(camera,dt);if(living?.gun){living.gun.camera(camera);living.gun.after(dt);living.fists.card();living.blows.after(dt,camera)}
   // Keep the shoulder view clear when a passerby crosses the camera boom.
   const eye=player.position.clone();eye.y+=1.4
@@ -539,7 +539,7 @@ function stepSim(dt) {
 function loop(now) {
   requestAnimationFrame(loop);
   if (manualRender) return;
-  if (graphics.due(now, living?.mode === 'staging' || living?.mode === 'payout' || hud.pauseOpen || hud.mapOpen || register.open)) frame(now, false);
+  if (graphics.due(now, living?.mode === 'staging' || living?.mode === 'payout' && !living.watch?.out || hud.pauseOpen || hud.mapOpen || register.open)) frame(now, false);
 }
 let drawn = 0;
 /** The ship never waits for a menu in a match: your hands are off the keys, and everything else goes on. */
@@ -559,10 +559,10 @@ function frame(now, unseen) {
     const t=living?.mode==='live'?living.run.clockSec:0;
     const overboard=living?.mode==='foundering';
     audio.update(dt,player.currentDeck,player.currentRoom,interaction.lift.moving,player.activeStair,
-      FAIR?0:t>=300?2:t>=150?1:0,!overboard&&(hud.pauseOpen||stories.open||living?.isModalOpen()||club.open),overboard);
+      FAIR?0:t>=300?2:t>=150?1:0,!overboard&&(hud.pauseOpen||stories.open||living?.isModalOpen()&&!living.watch?.out||club.open),overboard);
   }
   if(player&&living)updateCrowds(living.mode,player.currentRoom?.id,living.mode==='live'?living.run.clockSec:0,
-    living.mode!=='foundering'&&(hud.pauseOpen||stories.open||living.isModalOpen()||club.open||hud.blackjackOpen),living.mode==='foundering'&&['swim','trapped','epilogue'].includes(living.sea?.status().stage),living.mode==='foundering'?(living.sea?.status().heard??0):living.mode==='live'&&living.run.clockSec>=150?crowdHeard().all:crowdHeard().heard,living.mode==='foundering'?null:crowdHeard());
+    living.mode!=='foundering'&&(hud.pauseOpen||stories.open||living.isModalOpen()&&!living.watch?.out||club.open||hud.blackjackOpen),living.mode==='foundering'&&['swim','trapped','epilogue'].includes(living.sea?.status().stage),living.mode==='foundering'?(living.sea?.status().heard??0):living.mode==='live'&&living.run.clockSec>=150?crowdHeard().all:crowdHeard().heard,living.mode==='foundering'?null:crowdHeard());
   updateScore(living && ['live','classic'].includes(living.mode) ? player.currentDeck : living?.mode==='foundering'&&living.sea?.ending() ? 'Boat' : living?.mode==='staging' ? 'A' : null,living?.mode==='staging'||hud.pauseOpen||stories.open||living?.isModalOpen()||club.open);
   const M=match?.on?match:null;
   if(!M&&(living?.mode==='foundering'||living?.mode==='payout'&&living.sea?.escape())){   // the results sit over your boat, still afloat
@@ -598,7 +598,7 @@ function frame(now, unseen) {
   club.hint(player,raid,stories.open||hud.pauseOpen||hud.blackjackOpen||hud.mapOpen||!!living?.isModalOpen())
   if(raid?.watch)raid.watch(renderer,now)
   // The ship goes down while you play (ShipTilt): tilt, flood, slope. LastWatch takes over at 12:40.
-  const sinkingLive=!FAIR&&living?.mode==='live'&&tilt;
+  const sinkingLive=!FAIR&&(living?.mode==='live'||living?.watch?.on)&&tilt;
   if(sinkingLive){
     tilt.update(dt,living.run.clockSec,living.isModalOpen()?null:player,()=>living._finishVoyage(false));
     if(living.isModalOpen())player.slope=null;
