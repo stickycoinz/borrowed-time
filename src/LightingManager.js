@@ -36,6 +36,8 @@ export class LightingManager {
       out: { sky: c(0x8f97a8), ground: c(0x6b4528), hemi: 0.30, key: c(0xa9bfe6), keyI: 0.6, dir: new THREE.Vector3(0.78, 1, -0.30).normalize(), fill: 0.35, env: 0.45, fog: c(0x0b1119), fogD: 0.006, back: c(0x05080e) },
       // The dining saloon and the D deck hall are lit by their bake (Saloon.js); this rig lights the people in it to match.
       saloon: { sky: c(0xffd09c), ground: c(0x7a4a2c), hemi: 0.36, key: c(0xffcb90), keyI: 1.5, dir: new THREE.Vector3(0.34, 1, 0.26).normalize(), fill: 0.3, env: 0.5, fog: c(0x1c120b), fogD: 0.006, back: c(0x0d0907) },
+      // The cafe at the Fair (FairCafe.js): its gaslights do most of the work.
+      cafe: { sky: c(0xffcf9a), ground: c(0x7c5a40), hemi: 0.5, key: c(0xffd9b0), keyI: 1.05, dir: new THREE.Vector3(0.34, 1, 0.26).normalize(), fill: 0.25, env: 0.4, fog: c(0x1c120b), fogD: 0.006, back: c(0x0d0907) },
     };
     this._dir = this.rigs.in.dir.clone();
     this._snap = new THREE.Vector3(); this._x = new THREE.Vector3(); this._y = new THREE.Vector3();
@@ -169,10 +171,11 @@ export class LightingManager {
     this.time += dt;
     const isExterior = this.outside ? this.outside(activeDeck, playerPos.x, playerPos.z) : activeDeck === 'Boat';
     const inSaloon = inBaked(activeDeck, playerPos.x, playerPos.z);
-    this.aim(dt, playerPos, isExterior, inSaloon ? this.rigs.saloon : null);
+    const own = !isExterior && this.rigs[inSaloon ? 'saloon' : this.place?.(activeDeck, playerPos.x, playerPos.z)];
+    this.aim(dt, playerPos, isExterior, own || null);
     if (this.look) gradeSaloon(this.look, inSaloon, dt, isExterior);
     this.playerFill.position.set(playerPos.x, playerPos.y + 2.15, playerPos.z);
-    this.playerFill.intensity = (isExterior ? this.rigs.out : inSaloon ? this.rigs.saloon : this.rigs.in).fill;
+    this.playerFill.intensity = (isExterior ? this.rigs.out : own || this.rigs.in).fill;
     this.stars.visible = isExterior || activeDeck === 'A';
 
     if (isExterior || activeDeck === 'A') {

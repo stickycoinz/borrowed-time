@@ -133,7 +133,7 @@ export function inSight(s) {
   return (dt, p) => {
     const here = s.getRoomAt(p.currentDeck, p.position.x, p.position.z); if ((wait -= dt) > 0 && here === last) return; wait = 0.25; last = here; if (!here) return;
     const next = doors.get(here.id) || new Set(), beyond = new Set([...next].flatMap((k) => [...doors.get(k) || []])); at.set(p.position.x, p.position.y + 1.5, p.position.z);
-    for (const list of s.furniture.values()) for (const o of list) { const r = o.userData.room, far = !r || open(r) ? 75 : r === here || next.has(r.id) && !open(here) ? 1e9 : next.has(r.id) ? 45 : beyond.has(r.id) ? 32 : 9; o.visible = o.geometry.boundingBox.distanceToPoint(at) < far; }
+    for (const list of s.furniture.values()) for (const o of list) { const r = o.userData.room, far = !r || open(r) ? 75 : r === here || next.has(r.id) && !open(here) ? 1e9 : next.has(r.id) ? 45 : beyond.has(r.id) ? 32 : 9; o.visible = (o.userData.box || o.geometry.boundingBox).distanceToPoint(at) < far; }
   };
 }
 /** Which way a point faces, and its colour, need only a byte each. */
