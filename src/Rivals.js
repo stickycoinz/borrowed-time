@@ -198,7 +198,7 @@ export class Rivals {
   _top(box, who) {
     const rows = lines((this.seats || []).map((s) => (s.seat === this.M.me ? { ...s, res: this.finished || s.res } : s)), who, this.kills), P = prizes(rows), has = (k) => P[k].who.some((o) => o.seat === this.M.me);
     for (const id of ['btEnd', 'btEndSay', 'btTop']) document.getElementById(id)?.remove();
-    box.before(el('div', { id: 'btTop' }, ...board(rows, this.M.me)));
+    box.before(el('div', { id: 'btTop' }, ...board(rows, this.M.me))); const card = box.closest('.ls-payout-card'); if (card) card.scrollTop = 0;   // the top of the room is what everybody waited for
     this.L.goals.room({ out: has('out'), held: has('held'), kills: has('kills'), of: rows.length });
   }
   share() { return [...this.list.values()].filter((v) => v.dead || v.done).map((v) => [v.seat, v.dead ? 1 : 0, v.done || null, v.boat || null, v.body ? [v.body.haul, v.body.open ? 1 : 0] : null, v.gone ? 1 : 0, v.n.deck, v.n.pos.x, v.n.pos.y, v.n.pos.z]); }

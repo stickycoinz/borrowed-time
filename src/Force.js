@@ -211,6 +211,7 @@ export class Force {
     if (kind === 'ko' && !this._behind(n)) return 'GET BEHIND THEM';
     if (n.squared && !this._behind(n)) return 'THEIR FISTS ARE UP'; if (n.remote != null && !this._behind(n) && this.wary.get(n.remote) > performance.now()) return 'THEY ARE READY FOR YOU';
     const step = this.L.evening?.step; if (step?._protected(n)) return 'YOU STILL NEED THEM'; if (n.remote == null && step?.of(n)?.immune?.(n)) return 'NOT THIS ONE';
+    if (!n.seated && this._fence(p.position, n.pos)) return 'SOMETHING IS BETWEEN YOU';
     return this.plan(kind, n) ? '' : 'NO ROOM HERE';
   }
 
@@ -251,8 +252,19 @@ export class Force {
     const N = this.L.npcManager, ok = (role, f) => { hips(c, role, f, _v).setY(0).applyAxisAngle(UP, h).add(at); return N._free(_v.x, at.y, _v.z); };
     if (n.seated) return ok(0, 18) && ok(0, c.count - 1);          // in between, the chair they are sitting on is meant to be in the way
     for (let f = 0; f < c.count; f += 10) { if (f > 5 && !ok(0, f)) return false; if (!ok(1, f)) return false; }
-    if (!ok(0, c.count - 1)) return false;
-    return ok(1, c.count - 1);
+    if (!ok(0, c.count - 1) || !ok(1, c.count - 1)) return false;
+    // Open floor on the far side of a railing is no use: nobody is carried through one.
+    const end = (role) => hips(c, role, c.count - 1, new V()).setY(0).applyAxisAngle(UP, h).add(at); return !this._fence(this.p.position, end(0)) && !this._fence(n.pos, end(1));
+  }
+  /** Something solid on the straight line from one to the other, however low: a railing, a counter, a wall. */
+  _fence(a, b) {
+    const C = this.p.collisionWorld, lo = a.y + 0.28, hi = a.y + 1.6, dx = b.x - a.x, dz = b.z - a.z;
+    for (const c of C._queryGrid(C.blockingGrid, this.p.currentDeck, (a.x + b.x) / 2, (a.z + b.z) / 2, Math.max(Math.abs(dx), Math.abs(dz)) / 2 + 0.01)) {
+      if (!c.active || c.maxY <= lo || c.minY >= hi) continue; let near = 0, far = 1;
+      for (const [p, v, min, max] of [[a.x, dx, c.minX, c.maxX], [a.z, dz, c.minZ, c.maxZ]]) { if (Math.abs(v) < 1e-7) { if (p < min || p > max) far = -1; } else { const u = (min - p) / v, w = (max - p) / v; near = Math.max(near, Math.min(u, w)); far = Math.min(far, Math.max(u, w)); } }
+      if (far >= near) return true;
+    }
+    return false;
   }
 
   begin(kind, n) {

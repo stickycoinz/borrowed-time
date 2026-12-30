@@ -129,11 +129,11 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
     m.querySelector('.ls-eyebrow').textContent = (kept ? 'Out by ' + w.on : 'Left behind') + ' · ' + at; m.querySelector('.ls-payout-title').textContent = kept ? w.out : 'The fire has the fair';
     d.payHaul.previousElementSibling.textContent = kept ? 'Haul carried out' : 'Haul lost in the fire'; d.payHaul.textContent = money(carried); d.payBonus.previousElementSibling.textContent = kept ? 'Nobody the wiser' : 'Escape bonus'; d.payBonus.textContent = bonus ? '+' + money(bonus) : '$0'; d.payTotal.textContent = money(total); d.payBank.textContent = L._debtText(); d.payFill.style.width = L._debtPct();
     d.btnPayDebt2.hidden = true; d.btnReturnStaging.className = 'ls-primary-btn'; d.btnReturnStaging.textContent = L.match?.on ? 'Back to the lobby' : 'Back to the menu'; if (L.match?.on) L.match.pvp.finish(kept ? 'escaped' : 'sunk', total, w?.by);
-    const cur = L.hideout.curtain; cur.className = 'down'; shade(0); setTimeout(async () => { if (s.district !== 'fair' || player.currentDeck !== 'Fair') await L.takedown.teleport(-56, 0, 14, 0, 'Fair'); view = { eye: w ? w.eye : [-30, 3.2, 24, -84, 13, -30], t: 0 }; player.root.visible = false; scene.fog.density = 0.002; cur.className = 'up'; m.classList.add('escaped'); m.hidden = false; L.audio?.[kept ? 'playSafeOpen' : 'playLocked']?.(); d.btnReturnStaging.focus(); }, 900);
+    const cur = L.hideout.curtain; cur.className = 'down'; shade(0); setTimeout(async () => { if (s.district !== 'fair' || player.currentDeck !== 'Fair') await L.takedown.teleport(-56, 0, 14, 0, 'Fair'); view = { eye: w ? w.eye : [-30, 3.2, 24, -84, 13, -30], t: 0 }; player.root.visible = false; scene.fog.density = 0.002; cur.className = 'up'; m.classList.add('escaped'); m.hidden = false; L.audio?.[kept ? 'playSafeOpen' : 'playLocked']?.(); d.btnReturnStaging.focus({ preventScroll: true }); }, 900);
   }
   L.dom.payTotal.previousElementSibling.textContent = 'Banked tonight'; let view = null;
   function look(dt) {   // the last sight of it, from whatever is carrying you off
-    if (!view) return; view.t += dt; const [x, y, z, a, b, e] = view.eye, cam = L.camera, k = view.t * 0.35; cam.position.set(x + k * Math.sign(x + 30) * 0.6, y + k * 0.05, z); cam.lookAt(a, b, e); if (cam.fov !== 58) { cam.fov = 58; cam.updateProjectionMatrix(); }
+    if (!view) return; view.t += dt; const [x, y, z, a, b, e] = view.eye, cam = L.camera, k = 10 * (1 - Math.exp(-view.t * 0.035)); cam.position.set(x + k * Math.sign(x + 30) * 0.6, y + k * 0.05, z); cam.lookAt(a, b, e); if (cam.fov !== 58) { cam.fov = 58; cam.updateProjectionMatrix(); }
     if (s.rides && view.eye === WAYS[1].eye) s.rides.train.visible = true;
   }
 
@@ -170,6 +170,14 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
     const up = pins.filter((q) => !q.el.hidden).map((q) => ({ q, x: parseFloat(q.el.style.left), y: parseFloat(q.el.style.top) })); up.forEach((a, i) => { for (const b of up.slice(0, i)) if (Math.abs(a.x - b.x) < 150 && Math.abs(a.y - b.y) < 46) a.y = b.y - 48; a.q.el.style.top = a.y + 'px'; });
   }
 
+  /** Every yard of the grounds belongs to some place on the map. Whoever is standing on none of them has got outside the railings: back to where they last were. */
+  let astray = 0, lastIn = null;
+  function astrayed(dt) {
+    const p = player.position; if (L.mode !== 'live' || player.currentDeck !== 'Fair' || L.wheel.riders.has('you') || L.takedown?.busy || L.match?.pvp?.dying) { astray = 0; return; }
+    if (s.getRoomAt('Fair', p.x, p.z)) { astray = 0; (lastIn ||= new T.Vector3()).copy(p); return; }
+    if ((astray += dt) > 1.5 && lastIn) { astray = 0; L.takedown.teleport(lastIn.x, 0, lastIn.z, player.facing, 'Fair'); }
+  }
+
   // ---- one evening ------------------------------------------------------------------------------------------------
   function begin() { calm(); idx = note = fled = 0; air = 1; last = -1; boarding = null; view = null; shade(0); player.root.visible = true; L.dom.payoutModal.classList.remove('escaped'); if (s.rides) { s.rides.steamer.visible = s.rides.train.visible = s.rides.cabs.visible = true; } fire.set(0); lights(0); leave(0); }
   /** What goes on whether or not this player is still about. */
@@ -179,7 +187,7 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
     lights(t); leave(t); fire.set(s.district === 'fair' ? t : 0);
     let e = null; while (idx < EVENTS.length && t >= EVENTS[idx][0]) e = EVENTS[idx++]; if (e) L._phaseBanner({ name: e[1] + ' · ' + watch(t), at: null, say: e[2] });
     while (note < NOTES.length && t >= NOTES[note][0]) { if (t < NOTES[note][0] + 5) hud.showToast(NOTES[note][1]); note++; }
-    heat(dt, t); aboard(dt); if (L.mode === 'live') signs(); if (t >= END && L.mode === 'live') finish(null);
+    heat(dt, t); aboard(dt); astrayed(dt); if (L.mode === 'live') signs(); if (t >= END && L.mode === 'live') finish(null);
   }
   /** Ours to move from now on (Match.js). */
   const wake = (n) => { if (now() >= FIRE && !n.way) { n.stopIdx = 0; n._leg = null; } };

@@ -21,7 +21,7 @@ document.head.append(el('style', { id: 'room-style', textContent: `
 .bt-room :is(th,td):first-child{text-align:left;white-space:normal}.bt-room td small{display:block;color:#bfb497;font-size:12px}.bt-room tr.me td{color:#ffe2a6}
 #btRoom{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;background:rgba(5,8,10,.72)}#btRoom section{width:min(560px,94vw);max-height:94vh;overflow:auto;box-sizing:border-box;padding:22px 24px;border-radius:14px;border:1px solid rgba(222,190,122,.4);background:rgba(13,19,23,.96);font-family:"Segoe UI",system-ui,sans-serif}#btRoom h2{margin:0 0 12px;font:600 26px/1.15 "Segoe UI Variable Display","Segoe UI",sans-serif;color:#ffe2a6}
 #lsPayout:has(.bt-top) .ls-payout-card{width:min(560px,94vw)}
-@keyframes btTop{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){.bt-top li{animation:none}}@media(max-width:460px){.bt-top{grid-template-columns:1fr}.bt-top small{min-height:0}}` }));
+@keyframes btTop{from{transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){.bt-top li{animation:none}}@media(max-width:460px){.bt-top{grid-template-columns:1fr}.bt-top small{min-height:0}}` }));
 
 /** One line for each player from what the ship was told: { seat, name, how, haul, most, kills, guests, boat, by }. */
 export function lines(seats, names = null, deaths = []) {

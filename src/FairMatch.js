@@ -8,7 +8,7 @@ import { now } from './Net.js?v=20261223-wheel1';
 import { SEATS } from './FairWheel.js?v=20261223-wheel1';
 
 /** Where players start, and where they come back: open ground, well apart. */
-export const START = [['Fair', -122, 3], ['Fair', -56, 14], ['Fair', 24, -24], ['Fair', -196, -52], ['Fair', 64, 12], ['Fair', -148, -48], ['Fair', -18, 24], ['Fair', -112, -20], ['Fair', -228, -50], ['Fair', 84, -8]];
+export const START = [['Fair', -122, 3], ['Fair', -56, 14], ['Fair', 24, -24], ['Fair', -196, -52], ['Fair', 64, 12], ['Fair', -148, -48], ['Fair', -18, 24], ['Fair', -112, -20], ['Fair', -228, -50], ['Fair', 84, -2]];
 /** On fire by then, or about to be. */
 export const burnt = (x, z, t) => HEAT.some(([hx, hz, r, born]) => t > born - 60 && Math.hypot(hx - x, hz - z) < r + 9);
 
