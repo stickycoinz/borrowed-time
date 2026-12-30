@@ -12,6 +12,8 @@ export const KEEPSAKE = [['compass', 'Gold compass', 300], ['glasses', 'Opera gl
 // The old names for what is kept in the back rooms.
 const OLD = { chips: 'chips', cash: 'notes', bonds: 'notes', lockbox: 'coffer', coins: 'coins', bullion: 'bullion', chalice: 'amphora', ring: 'ring' };
 export const isTreasure = (style) => !!(SIZE[style] || OLD[style]);
+/** One of each, so that the first you come across has long been fetched and drawn (main.js). */
+export const oneOfEach = () => { const g = new T.Group(); g.visible = false; for (const k in SIZE) g.add(treasure(k)); return g; };
 export function treasure(style) {
   const file = SIZE[style] ? style : OLD[style], [k, yaw] = SIZE[file], g = new T.Group(); g.name = 'Treasure ' + file;
   loadGLB(DIR + file + '.glb').then(({ scene }) => { const m = scene.clone(true); m.scale.setScalar(k); m.rotation.y = yaw; m.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.add(m); }).catch((e) => console.warn('[Treasure]', file, e));

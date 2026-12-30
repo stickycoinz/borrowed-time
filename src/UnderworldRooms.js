@@ -823,6 +823,23 @@ export async function setupUnderworld(shipLoader) {
   }
 }
 
+/** One room with everything in it, out of sight until you are near. */
+function furnish(shipLoader, rec) {
+  const built = buildRoomGeometry(rec.def);
+  rec.group = built.group; rec.animated = built.animated; rec.group.visible = false;
+  shipLoader.shipRoot.add(rec.group);
+  for (const m of rec.items) {
+    const obj = isTreasure(m.style) ? treasure(m.style) : redLoot(m.style);
+    obj.position.fromArray(m.pos);
+    rec.group.add(obj);
+    Object.defineProperty(m, 'display', { value: obj, configurable: true });
+  }
+}
+/** All of them before anybody comes aboard: built as you stepped off a stair, each one stopped the game. */
+export async function furnishUnderworld(shipLoader) {
+  for (const rec of shipLoader?.underworld?.values() || []) if (!rec.group) { furnish(shipLoader, rec); await new Promise((r) => setTimeout(r, 0)); }
+}
+
 let uwTime = 0;
 export function showUnderworld(shipLoader, player, interaction, dt = 0.016) {
   if (!shipLoader?.underworld) return;
@@ -831,18 +848,7 @@ export function showUnderworld(shipLoader, player, interaction, dt = 0.016) {
   for (const rec of shipLoader.underworld.values()) {
     const onDeck = player.currentDeck === rec.def.deck;
     const near = onDeck && rec.center.distanceToSquared(p) < 784; // 28m radius
-    if (near && !rec.group) {
-      const built = buildRoomGeometry(rec.def);
-      rec.group = built.group;
-      rec.animated = built.animated;
-      shipLoader.shipRoot.add(rec.group);
-      for (const m of rec.items) {
-        const obj = isTreasure(m.style) ? treasure(m.style) : redLoot(m.style);
-        obj.position.fromArray(m.pos);
-        rec.group.add(obj);
-        Object.defineProperty(m, 'display', { value: obj, configurable: true });
-      }
-    }
+    if (near && !rec.group) furnish(shipLoader, rec);
     if (rec.group) {
       rec.group.visible = near;
       if (near) {

@@ -111,10 +111,12 @@ let card = null;
 export const fitMask = (actor) => maskGeometry({ bt29: actor, root: actor.model });
 
 /** A half mask shaped to this person's own face. Returns it, so whoever put it on can take it off again. */
+const maskCard = () => card ||= new T.MeshStandardMaterial({ name: 'RedRoom mask', map: maskTexture(), alphaTest: 0.5, side: T.DoubleSide, roughness: 0.45, metalness: 0.25 });
+/** One that nobody wears, to be made ready with everything else (main.js). */
+export const spareMask = (n) => { const g = maskGeometry(n); return g && new T.Mesh(g, maskCard()); };
 export function wearMask(n) {
   const g = maskGeometry(n); let head = null;
   n.root.traverse((o) => { if (o.isBone && /Head$/.test(o.name)) head = o; });
   if (!g || !head) return null;
-  card ||= new T.MeshStandardMaterial({ name: 'RedRoom mask', map: maskTexture(), alphaTest: 0.5, side: T.DoubleSide, roughness: 0.45, metalness: 0.25 });
-  const m = new T.Mesh(g, card); m.name = 'Half mask'; m.castShadow = false; head.add(m); return m;
+  const m = new T.Mesh(g, maskCard()); m.name = 'Half mask'; m.castShadow = false; head.add(m); return m;
 }

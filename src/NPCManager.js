@@ -120,8 +120,9 @@ export class NPCManager {
 
   /** Hip height above the floor for whatever this person sits on: one ray down onto the ship (never the crowd).
    *  Casino stools are 0.84 m, dining chairs ~0.46 m; the hip joint sits ~9 cm above the seat. */
+  _seatKey(n) { return [n.pos.x, n.pos.y, n.pos.z].map((v) => v.toFixed(2)).join(); }
   _seatHip(n) {
-    const key = [n.pos.x, n.pos.y, n.pos.z].map((v) => v.toFixed(2)).join(), kept = this._seats ||= new Map(); if (kept.has(key)) return kept.get(key);   // chairs stay where they are
+    const key = this._seatKey(n), kept = this._seats ||= new Map(); if (kept.has(key)) return kept.get(key);   // chairs stay where they are
     const ship = this.parentGroup.children.filter((c) => c !== this.group && c.visible && !/player/i.test(c.name));
     const at = (all) => under(ship, n.pos.x, n.pos.y + 1.15, n.pos.z, 0.9, all).find((h) => h - n.pos.y > 0.3), top = at(false) ?? at(true);
     if (top != null) kept.set(key, top - n.pos.y + 0.09); return top != null ? top - n.pos.y + 0.09 : null;

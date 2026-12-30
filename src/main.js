@@ -28,9 +28,10 @@ import { voyage } from './Voyage.js?v=20261223-wheel1';
 let stories;
 import { FAIR, HOME } from './Place.js?v=20261223-wheel1';
 import { installFair } from './FairGame.js?v=20261223-wheel1';
-import { THREE, loadGLB, fetchGLBBuffer } from './three.js?v=20261223-wheel1';
+import { THREE, loadGLB, settled, fetchGLBBuffer } from './three.js?v=20261223-wheel1';
 import { showCabins } from './Cabins.js?v=20261223-wheel1';
-import { showUnderworld } from './UnderworldRooms.js?v=20261223-wheel1';
+import { oneOfEach } from './Treasure.js?v=20261223-wheel1';
+import { showUnderworld, furnishUnderworld } from './UnderworldRooms.js?v=20261223-wheel1';
 import { PropPlacer } from './PropPlacer.js?v=20261223-wheel1';
 import { PropSwap } from './PropSwap.js?v=20261223-wheel1';
 import { ShipLoader } from './ShipLoader.js?v=20261223-wheel1';
@@ -54,7 +55,7 @@ import { LitHud } from './LitHud.js?v=20261223-wheel1';
 import { createTilt } from './ShipTilt.js?v=20261223-wheel1';
 import { Cinema } from './Cinema.js?v=20261223-wheel1';
 import { warmRooms } from './Cabins.js?v=20261223-wheel1';
-import { fitMask } from './RedRoom.js?v=20261223-wheel1';
+import { fitMask, spareMask } from './RedRoom.js?v=20261223-wheel1';
 import { rush } from './Kit.js?v=20261223-wheel1';
 import { warmCabins } from './Saloon.js?v=20261223-wheel1';
 let tilt = null;
@@ -93,9 +94,55 @@ shipLoader.warm = (g) => {
 };
 /** Its pictures go to the graphics card one a frame. */
 const handed = new WeakSet();
-async function hand(g) {
+async function hand(g, lot = 1) {
+  let n = 0;
   const list = new Set(); g.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture && m[k].image && !handed.has(m[k])) list.add(m[k]); });
-  for (const t of list) { handed.add(t); if (t.isRenderTargetTexture || t.image.complete === false) continue; try { await t.image.decode?.(); renderer.initTexture(t); } catch { /* drawn when it is ready */ } if (!document.hidden) await new Promise((r) => setTimeout(r, 8)); }
+  for (const t of list) { handed.add(t); if (t.isRenderTargetTexture || t.image.complete === false) continue; try { await t.image.decode?.(); renderer.initTexture(t); } catch { /* drawn when it is ready */ } if (++n % lot === 0 && !document.hidden) await new Promise((r) => setTimeout(r, 8)); }
+}
+/**
+ * Stories dress rooms, set tables and hang masks after the ship is built. Whatever is new gets its shaders and pictures here, a few
+ * things at a time, wherever it is and seen or not, so that nothing is built in the middle of a step the first time you see it.
+ */
+const built = new WeakMap();
+/**
+ * The graphics card only finishes a thing the first time it is really drawn, and until it has, the whole picture waits. So everything is
+ * drawn once where nobody sees it: four dots wide, in the corner of the picture that is wiped before the next frame.
+ */
+const drawn1 = new WeakSet(), ONCE = 30, dots = new THREE.Vector4(), nobody = () => {}; let eye1 = null;
+function drawOnce(list) {
+  const undo = [], S = renderer.shadowMap, was = [S.autoUpdate, S.needsUpdate, scene.matrixWorldAutoUpdate, scene.onBeforeRender], lit = [];
+  scene.traverseVisible((o) => { if (o.isLight) lit.push(o); }); const on = (o, k, v) => { if (o[k] !== v) { const w = o[k]; undo.push(() => { o[k] = w; }); o[k] = v; } };
+  for (const o of [...lit, ...list]) on(o.layers, 'mask', o.layers.mask | 1 << ONCE);
+  for (const o of list) { on(o, 'frustumCulled', false); if (o.userData.cast) on(o, 'castShadow', true); for (let q = o; q; q = q.parent) on(q, 'visible', true); }
+  eye1 ||= camera.clone(); eye1.matrixWorldAutoUpdate = false; eye1.matrixWorld.copy(camera.matrixWorld); eye1.matrixWorldInverse.copy(camera.matrixWorldInverse); eye1.projectionMatrix.copy(camera.projectionMatrix); eye1.projectionMatrixInverse.copy(camera.projectionMatrixInverse); eye1.layers.set(ONCE);
+  scene.matrixWorldAutoUpdate = false; scene.onBeforeRender = nobody; S.needsUpdate = !!graphics?.casting; if (fx.quality) fx.begin(); const to = renderer.getRenderTarget(), port = to ? to.viewport : renderer.getViewport(new THREE.Vector4()); dots.copy(port); const auto = renderer.autoClear;
+  try { if (to) port.set(0, 0, 4, 4); else { renderer.setViewport(0, 0, 4, 4); renderer.autoClear = false; } if (to) renderer.setRenderTarget(to); renderer.render(scene, eye1); } catch (e) { console.warn('[Ready]', e); }
+  if (to) port.copy(dots); else renderer.setViewport(dots); renderer.autoClear = auto; renderer.setRenderTarget(null); for (const f of undo.reverse()) f();
+  [S.autoUpdate, , scene.matrixWorldAutoUpdate, scene.onBeforeRender] = was; S.needsUpdate = was[1] || !!graphics?.casting;
+}
+async function sweep(batch = 8, rest = 40, more = []) {
+  const fresh = more.filter(Boolean), first = []; scene.traverse((o) => {
+    if (!o.material || !o.geometry && !o.isSprite) return; const g = o.geometry?.attributes, k = (o.isInstancedMesh ? 1 : 0) + (o.isSkinnedMesh ? 2 : 0) + (o.receiveShadow ? 4 : 0) + (o.instanceColor ? 8 : 0) + (g?.color ? 16 : 0) + (g?.tangent ? 32 : 0) + (o.geometry?.morphAttributes.position ? 64 : 0) + (g?.uv1 ? 128 : 0);
+    let isNew = false; for (const m of [].concat(o.material)) { if (!m) continue; let s = built.get(m); if (!s) built.set(m, s = new Set()); if (!s.has(k)) { s.add(k); isNew = true; } } if (isNew) fresh.push(o);
+    if (o.isMesh && o.name !== 'Far body' && (isNew || !drawn1.has(o.geometry)) && !Object.hasOwn(o, 'onBeforeRender')) { drawn1.add(o.geometry); first.push(o); }
+  });
+  for (let i = 0; i < fresh.length; i += batch) {
+    const some = fresh.slice(i, i + batch), all = { traverse: (f) => some.forEach(f), traverseVisible: () => {} };
+    if (fx.quality) fx.begin(); const job = renderer.compileAsync(all, camera, scene); renderer.setRenderTarget(null);
+    await Promise.race([job, new Promise((r) => setTimeout(r, 6000))]).catch(() => {}); await hand(all, batch > 99 ? 12 : 1); if (!document.hidden) await new Promise((r) => setTimeout(r, rest));
+  }
+  const lot = Math.min(48, batch * 2); for (let i = 0; i < first.length; i += lot) { drawOnce(first.slice(i, i + lot)); await new Promise((r) => { if (!document.hidden) requestAnimationFrame(() => setTimeout(r, rest / 4)); setTimeout(r, document.hidden ? 0 : 120); }); }   // also when the tab is left halfway
+  return fresh.length + first.length;
+}
+/** The last thing before anybody comes aboard: the back rooms, the treasures and the masks, which used to arrive as you did. */
+shipLoader.finish = async () => {
+  await furnishUnderworld(shipLoader); shipLoader.strong?.dress(); const spare = oneOfEach(), one = !FAIR && npcManager?.npcs.find((n) => n.bt29); scene.add(spare); await settled(); await chairs(0);
+  await sweep(240, 8, [one && spareMask(one)]); spare.removeFromParent();
+};
+/** How high every taken chair is: measured one at a time, not a tableful as you walk in. */
+const asked = new Set();
+async function chairs(rest) {
+  for (const n of [...npcManager?.npcs || []]) if (n.seated && n.bt29 && n.seatHipFixed == null && !n.bt29.seatStyle) { const at = npcManager._seatKey(n); if (asked.has(at)) continue; asked.add(at); npcManager._seatHip(n); await new Promise((r) => setTimeout(r, rest)); }
 }
 /** The whole ship is put together behind the menu and the opening, so that climbing a stair never has to wait for a deck. */
 async function wholeShip() {
@@ -103,8 +150,11 @@ async function wholeShip() {
   for (const f of ['Meridian', 'Specie']) loadGLB('./assets/ship13/' + f + '.glb').catch(() => {});   // on their way before their decks are
   const all = ['C', 'E', 'B', 'A', 'Boat', 'F', 'Lower'];
   for (const deck of all) { await shipLoader.prepare([deck]).catch((e) => console.warn('[Ship]', deck, e)); shipLoader.wholeAt = (all.indexOf(deck) + 1) / (all.length + 1); await new Promise((r) => setTimeout(r, document.hidden ? 0 : 20)); }
-  await warmPeople(); rush.on = false;
+  await warmPeople(); await shipLoader.finish(); rush.on = false; keepUp();
 }
+let keeping = false;
+function keepUp() { if (keeping) return; keeping = true; const next = () => chairs(60).then(() => sweep()).catch(() => {}).then(() => setTimeout(next, 2500)); setTimeout(next, 2500); }
+shipLoader.keepUp = keepUp;
 /** One of every kind of cloth, skin and hair, solid and see-through (you, when the camera is close), so that nobody new stops the game as they come near. */
 async function warmPeople() {
   const seen = new Set(), list = [], kinds = [player?.anim.bt29, ...npcManager.npcs.map((n) => n.bt29)];
@@ -114,6 +164,17 @@ async function warmPeople() {
     const was = list.map((o) => o.material.alphaHash); if (clear) for (const o of list) o.material.alphaHash = true;
     if (fx.quality) fx.begin(); const job = renderer.compileAsync({ traverse: (f) => list.forEach(f), traverseVisible: () => {} }, camera, scene); renderer.setRenderTarget(null);
     list.forEach((o, i) => { o.material.alphaHash = was[i]; }); await Promise.race([job, new Promise((r) => setTimeout(r, 6000))]).catch(() => {});
+    // And drawn. In a stairwell the camera comes up behind you and you turn see-through: the first time, that stopped the game for half a second.
+    for (let i = 0; i < list.length; i += 6) {
+      const some = list.slice(i, i + 6), mats = [...new Set(some.map((o) => o.material))], had = mats.map((m) => m.alphaHash); const put = (f) => mats.forEach((m, j) => { const v = f(j); if (m.alphaHash !== v) { m.alphaHash = v; m.needsUpdate = true; } });
+      if (clear) put(() => true); drawOnce(some); put((j) => had[j]); await new Promise((r) => setTimeout(r, 12));
+    }
+  }
+  // The light bodies people wear far off, and their shadows.
+  const far = kinds.map((a) => a?.far).filter((f) => f?.mesh && f.mat);
+  for (let i = 0; i < far.length; i += 12) {
+    const some = far.slice(i, i + 12), had = some.map((f) => [f.mesh.material, f.mesh.castShadow]); for (const f of some) { f.mesh.material = f.mat; f.mesh.castShadow = true; }
+    drawOnce(some.map((f) => f.mesh)); some.forEach((f, j) => { [f.mesh.material, f.mesh.castShadow] = had[j]; }); await new Promise((r) => setTimeout(r, 12));
   }
 }
 shipLoader.warmPeople = warmPeople; shipLoader.rush = rush;
@@ -533,7 +594,7 @@ function stepSim(dt) {
   if(raid?.phase==='live')raid.update(dt,keys,tpCam.getForwardXZ())
   crowdPerf.update(dt, camera, player.position, perfActors());
   npcManager.update(dt, player, player.currentDeck, interaction, crowdPerf);animateGuests(dt);animateCabinets(raid,dt);living?.takedown?.update(dt,keys);if(living?.mode==='live'||match?.on){living?.force?.update(dt);living?.fists?.update(dt)}
-  deckManager.update(dt, player.position, player.activeStair, player.inLift);shipLoader.tickLights(dt);
+  deckManager.update(dt, player.position, player.activeStair, player.inLift, camera.position);shipLoader.tickLights(dt);
   showCabins({ s: shipLoader, p: player, i: interaction });
   showUnderworld(shipLoader, player, interaction, dt);
   if (propPlacer) propPlacer.setActiveDeck(player.currentDeck);
@@ -545,6 +606,7 @@ function stepSim(dt) {
   const line=camera.position.clone().sub(eye),den=Math.max(.001,line.lengthSq())
   camera.updateMatrixWorld()
   viewVolume.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  deckManager.view(camera.position,viewVolume)
   for(const n of npcManager.npcs)if(n.visible){
     actorBounds.center.copy(n.pos);actorBounds.center.y+=.88
     if(!n.grappling&&!n.paired&&!viewVolume.intersectsSphere(actorBounds)){n.root.visible=false;continue}
@@ -627,7 +689,7 @@ function frame(now, unseen) {
     if(living.isModalOpen())player.slope=null;
     tilt.apply(living.run.clockSec);
   }else if(player){player.slope=null;player.wade=1}
-  if(!unseen){fx.render(scene,camera,()=>lens?.render());drawn++;
+  if(!unseen){graphics.cast();fx.render(scene,camera,()=>lens?.render());drawn++;
   graphics.watch(voyageStep);}
 
   if(sinkingLive)tilt.restore()

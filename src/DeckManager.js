@@ -1,5 +1,6 @@
 import { FAIR, HOME } from './Place.js?v=20261223-wheel1';
 import { DECK_ORDER } from './ShipLoader.js?v=20261223-wheel1';
+import { Wells } from './Wells.js?v=20261223-wheel1';
 import { showWells, onLanding } from './Saloon.js?v=20261223-wheel1';
 
 function casts(g,on){
@@ -11,6 +12,7 @@ function casts(g,on){
 export class DeckManager {
   constructor(shipLoader) {
     this.shipLoader = shipLoader;
+    this.wells = FAIR ? null : new Wells(shipLoader);
     this.activeDeck = HOME;
     this.showCeilings = true;
     this.showExterior = true;
@@ -62,14 +64,17 @@ export class DeckManager {
       s.refreshLights(pos,deck);this.lastPos=pos.clone();this.lastDeck=deck
     }
   }
+  /** Leaves out the other deck of a stairwell while its opening is off the screen. */
+  view(eye,volume){this.wells?.view(this.visibleChunkIds,eye,volume,DECK_ORDER)}
   setShowCeilings(flag){this.showCeilings=flag;this.show(this.displayDeck,null)}
   setBreakActive(flag) {
     this.breakActive = flag;
   }
 
-  update(dt, playerPos, activeStair, inLift) {
+  update(dt, playerPos, activeStair, inLift, eye = null) {
     if (playerPos) {
       this.updateVisibilityForPlayer(playerPos, activeStair, inLift);
+      if (this.wells) this.wells.update(eye ? this.visibleChunkIds : new Set(), eye || playerPos, DECK_ORDER);
     }
     const target = this.breakActive ? 1 : 0;
     this.breakProgress += (target - this.breakProgress) * Math.min(1, dt * 1.5);

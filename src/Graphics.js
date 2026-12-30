@@ -70,6 +70,9 @@ export class Graphics {
     this.casting = on; this.renderer.shadowMap.autoUpdate = on; if (on) this.renderer.shadowMap.needsUpdate = true; sh.intensity = on ? 0.85 : 0;
   }
 
+  /** Everybody's shadow is drawn into the shadow picture on every second frame: they move by a hand's breadth between two, and a crowd costs less to draw. */
+  cast() { if (!this.casting) return; const S = this.renderer.shadowMap; S.autoUpdate = false; if ((this.odd = !this.odd)) S.needsUpdate = true; }
+
   /** The size of the picture for this window. Text and menus are the browser's own and stay sharp. */
   fit() {
     const L = this.level, w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), dpr = Math.min(devicePixelRatio || 1, L.dpr);

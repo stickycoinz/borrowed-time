@@ -73,6 +73,9 @@ function materialKey(m, slots) {
     m.vertexColors, m.flatShading, m.normalScale?.x, m.aoMapIntensity, m.envMapIntensity, m.isMeshPhysicalMaterial ? m.uuid : '', tex].join('/');
 }
 
+let coming = 0;
+/** Nothing has been on its way for a moment (what one model brings may send for the next), or it has taken too long. */
+export async function settled(most = 8000) { for (let t = 0, calm = 0; t < most && calm < 3; t += 60) { calm = coming ? 0 : calm + 1; await new Promise((r) => setTimeout(r, 60)); } }
 export async function loadGLB(url) {
   if (parsedCache.has(url)) return parsedCache.get(url);
   const p = (async () => {
@@ -84,7 +87,7 @@ export async function loadGLB(url) {
     shareTextures(gltf, url.includes('/assets/props/'));
     return gltf;
   })();
-  parsedCache.set(url, p);
+  parsedCache.set(url, p); coming++; p.catch(() => {}).then(() => { coming--; });
   return p;
 }
 

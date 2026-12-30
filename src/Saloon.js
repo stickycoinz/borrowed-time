@@ -159,6 +159,8 @@ export function showWells(ids,deck,pos){
  const h=saloon.hallGroup,l=saloon.landGroup,by=pos&&Math.abs(pos.z)<11.2&&pos.x>-10
  if(h)h.visible=ids.has('D.main')||deck==='C'&&by&&pos.x<2.3
  if(l)l.visible=ids.has('C.main')||deck==='D'&&by&&pos.x<6}
+/** The hall below and the landing above, as they look into each other. */
+export const wellRooms=()=>[['D',saloon.hallGroup],['C',saloon.landGroup]]
 export function installSaloon(s,g){
  if(!saloon.ready)return
  saloon.group=build(s,g,data.saloon);saloon.hallGroup=build(s,g,data.hall);const {j}=data.saloon,hallLamps=data.hall.j.lamps
