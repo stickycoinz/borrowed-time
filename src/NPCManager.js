@@ -64,7 +64,7 @@ const C_WATCH = [
 
 // Guests who are in their cabins until the alarm and then come out to wait on B and C (Holding.js).
 // They are made with everyone else but stay out of `npcs`, so nothing before the alarm ever picks one.
-const CABIN_GUESTS = FAIR ? 40 : 16, GUEST_TPL = NPC_ROLE_TEMPLATES.filter(t => t.role === 'passenger');
+const REGULARS = FAIR ? 32 : 0, CABIN_GUESTS = FAIR ? 40 + REGULARS : 16, GUEST_TPL = NPC_ROLE_TEMPLATES.filter(t => t.role === 'passenger');
 
 /** The heights of whatever lies straight under a point, highest first: what a Raycaster finds, without testing things that are not there. */
 const colI = new THREE.Matrix4(), colW = new THREE.Matrix4(), colO = new THREE.Vector3(), colD = new THREE.Vector3(), colR = new THREE.Ray(), colB = new THREE.Vector3();
@@ -325,7 +325,7 @@ export class NPCManager {
 
       if (extra >= 0) root.visible = false;
       (extra >= 0 ? this.reserve : this.npcs).push({
-        bt29: actor, base, base0, cabinGuest: extra >= 0, twin: extra >= 0 && extra < 16 && extra % 4 < 2,
+        bt29: actor, base, base0, cabinGuest: extra >= 0, regular: REGULARS > 0 && extra >= CABIN_GUESTS - REGULARS, twin: extra >= 0 && extra < 16 && extra % 4 < 2,
         id: i, rig: HAND_RIGS_CATALOG[tpl.rigIdx].id,
         name: tpl.name,
         role: tpl.role,

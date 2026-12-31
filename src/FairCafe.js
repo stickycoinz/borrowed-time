@@ -20,7 +20,7 @@ export const inCafe = (deck, x, z, out = 0) => deck === 'Fair' && x > -42 - out 
 export const SOLID = [
   ...COLUMNS.map(([x, z], i) => ['column ' + i, x, 2, z, 0.44, 4, 0.44]), ['settee a', SEAT[0], 0.5, SEAT[1], 2.1, 1, 1.2], ['settee b', SEAT[0], 0.5, SEAT[1], 1.2, 1, 2.1],
   ...PAIRS.map(([x, z], i) => ['pair ' + i, x, 0.45, z, 1.55, 0.9, 0.64]),
-].map(([id, x, y, z, w, h, d]) => ({ id: 'col.Cafe ' + id, type: 'static', deck: 'Fair', piece: 'fore', room: 'Fair.cafe', center: [x, y, z], size: [w, h, d] }));
+].map(([id, x, y, z, w, h, d]) => ({ id: 'col.Cafe ' + id, type: 'solid', deck: 'Fair', piece: 'fore', room: 'Fair.cafe', center: [x, y, z], size: [w, h, d] }));
 /** Gaslight, warm and close. `cafe` keeps it for those who are in the room or at its door. */
 export const LAMPS = [...HUNG.map(([x, z]) => [x, 2.7, z, 3.4, 10]), [-33, 2.3, 70.6, 2.2, 8], [-40.6, 2.3, 64, 2.2, 8]].map(([x, y, z, k, far], i) => Object.assign(['cafe ' + i, [x, y, z], [1, 0.8, 0.55], k, far], { cafe: true }));
 

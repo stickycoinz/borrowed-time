@@ -19,7 +19,7 @@ const TABLES = [[-153, -35], [-143, -35]], PAIRS = [[-152, -40.4], [-144.6, -41.
 export const VIENNA = /^(Deck_Fairvienna_\d|Trim_furnishing_(mirror|picture)_Fairvienna_)/;
 export const inVienna = (deck, x, z, out = 0) => deck === 'Fair' && x > -158 - out && x < -138 + out && z > -44 - out && z < -30 + out;
 export const VIENNA_SOLID = [['stove', STOVE[0], 1.45, STOVE[1], 0.96, 2.9, 0.96], ['stove bench', STOVE[0], 0.24, STOVE[1], 1.96, 0.48, 1.96], ...PAIRS.map(([x, z], i) => ['pair ' + i, x, 0.45, z, 1.55, 0.9, 0.64])]
-  .map(([id, x, y, z, w, h, d]) => ({ id: 'col.Vienna ' + id, type: 'static', deck: 'Fair', piece: 'fore', room: 'Fair.vienna', center: [x, y, z], size: [w, h, d] }));
+  .map(([id, x, y, z, w, h, d]) => ({ id: 'col.Vienna ' + id, type: 'solid', deck: 'Fair', piece: 'fore', room: 'Fair.vienna', center: [x, y, z], size: [w, h, d] }));
 export const VIENNA_LAMPS = [[-152, 2.95, -32.6, 2.5, 8.5], [-144, 2.95, -32.6, 2.5, 8.5], [-152, 2.95, -41.4, 2.5, 8.5], [-144, 2.95, -41.4, 2.5, 8.5], [-156, 2.95, -37, 2.3, 8], [-140, 2.95, -37, 2.3, 8], [-148, 2.95, -38, 2.2, 7.5], [-148, 0.75, -36.3, 1.6, 4.5, [1, 0.45, 0.16]]]
   .map(([x, y, z, k, far, hue], i) => Object.assign(['vienna ' + i, [x, y, z], hue || [1, 0.76, 0.48], k, far], { vienna: true }));
 
