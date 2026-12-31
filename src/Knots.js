@@ -8,7 +8,7 @@ import { hash01 } from './Look.js?v=20261223-wheel1';
 import { FAIR, FIRE } from './Place.js?v=20261223-wheel1';
 import { strolls } from './Elsewhere.js?v=20261223-wheel1';
 
-const SHARE = FAIR ? 0.95 : 0.72, MOST = FAIR ? 9 : 5;                                  // of the guests who could wear their clothes; doubles for any one player
+const SHARE = FAIR ? 0.95 : 0.72, MOST = FAIR ? 12 : 5;                                  // of the guests who could wear their clothes; doubles for any one player
 const ORDER = ['D', 'C', 'B', 'A', 'Boat', 'E'];               // where players are, most of all
 const PACE = 1.5, SPREAD = 0.25;                               // m/s: guests walk on a little in a match, and players a little less (CharacterController.pace)
 export const PLAYER_PACE = 1.7;
@@ -19,7 +19,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** Which player each guest is a whole double of: Map guest -> index into players. The same on every page. */
 export function doubles(all, players) {
   all.filter((n) => n.id >= 13 && n.role === 'passenger' && n.base.guest && !n.base.locked && (n.first?.deck || n.deck) === 'Boat').sort((a, b) => a.base.female - b.base.female || a.id - b.id).forEach((n, i) => { n.below = players.some((p) => p.guest && p.female === n.base.female) && i % 2 === 0 && i < BELOW * 2; });
-  const out = new Map(), rank = (n) => { if (FAIR && n.cabinGuest) return 0; const k = ORDER.indexOf(n.below ? 'D' : n.first?.deck || n.deck); return k < 0 ? 99 : k; };
+  const out = new Map(), rank = (n) => { if (FAIR && n.cabinGuest) return n.regular ? 1 : 0; const k = ORDER.indexOf(n.below ? 'D' : n.first?.deck || n.deck); return k < 0 ? 99 : k; };
   for (const female of [true, false]) {
     const ps = players.map((p, i) => [p, i]).filter(([p]) => p.guest && p.female === female); if (!ps.length) continue;
     const pool = all.filter((n) => n.id >= 13 && n.role === 'passenger' && n.base.guest && !n.base.locked && n.base.female === female).sort((a, b) => rank(a) - rank(b) || a.id - b.id);
@@ -68,7 +68,7 @@ export function evenPace(M) {
 const GROUNDS = ['courtw', 'courtn', 'courts', 'midway', 'station', 'walkn', 'walks', 'courte', 'ferris', 'midway', 'courtn', 'courts', 'courtw', 'midway'].map((r) => 'Fair.' + r), FAR = 48;
 /** Every evening at the Fair, on every page alike: the guests the ship keeps in their cabins are out on the grounds. Two stand and talk in each group, the rest stroll from group to group. */
 export function turnOut(M) {
-  const all = M.reserve.filter((n) => n.cabinGuest).sort((a, b) => (a.twinOf ?? 9) - (b.twinOf ?? 9) || a.id - b.id), groups = spots(M, 'Fair', GROUNDS); if (!groups.length) return;
+  const all = M.reserve.filter((n) => n.cabinGuest && !n.regular).sort((a, b) => (a.twinOf ?? 9) - (b.twinOf ?? 9) || a.id - b.id), groups = spots(M, 'Fair', GROUNDS); if (!groups.length) return;
   const y = M.shipLoader.getDeckFloor('Fair'), at = (g, j, wait, turn = 0) => { const [x, z, h] = g.ring[j % g.ring.length]; return { pos: [x, y, z], deck: 'Fair', heading: h + turn, wait }; };
   all.forEach((n, i) => {
     const g = groups[i % groups.length], k = Math.floor(i / groups.length), near = groups.filter((q) => q !== g && flat(q, g) < FAR).sort((a, b) => flat(a, g) - flat(b, g)).slice(0, 2);
@@ -111,7 +111,7 @@ export class Mixer {
     const idle = all.filter((n) => n.owner == null && !n.mix && !n.talking && !this.match._part(n)), free = idle.filter((n) => strolls(M, n)), by = free.filter((n) => here(n) && flat(n.pos, at) < COMES).sort((a, b) => flat(a.pos, at) - flat(b.pos, at));
     let n = by[0], moved = false;
     if (!n) {   // none of them on this deck: one comes round a corner that nobody has in view
-      n = free.find((q) => !this._seen(q.deck, q.pos)) || FAIR && idle.find((q) => (q.seated || q.isStaticCrowd) && !q.casinoGuest && !q.transit && !this._seen(q.deck, q.pos)); if (!n) return;
+      n = free.find((q) => !q.stays && !this._seen(q.deck, q.pos)) || FAIR && idle.find((q) => !q.stays && (q.seated || q.isStaticCrowd) && !q.casinoGuest && !q.transit && !this._seen(q.deck, q.pos)); if (!n) return;
       // somewhere guests walk to anyway: they can get here from there
       let p = null; const stops = M.npcs.flatMap((q) => q.deck === d.d && q.role === 'passenger' && !q.mix && !q.seated ? (q.routine || []).filter((r) => r.pos && Math.abs(r.pos[1] - y) < 0.5 && (!r.deck || r.deck === d.d)).map((r) => ({ x: r.pos[0], y, z: r.pos[2] })) : []).filter((q) => flat(q, at) > 5 && flat(q, at) < 30).sort((u, w) => flat(u, at) - flat(w, at)).slice(0, 40);
       for (let k = 0; k < stops.length && !p; k++) { const [x, z] = M._nearestFree(stops[k].x, y, stops[k].z), q = { x, y, z }; if (M._free(x, y, z) && !M.npcs.some((o) => o.deck === d.d && !o.stashed && flat(o.pos, q) < 0.8) && !this._seen(d.d, q)) p = q; }
