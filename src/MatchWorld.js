@@ -149,7 +149,7 @@ export class World {
     }
   }
   tellWorld(force) {
-    const m = this.L.muster, O = this.L.oneGlass, d = { known: [...this.known], doors: [...this.doors], seats: this.seatsSold, owners: this.M.M.npcs.filter((n) => n.owner != null).map((n) => [n.id, n.owner]), pvp: this.M.pvp.share(), deals: this.M.pvp.deals.share(),
+    const m = this.L.muster, O = this.L.oneGlass, d = { known: [...this.known], doors: [...this.doors], seats: this.seatsSold, owners: this.M.M.npcs.filter((n) => n.owner != null).map((n) => [n.id, n.owner]), pvp: this.M.pvp.share(), deals: this.M.pvp.deals.share(), st: this.M.pvp.contest.share(),
       boats: (m?.boats || []).map((b) => [b.name, b.state, Math.round(b.t * 10) / 10, b.next, b.aboard.map((n) => [n.id, n.aboard.k, n.seated ? 1 : 0])]), crews: (m?.crews || []).map((c) => [c.n.id, c.b.name, c.lead ? 1 : 0, c.x, c.z, c.gone ? 1 : 0]), glass: this.glassOut(O) };
     const key = J(d), t = now(); if (!force && this.wKey === key && t - (this.wAt || 0) < AGAIN_MS) return; this.wKey = key; this.wAt = t; this.net.snap('w', d);
   }
@@ -170,7 +170,7 @@ export class World {
     for (const [id, open] of d.doors) if (this.doors.get(id) !== open) { this.doors.set(id, open); this.wantDoor.set(id, [open, now() + 4000]); }
     this.seatsSold = d.seats; const own = new Map(d.owners);
     for (const n of this.M.M.npcs) if (n.remote == null && n.owner !== this.me && (n.owner ?? null) !== (own.get(n.id) ?? null) && own.get(n.id) !== this.me) { n.owner = own.get(n.id) ?? null; n.puppet = true; }
-    this.boats = d; this.M.pvp.told(d.pvp); this.M.pvp.deals.told(d.deals); this.glassIn(d.glass);
+    this.boats = d; this.M.pvp.told(d.pvp); this.M.pvp.deals.told(d.deals); this.M.pvp.contest.told(d.st); this.glassIn(d.glass);
   }
   heard({ from, k, d }) {
     if (!this.M.on) return; const host = from === this.net.host, mine = from === this.me;

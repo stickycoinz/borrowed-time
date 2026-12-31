@@ -3,8 +3,9 @@
 //   This runs in the outer page (index.html on the web); the game is in a frame inside it. The game starts itself afresh between
 //   voyages, and this page does not, so the matches kept here live on. Whoever starts a match keeps its rooms (Rooms.mjs) in this
 //   page, and the others talk to them directly, page to page. A public PeerJS service introduces them by the match's code.
-//   When whoever started the match closes this page, the match is over.
-import { makeRooms, makeCode } from './Rooms.mjs';
+//   When whoever started the match closes this page during a match, the match is over. Between two matches it is not: the next of them takes
+//   the same code, keeps the room from there on, and the rest find it by asking again.
+import { makeRooms, makeCode, idOf } from './Rooms.mjs';
 
 const NAME = 'borrowedtime1912-', MEET = new URLSearchParams(location.search).get('meet') || 'wss://0.peerjs.com/peerjs';
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] };   // PeerJS's own defaults
@@ -39,16 +40,16 @@ function wire(meet, to, c) {
 
 // ---------------------------------------------------------------- matches started here
 let claimed = null; const meets = new Map(), lines = new Set();
-const M = makeRooms({ log: (...a) => console.debug(...a), quiet: 15000, code: () => claimed || makeCode() });
+const M = makeRooms({ log: (...a) => console.debug(...a), quiet: 15000, code: () => claimed || makeCode(), keeper: () => keeper() });
 
-/** Take a code nobody else has. */
-function claim() {
+/** Take a code nobody else has; or this one, as soon as nobody has it any more. */
+function claim(same) {
   return new Promise((yes, no) => {
     const go = (left) => {
-      const code = makeCode(), wires = new Map(), timer = setTimeout(() => { m.stop(); no(SAY.meet); }, 12000);
+      const code = same || makeCode(), wires = new Map(), timer = setTimeout(() => { m.stop(); no(SAY.meet); }, 12000);
       const m = new Meet(NAME + code, (e) => {
         if (e.type === 'OPEN') { clearTimeout(timer); meets.set(code, m); yes(code); }
-        else if (e.type === 'ID-TAKEN') { clearTimeout(timer); m.stop(); if (left) go(left - 1); else no(SAY.meet); }
+        else if (e.type === 'ID-TAKEN') { clearTimeout(timer); m.stop(); if (left && !same) go(left - 1); else no(SAY.meet); }
         else if (e.type === 'OFFER') guest(m, e, wires);
         else if (e.type === 'CANDIDATE') wires.get(e.src + e.payload?.connectionId)?.ice(e.payload.candidate);
       });
@@ -80,14 +81,21 @@ setInterval(() => { for (const [code, m] of meets) if (!M.rooms.has(code) && cod
 // ---------------------------------------------------------------- the game's own seat, here or in somebody else's page
 let port = null, me = null;   // me: the seat's present connection { send(d), drop() }
 let hello = '', want = false, met = false, tries = 0, since = 0, again = 0, turn = 0;
+let will = null, heirAt = 0;   // what is known of the room between two matches, and when it is this page's turn to keep it
 const post = (o, t) => port?.postMessage(o, t || []);
-const text = (d) => { if (d.startsWith('{"t":"welcome"')) { met = true; tries = 0; } post({ k: 'text', d, at: at() }); };
+const text = (d) => { if (d.startsWith('{"t":"heir"')) { will = JSON.parse(d).will; return; } if (d.startsWith('{"t":"deal"')) will = null; if (d.startsWith('{"t":"welcome"')) { met = true; tries = 0; heirAt = 0; } post({ k: 'text', d, at: at() }); };
 const refuse = (why, say) => { want = false; drop(); text(JSON.stringify({ t: 'no', why, say })); };
 function drop() { clearTimeout(again); turn++; const m = me; me = null; m?.drop(); }
-function down(code, why, up) { me = null; post({ k: 'down', code, why, up, tries: 0 }); if (!want) return; if (!tries++) since = Date.now(); if (Date.now() - since > 45000) return refuse('gone', met ? SAY.gone : SAY.reach); again = setTimeout(connect, Math.min(4000, 300 * tries)); }
+function down(code, why, up) { me = null; post({ k: 'down', code, why, up, tries: 0 }); if (!want) return; if (!tries++) since = Date.now(); if (Date.now() - since > (will ? 90000 : 45000)) return refuse('gone', met ? SAY.gone : SAY.reach); inherit(Date.now() - since > 4000); again = setTimeout(connect, Math.min(4000, 300 * tries)); }
 
+/** Whoever kept the room has gone. The lowest seat takes it up; if they have gone too, the next a little later. */
+function inherit(sure) {
+  if (!will || heirAt || !sure) return; let id; try { id = idOf(JSON.parse(hello).token); } catch { return; }
+  const rest = will.seats.filter((s) => s.id !== will.by), i = rest.findIndex((s) => s.id === id); if (i >= 0) heirAt = Date.now() + 1500 + i * 9000;
+}
 async function connect() {
   const mine = ++turn; let h; try { h = JSON.parse(hello); } catch { return; }
+  if (will && heirAt && Date.now() >= heirAt && h.code === will.code && !M.rooms.has(h.code)) { const w = will; try { claimed = await claim(w.code); M.adopt(w, w.by); } catch { claimed = null; } if (mine !== turn) return; }
   if (h.create) { try { claimed = await claim(); } catch (say) { if (mine === turn) refuse('meet', String(say)); return; } if (mine !== turn) { claimed = null; return; } }
   if (h.create || M.rooms.has(h.code)) { here(); claimed = null; } else there(h.code);
 }
@@ -100,12 +108,14 @@ function here() {
   const seat = me = { send(d) { if (line.open) line.onmessage?.(typeof d === 'string' ? enc.encode(d) : new Uint8Array(d), typeof d !== 'string'); }, drop() { if (line.open) { line.open = false; line.onclose?.(1001); } } };
   M.accept(line, 'here'); seat.send(hello);
 }
+/** Everybody is told whose page keeps the room, so that they know who has gone. */
+const keeper = () => { try { return idOf(JSON.parse(hello).token); } catch { return null; } };
 
 function there(code) {
   const c = 'dc_' + key(), id = NAME + 'g' + key(), host = NAME + code; let w = null, d = null, over = false, up = false, heard = 0, shut = null, slow = 0, watch = 0;
   const end = (kind, x = {}) => {
     if (over) return; over = true; clearTimeout(slow); clearInterval(watch); m.stop(); setTimeout(() => w?.pc.close(), 600); if (me !== seat) return;
-    if (kind === 'none' && !met) return refuse('code', SAY.code); if (kind === 'gone') return refuse('gone', SAY.gone); if (kind === 'meet' && !met) return refuse('meet', SAY.meet); if (kind === 'slow' && !met) return refuse('reach', SAY.reach);
+    if (kind === 'none' && !met) return refuse('code', SAY.code); if (kind === 'gone' && !will) return refuse('gone', SAY.gone); if (kind === 'gone') inherit(true); if (kind === 'meet' && !met) return refuse('meet', SAY.meet); if (kind === 'slow' && !met) return refuse('reach', SAY.reach);
     down(x.code || 1006, x.why || '', up);
   };
   const m = new Meet(id, async (e) => {

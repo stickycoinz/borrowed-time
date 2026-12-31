@@ -17,6 +17,7 @@ import { START as GROUNDS, burnt } from './FairMatch.js?v=20261223-wheel1';
 import { evenPace, gatherRound, Mixer } from './Knots.js?v=20261223-wheel1';
 import { apart, coatName, unlike } from './Wardrobe.js?v=20261223-wheel1';
 import { World } from './MatchWorld.js?v=20261223-wheel1';
+import { Series } from './Series.js?v=20261223-wheel1';
 import { Rivals } from './Rivals.js?v=20261223-wheel1';
 
 const DECK = FAIR ? Object.keys(FLOORS) : ['Lower', 'F', 'E', 'D', 'C', 'B', 'A', 'Boat'], ACT = [null, 'Down', 'Struggle', 'Stagger', 'Search', 'SearchLow', 'Punch', 'Rise', 'GetUp', 'Crouch', 'Jab', 'Heavy', 'Shove', 'HitHead', 'Reel', 'Roll'];
@@ -35,11 +36,11 @@ export class Match {
       name: () => { try { return localStorage.getItem('bt.match.name') || ''; } catch { return ''; } },
       create: (n) => this.enter(n, { create: true }), join: (code, n) => this.enter(n, { code }), ready: (on) => this.net.text({ t: 'ready', on }), start: () => this.start(), leave: () => this.leave(), skills: (box) => this.L.skills.render(box),
     });
-    this.world = new World(this); this.pvp = new Rivals(this);
+    this.world = new World(this); this.pvp = new Rivals(this); this.series = new Series(this);
     this.net.hear({
       welcome: (m) => this._welcome(m), no: (m) => { if (this.on || this.phase === 'loading') { this.on = false; try { sessionStorage.removeItem('bt.match.mine'); sessionStorage.setItem('bt.match.say', m.say); } catch { /* private window */ } location.reload(); return; } this.watching = false; this.lobby.counting(''); this.lobby.door(m.say, true); this.phase = 'none'; }, room: (m) => this._room(m), deal: (m) => this._deal(m.deal), loading: (m) => { if (this.phase === 'loading') this.lobby.counting(m.got < m.of ? (FAIR ? 'Waiting for everybody to come in · ' : 'Waiting for everybody to come aboard · ') + m.got + ' of ' + m.of : 'Casting off'); },
       go: (m) => this._go(m.in), host: (m) => this._host(m), ev: (m) => this.world.heard(m), snap: (m) => this.world.snap(m), past: () => { this.catching = true; }, caught: () => { this.catching = false; this.world.caughtUp(); }, gone: (m) => this._gone(m.seat),
-      over: (m) => { if (this.watching) { this.watching = false; this.L.goals.absent(showRoom(m.seats, this.net.seat)); this.lobby.counting(''); this.net.text({ t: 'again' }); return; } this.pvp.over(m.seats); }, lost: (m) => this.world.lost(m), bin: (seat, kind, v, at) => this._bin(seat, kind, v, at), down: (m) => this._down(m), tick: () => { if (document.hidden) this.onTick?.(); }, unsent: (o) => this.world.unsent(o),
+      over: (m) => { if (this.watching) { this.watching = false; this.phase = 'lobby'; this.L.goals.absent(showRoom(m.seats, this.net.seat)); this.lobby.counting(''); this.net.text({ t: 'again' }); return; } this.series.over(m); this.pvp.over(m.seats); }, cast: () => { if (!this.on && this.isFirst) this.start(); }, lost: (m) => this.world.lost(m), bin: (seat, kind, v, at) => this._bin(seat, kind, v, at), down: (m) => this._down(m), tick: () => { if (document.hidden) this.onTick?.(); }, unsent: (o) => this.world.unsent(o),
     });
     document.addEventListener('visibilitychange', () => { if (this.on) this.net.tick(document.hidden ? 33 : 0); });
     window.addEventListener('pagehide', () => this.world.keepMine());
@@ -47,6 +48,8 @@ export class Match {
   }
 
   get me() { return this.net.seat; }
+  /** Whoever starts matches from the lobby. */
+  get isFirst() { return this.net.isHost; }
   get isHost() { return this.on && this.net.isHost; }
   get guest() { return this.on && !this.net.isHost; }
   /** Another player, or somebody who has their hands full with one. */
@@ -91,15 +94,20 @@ export class Match {
 
   _welcome(m) {
     this.lobby.lan = m.lan || null;
+    if (m.phase === 'next' && m.next) {   // on the way to the next match of a set
+      const there = m.next.place === 'fair'; if (this.on || there !== FAIR) return this.series.go(m.next.place);
+      this.phase = 'next'; this.standing = m.state; this.offs.clear(); this.net.text({ t: 'here' }); this.series.gather(m); return;
+    }
     const first = m.deal?.seats?.[0]?.look || m.seats?.find((s) => s.seat === m.host)?.look, fair = first?.p === 'fair'; if (!this.on && first && fair !== FAIR) { this._elsewhere(fair, [this.net.me?.name, { code: m.code, token: m.token }]); return; }   // whoever runs it is somewhere else
     this.lobby.counting(''); this.standing = m.state; this.phase = this.phase === 'play' ? 'play' : m.phase; this.offs.clear();
     if (!this.on && m.phase === 'play' && m.seats?.find((s) => s.seat === m.seat)?.res) { this.watching = true; this.lobby.counting('Your evening is over · Waiting for the others to finish theirs'); return; }
-    if (m.phase === 'over' && !this.on) { if (m.seats?.find((s) => s.seat === m.seat)?.res) this.L.goals.absent(showRoom(m.seats, m.seat)); this.net.text({ t: 'again' }); this.phase = 'lobby'; return; }
+    if (m.phase === 'over' && !this.on) { if (m.seats?.find((s) => s.seat === m.seat)?.res) this.L.goals.absent(showRoom(m.seats, m.seat)); this.net.text({ t: 'again' }); this.phase = 'lobby'; this.series.room(m); return; }
     if (this.on) { if (m.deal?.round === this.deal?.round) { this.net.text({ t: 'loaded', round: m.deal.round }); this.hud?.showToast?.('You are back'); } return; }   // the line was away; the ship here never stopped
     if ((m.phase === 'play' || m.phase === 'loading') && m.deal) { if (m.state === 'watch') { this.lobby.door('That match has set out without you.', true); this.net.close(); return; } this.late = m.phase === 'play'; this._deal(m.deal); }
   }
   _room(m) {
-    this.room = m;
+    this.room = m; if (this.series.room(m)) return;
+    if (this.phase === 'next' && m.phase === 'lobby') { this.phase = 'lobby'; if (m.seats.length > 1) { this.lobby.counting('Setting out'); return; } this.lobby.counting(''); }   // they are cast off at once
     if (m.phase === 'lobby' && !this.on) { this.phase = 'lobby'; this.lobby.show(m, this.me); }
     this.pvp.room(m);
   }

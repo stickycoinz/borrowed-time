@@ -116,7 +116,7 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
   };
   function aboard(dt) {
     if (!boarding) return; const w = boarding.w; boarding.t += dt;
-    if (near() !== w || L.heat?.chase || player.isHiding || L.takedown?.dead || L.match?.pvp?.dying || !open(w)) { boarding = null; hud.showToast('You did not get on'); return; }
+    if (near() !== w || L.heat?.chase || player.isHiding || L.takedown?.dead || L.match?.pvp?.dying || !open(w, now() - boarding.t)) { boarding = null; hud.showToast('You did not get on'); return; }
     if (boarding.t > 2.4) { boarding = null; finish(w); }
   }
   /** Out, with what you carry; or, with no way given, not out at all. */
@@ -124,6 +124,7 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
     if (L.mode !== 'live' || L.run.outcome) return; const r = L.run, d = L.dom, kept = !!w, m = d.payoutModal, at = watch(Math.min(END, now()));
     L.heat.reset(); if (L.raid) L.raid.wardrobes = () => L.hiding.doors(); L.hiding.reset(); L.hunter.stop(); L.tools.ui.hidden = true; L.boarding = null; r.exit = w?.name || null; if (L.wheel.riders.has('you')) { L.wheel.leave('you'); L.wheel.ask?.('f.leave', {}); player.isSeated = false; } r.outcome = kept ? 'escaped' : 'burned'; L.mode = 'payout'; L.clearInputs?.(); document.exitPointerLock?.();
     L._closeSocial(); L._closeSafe(); L._closePickpocket(); L._hideAllWorldPins(); d.actionPrompt.hidden = d.liveHud.hidden = d.haulPop.hidden = true; if (d.phaseBanner) d.phaseBanner.hidden = true; L.interaction.reticle.visible = false;
+    if (kept && L.match?.on) r.haul += L.match.pvp.contest.cash();   // the big prize counts once you are out with it
     const carried = r.haul + (kept ? 0 : r.confiscated || 0), bonus = kept && r.mistakes === 0 && carried > 0 ? 300 : 0, pay = (r.carried = carried, L.goals.finish(kept ? 'escaped' : 'burned')), total = kept ? carried + bonus + pay : 0;
     r.banked = total; L._payStyle(kept); if (!kept) r.haul = 0; L.profile.bank += total; if (kept) L.profile.bestHaul = Math.max(L.profile.bestHaul, carried); L.profile.runs++; L._saveProfile();
     m.querySelector('.ls-eyebrow').textContent = (kept ? 'Out by ' + w.on : 'Left behind') + ' · ' + at; m.querySelector('.ls-payout-title').textContent = kept ? w.out : 'The fire has the fair';
@@ -187,10 +188,10 @@ export function installNight({ living: L, shipLoader: s, lighting, npcManager: M
     lights(t); leave(t); fire.set(s.district === 'fair' ? t : 0);
     let e = null; while (idx < EVENTS.length && t >= EVENTS[idx][0]) e = EVENTS[idx++]; if (e) L._phaseBanner({ name: e[1] + ' · ' + watch(t), at: null, say: e[2] });
     while (note < NOTES.length && t >= NOTES[note][0]) { if (t < NOTES[note][0] + 5) hud.showToast(NOTES[note][1]); note++; }
-    heat(dt, t); aboard(dt); astrayed(dt); if (L.mode === 'live') signs(); if (t >= END && L.mode === 'live') finish(null);
+    heat(dt, t); aboard(dt); astrayed(dt); if (L.mode === 'live') signs(); if (t >= END && L.mode === 'live') finish(boarding?.w || null);   // one foot on it already
   }
   /** Ours to move from now on (Match.js). */
   const wake = (n) => { if (now() >= FIRE && !n.way) { n.stopIdx = 0; n._leg = null; } };
-  return { begin, step, world, wake, look, clock: () => watch(now()), after(dt) { if (L.mode === 'staging' && now() > 0) { L.run.fairSec = 0; begin(); lights(300); }   // back at the menu: a new evening
+  return { begin, step, world, wake, look, ways: WAYS, clock: () => watch(now()), after(dt) { if (L.mode === 'staging' && now() > 0) { L.run.fairSec = 0; begin(); lights(300); }   // back at the menu: a new evening
     if (L.mode === 'payout') { lights(now()); fire.set(now()); leave(now()); if (!L.watch?.on) look(dt); } }, finish, get away() { return !!view; }, get state() { return { t: now(), air, boarding: boarding?.t, fled, watching: M.npcs.filter((n) => n.way && !n.way.id).length, at: Object.fromEntries(WAYS.map((w) => [w.id, M.npcs.filter((n) => n.way === w && inside(w, n.pos)).length])), stashed: M.npcs.filter((n) => n.stashed).length }; } };
 }

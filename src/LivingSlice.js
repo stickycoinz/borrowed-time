@@ -2373,6 +2373,7 @@ export class LivingSlice {
     this._hideAllWorldPins();
     d.actionPrompt.hidden=d.liveHud.hidden=d.haulPop.hidden=true;
     this.interaction.reticle.visible=false;
+    if(escaped&&this.match?.on)r.haul+=this.match.pvp.contest.cash();   // the big prize counts once you are out with it
     const carried=r.haul,taken=escaped?0:r.confiscated||0;   // taken: what the crew took off you when you were locked up
     const bonus=escaped&&r.mistakes===0&&carried>0?300:0;
     r.carried=carried;

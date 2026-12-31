@@ -22,7 +22,7 @@ export class Rivals {
   constructor(M) {
     Object.assign(this, { M, L: M.L, finished: null, sick: null, named: new Set(), robbed: new Map(), boats: {}, kills: [] });
     document.head.append(el('style', { textContent: '#btSick{position:fixed;inset:0;z-index:25;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(ellipse at center,#0000 28%,#1d2b12c4 78%,#0a1206f2)}#btEnd{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:5px;text-align:left}#btEnd li{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:8px 12px;border:1px solid #ffffff22;border-radius:6px;background:#ffffff0a;font-size:15px}#btEnd li.me{border-color:#c9a35c}#btEnd small{grid-column:1/-1;color:#c3d5da;font-size:13px}#btEndSay{margin:0 0 8px;color:#ffd890;font-size:14px}' }));
-    this.hunt = new Hunt(this); this.deals = new Contracts(this); this.L.watch = new Spectate(M);   // once you are out
+    this.hunt = new Hunt(this); this.deals = new Contracts(this); this.contest = new Contest(this); this.L.watch = new Spectate(M);   // once you are out
     document.body.append(this.shade = el('div', { id: 'btSick' }));
     document.head.append(el('style', { textContent: '#btFall{position:fixed;inset:0;z-index:46;display:grid;place-content:center;justify-items:center;gap:6px;pointer-events:none;text-align:center;color:#f6ecd6;font:600 16px/1.4 "Segoe UI",system-ui,sans-serif;background:radial-gradient(ellipse at center,#0a060699 0,#0a0606d9 75%);opacity:0;transition:opacity .5s}#btFall.on{opacity:1}#btFall h2{margin:0;font:400 34px/1.15 Georgia,serif;color:#fff5df}#btFall b{font:400 84px/1 Georgia,serif;color:#e8c66a;font-variant-numeric:tabular-nums}#btFall p{margin:0;max-width:440px}' }));
     document.body.append(this.fall = el('div', { id: 'btFall' }, el('h2'), el('p', { textContent: 'You are back in' }), el('b'), el('p', { className: 'w' })));
@@ -30,7 +30,7 @@ export class Rivals {
   get list() { return this.M.rivals; }
   of(n) { return this.list.get(n.remote); }
   to(seat, k, d = {}) { this.M.net.ev(k, d, seat); }
-  begin() { this.deals.begin(); this.paid = new Set(); this.kills = []; this.ended = false; this.finished = this.dying = null; this.safeUntil = 0; this.fall.classList.remove('on'); this.t0 = performance.now(); this.sick = null; this.shade.style.opacity = 0; this.hunt.clear(); this.hunted = null; this.hands = new Map(); }
+  begin() { this.deals.begin(); this.contest.begin(); this.paid = new Set(); this.kills = []; this.ended = false; this.finished = this.dying = null; this.safeUntil = 0; this.fall.classList.remove('on'); this.t0 = performance.now(); this.sick = null; this.shade.style.opacity = 0; this.hunt.clear(); this.hunted = null; this.hands = new Map(); }
   hidden(r) { return !!((r.flags || 0) & HID); }
 
   // ---------------------------------------------------------------- the wheel, on one of them
@@ -71,6 +71,7 @@ export class Rivals {
   heard(from, k, d) {
     const L = this.L, r = this.list.get(from), me = this.M.me;
     if (k === 'p.deal' || k === 'p.slip') return this.deals.heard(from, k, d);
+    if (k === 'p.sum' || k === 'p.want' || k === 'c.st') return this.contest.heard(from, k, d); if (k === 'p.out') this.contest.out(from);
     if (k === 'v.near') {
       if (this.finished || !this.reachable(from) || performance.now() - (this.hands?.get(from) || -1e9) < 12000) return; this.hands.set(from, performance.now());
       setTimeout(() => { if (this.finished || L.mode !== 'live' || !this.reachable(from)) return; L.audio?.playLocked?.(); L.hud?.showToast?.('There is a hand at your pocket · Turn round or step away'); if (L.skills?.has('eyes')) this.hunt.glimpse(from); }, d.light ? 1800 : 300); return;
@@ -93,9 +94,9 @@ export class Rivals {
     if (k === 'v.named') { if (this.finished || !this.reachable(from)) return; L.heat?.add?.(60); L.audio?.playDiscoverySting?.('high'); L.hud?.showToast?.('Somebody has called you a thief · Get away from the ' + (FAIR ? 'Guard' : 'crew')); return; }
     if (k === 'p.rich') { if (r) r.rich = !!d.on; return; }
     if (k === 'p.dead') {
-      if (!r) { this.deals.dead(from, d); return; } Object.assign(r, { dead: true, rich: false, body: { haul: +d.haul || 0, open: !!d.sea, t: 0 } }); r.n.sunk = !!d.sea; this.kills.push([d.by, from]); r.n.deck = d.at[0]; const b = { t: 1e15, deck: d.at[0], f: 0, act: 'Down', h: d.at[4], s: 0, x: d.at[1], y: d.at[2], z: d.at[3] }; r.n.buf = [{ ...b, t: 0 }, b];
+      if (!r) { this.deals.dead(from, d); this.contest.dead(from, d); return; } Object.assign(r, { dead: true, rich: false, body: { haul: +d.haul || 0, open: !!d.sea, t: 0 } }); r.n.sunk = !!d.sea; this.kills.push([d.by, from]); r.n.deck = d.at[0]; const b = { t: 1e15, deck: d.at[0], f: 0, act: 'Down', h: d.at[4], s: 0, x: d.at[1], y: d.at[2], z: d.at[3] }; r.n.buf = [{ ...b, t: 0 }, b];
       if (this.sick?.by === from) this._cured(d.by === me);
-      this.deals.dead(from, d); if (d.by === me && from !== me) { L.hud?.showToast?.(d.sea ? 'It is done · What they were carrying went with them' : 'It is done · Whatever they were carrying is still on them'); } return;
+      this.deals.dead(from, d); this.contest.dead(from, d); if (d.by === me && from !== me) { L.hud?.showToast?.(d.sea ? 'It is done · What they were carrying went with them' : 'It is done · Whatever they were carrying is still on them'); } return;
     }
     if (k === 'p.back') { if (!r) return; Object.assign(r, { dead: false, gone: false, body: null, backAt: performance.now() }); const n = r.n; n.sunk = n.dead = false; n.down = 0; n.act = null; n.stashed = true; n.buf = []; if (n.bt29) { n.bt29.act = null; n.bt29.update(2, 0); } this.L.force?._rise(n, true); return; }
     if (k === 'p.rob') {
@@ -119,7 +120,7 @@ export class Rivals {
       if (them?.left) { this.sick = null; this.shade.style.opacity = 0; L.hud?.showToast?.('Whoever poisoned you has gone · It wears off'); }
       else if (s.t <= 0 && !L.force?.busy && !L.player.activeStair && !L.player.inLift) { this.sick = null; this.die(s.by); }
     }
-    this.hunt.after(); this.deals.after(dt);
+    this.hunt.after(); this.deals.after(dt); this.contest.after(dt);
     if (this.dying && !this.finished) {
       const d = this.dying; d.t -= dt; if (!d.going && !L.force?.laid.has('me')) L.player.anim.actBT29?.(dt, 'Down'); const s = String(Math.max(1, Math.ceil(d.t))), b = this.fall.querySelector('b'); if (b.textContent !== s) b.textContent = s; if (d.t < BACK - 0.7) this.fall.classList.add('on');
       if (d.t <= 0 && !d.going) { d.going = true; this._back(); }
@@ -172,7 +173,7 @@ export class Rivals {
   reach(p) {
     const s = this.sick, h = s?.told ? this.list.get(s.by) : null; if (h && this.hidden(h) && !h.dead && h.n.deck === p.currentDeck && flat(h.n.pos, p.position) < DRAG && Math.abs(h.n.pos.y - p.position.y) < 1.5) return { say: 'Drag them out', go: () => { this.L.audio?.playPickpocket?.(true); this.to(s.by, 'v.out'); } };
     for (const v of this.list.values()) if (v.dead && !v.gone && !v.body.open && v.n.deck === p.currentDeck && flat(v.n.pos, p.position) < 2) return { say: 'Search the body', body: v.n, go: () => { const seen = this.L.lens?.observersOf?.(v.n) || []; if (seen.length) this.L.heat.theft(seen); this.M.net.ev('p.rob', { s: v.seat }); } };
-    return null;
+    return this.contest.reach(p);
   }
 
   // ---------------------------------------------------------------- the end of it
@@ -200,7 +201,7 @@ export class Rivals {
     const rows = lines((this.seats || []).map((s) => (s.seat === this.M.me ? { ...s, res: this.finished || s.res } : s)), who, this.kills), P = prizes(rows), has = (k) => P[k].who.some((o) => o.seat === this.M.me);
     for (const id of ['btEnd', 'btEndSay', 'btTop']) document.getElementById(id)?.remove();
     box.before(el('div', { id: 'btTop' }, ...board(rows, this.M.me))); const card = box.closest('.ls-payout-card'); if (card) card.scrollTop = 0;   // the top of the room is what everybody waited for
-    this.L.goals.room({ out: has('out'), held: has('held'), kills: has('kills'), of: rows.length });
+    this.M.series.card(); this.L.goals.room({ out: has('out'), held: has('held'), kills: has('kills'), of: rows.length });
   }
   share() { return [...this.list.values()].filter((v) => v.dead || v.done).map((v) => [v.seat, v.dead ? 1 : 0, v.done || null, v.boat || null, v.body ? [v.body.haul, v.body.open ? 1 : 0] : null, v.gone ? 1 : 0, v.n.deck, v.n.pos.x, v.n.pos.y, v.n.pos.z]); }
   told(d) { for (const [seat, dead, done, boat, body, gone, deck, x, y, z] of d || []) { const v = this.list.get(seat); if (!v) continue; if (dead && !v.dead && !(performance.now() - v.backAt < 5000)) { v.dead = true; v.body = { haul: body[0], open: !!body[1], t: 0 }; const b = { t: 1e15, deck, f: 0, act: 'Down', h: 0, s: 0, x, y, z }; v.n.buf = [{ ...b, t: 0 }, b]; } if (body && v.body && body[1]) v.body.open = true; if (gone) v.gone = true; if (done && !v.done) { v.done = done; v.boat = boat; if (boat) v.place = this._place(boat); } } }
@@ -211,5 +212,6 @@ export class Rivals {
 import { lines, prizes, board } from './Room.js?v=20261223-wheel1';
 import { Hunt } from './Hunt.js?v=20261223-wheel1';
 import { Contracts } from './Contracts.js?v=20261223-wheel1';
+import { Contest } from './Contest.js?v=20261223-wheel1';
 import { left } from './StepIn.js?v=20261223-wheel1';
 

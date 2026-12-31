@@ -110,6 +110,7 @@ export class Contracts {
       if (way === this.way) lines.push(['As the client asked', PAY.way]); if (this.used.size && !this.used.has(d.how)) lines.push(['A new way to do it', PAY.fresh]); this.used.add(d.how);
       if (row === 3) lines.push(['Three in a row', PAY.three]); else if (row === 5 || row === 7) lines.push([(row === 5 ? 'Five' : 'Seven') + ' in a row', PAY.five]); if (this.wasRun >= 3) lines.push(['Ended a run of ' + this.wasRun, PAY.ended]);
     } else if (!this.R.paid.has(from)) lines.push(this.hunters.includes(from) ? ['Your hunter', PAY.hunter] : ['Not your target', PAY.other]);
+    lines.push(...this.R.contest.worth(from, mine, lines.reduce((n, l) => n + l[1], 0)));
     this.owe.delete(from); this.R.paid.add(from); if (lines.length) this._card(mine ? 'Contract done' : 'One thief fewer', lines);
   }
   _card(title, lines) {
