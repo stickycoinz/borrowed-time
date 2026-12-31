@@ -10,11 +10,11 @@ if (fair) {
   if (say) say.textContent = 'Getting the Fair ready';
 }
 const get = (s, k) => { try { return s.getItem(k); } catch { return null; } };
-const seen = !!get(localStorage, KEY), back = !!(get(sessionStorage, 'bt.match.go') || get(sessionStorage, 'bt.match.mine')), still = fair || matchMedia('(prefers-reduced-motion:reduce)').matches;
+const seen = !!get(localStorage, KEY), back = !!(get(sessionStorage, 'bt.match.go') || get(sessionStorage, 'bt.match.mine') || get(sessionStorage, 'bt.match.seat')), still = fair || matchMedia('(prefers-reduced-motion:reduce)').matches;
 let ready = false, open = true, again = false;
 const playing = () => film && !film.error && film.readyState > 1 && !film.ended;
 function close() {
-  if (!open || !ready) return; open = false; if (!fair) try { localStorage.setItem(KEY, '1'); } catch { /* private window */ }
+  if (!open || !ready) return; open = false; if (!fair && !back) try { localStorage.setItem(KEY, '1'); } catch { /* private window */ }
   el.classList.add('gone'); setTimeout(() => { if (!open) { el.hidden = true; film.pause(); if (again) document.getElementById('btAgain')?.focus(); } }, 450);
 }
 if (still || back) { film.removeAttribute('autoplay'); film.pause(); } else film.play?.().catch(() => {});
@@ -28,6 +28,8 @@ window.__opening = {
     ready = true; el.classList.add('ready'); if (still || back || seen || !playing()) return close();
     skip.hidden = false; const t = setInterval(() => { if (!open) return clearInterval(t); if (film.error || film.paused && !film.ended) { film.play?.().catch(close); } }, 1000);
   },
+  /** A match is setting out: nobody plays behind a film. */
+  done() { ready = true; close(); },
   failed(text) { el.classList.remove('ready'); film.pause(); if (say) say.textContent = text; },
   play() { again = open = true; el.hidden = false; el.classList.remove('gone'); skip.hidden = false; skip.focus(); film.load(); film.play?.().catch(close); },
 };

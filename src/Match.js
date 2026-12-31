@@ -121,7 +121,7 @@ export class Match {
     if (!deal.seats.some((s) => s.seat === this.me)) { this.lobby.door('That match has set out without you. You were not ready.', true); this.net.forget(); this.net.close(); this.phase = 'none'; return; }   // they stay behind
     if (this.phase === 'dealing' || this.on) return;
     const looks = unlike(deal.seats.map((s) => s.look)); deal = { ...deal, seats: deal.seats.map((s, i) => ({ ...s, look: looks[i] })) };   // no two players alike
-    this.phase = 'dealing'; this.deal = deal; this.lobby.hide(); this.lobby.counting(FAIR ? 'Coming in' : 'Coming aboard');
+    window.__opening?.done?.(); this.phase = 'dealing'; this.deal = deal; this.lobby.hide(); this.lobby.counting(FAIR ? 'Coming in' : 'Coming aboard');
     try {
       await this.L.shipLoader.propSwapReady; this.L.shipLoader.propSwap?.solids?.();
       await this._mine(looks[deal.seats.findIndex((s) => s.seat === this.me)]); await this.dress(looks);
