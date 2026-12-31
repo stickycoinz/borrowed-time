@@ -18,14 +18,14 @@ import { treasure } from './Treasure.js?v=20261223-wheel1';
 export const LEAD = { pay: 500, last: 250, least: 800, by: 250, sure: 4000, rest: 45000 };
 export const PRIZE = 2500, CLOCK = FAIR ? { from: 840, end: 1080, pace: 1 } : { from: 280, end: 360, pace: 1 / 3 };   // both fourteen minutes in
 const WHAT = 'gold galleon', OPEN = 30, REACH = 2.1;   // it can be taken half a minute after everybody has been told
-/** Where it may be put out: dry and unburnt to the end, open to everybody. */
-const PLACES = FAIR ? [['Fair', 24, -24], ['Fair', 64, 12], ['Fair', -18, 24], ['Fair', 84, -2]] : [['A', -1.5, 5.2], ['A', -7.9, -10], ['Boat', -4.5, -2], ['B', -3.1, 6]];
+/** Where it may be put out: dry and unburnt to the end, open to everybody, with room all round it and no stair beside it. */
+const PLACES = FAIR ? [['Fair', 24, -24], ['Fair', 64, 12], ['Fair', -18, 24], ['Fair', 84, -2]] : [['A', 0, -8], ['A', -1.5, 14], ['B', 0, -8], ['A', 4.5, 0], ['Boat', 0, 8]];
 const now = () => performance.now(), money = (n) => '$' + Math.round(n).toLocaleString('en-US'), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
-const CSS = `#btStand{position:fixed;left:50%;top:45px;transform:translateX(-50%);z-index:28;display:flex;justify-content:center;pointer-events:none;box-sizing:border-box;max-width:min(620px,calc(100vw - 500px));padding:4px 4px;font:500 13px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:#e6e0d2;background:linear-gradient(180deg,rgba(20,29,34,.74),rgba(9,14,18,.78));border:1px solid rgba(222,190,122,.42);border-radius:8px;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+const CSS = `#btStand{position:fixed;left:50%;top:45px;transform:translateX(-50%);z-index:28;display:flex;justify-content:center;pointer-events:none;box-sizing:border-box;max-width:min(670px,calc(100vw - 600px));padding:4px 4px;font:500 13px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:#e6e0d2;background:linear-gradient(180deg,rgba(20,29,34,.74),rgba(9,14,18,.78));border:1px solid rgba(222,190,122,.42);border-radius:8px;text-shadow:0 1px 2px rgba(0,0,0,.7)}
 #btStand[hidden]{display:none}#btStand span{padding:0 11px;text-align:center}#btStand span+span{border-left:1px solid rgba(222,190,122,.3)}#btStand b{font-weight:600;color:#ffe2a6;overflow-wrap:anywhere}#btStand .soon b{color:#ffb3a4}
-body.gl:has(#btStand:not([hidden])) .ar-toast{top:84px}body.bt-take #btStand,body.gl-menu #btStand,body.gl-off #btStand{visibility:hidden}
-@media(max-width:1000px){#btStand{flex-direction:column;max-width:min(300px,calc(100vw - 460px));font-size:12px;padding:3px 0}#btStand span+span{border-left:0}body.gl:has(#btStand:not([hidden])) .ar-toast{top:118px}}
+body.gl:has(#btStand:not([hidden])) .ar-toast{top:calc(56px + var(--stand,27px))}body.bt-take #btStand,body.gl-menu #btStand,body.gl-off #btStand{visibility:hidden}
+@media(max-width:1150px){#btStand{flex-direction:column;max-width:min(300px,calc(100vw - 460px));font-size:12px;padding:3px 0}#btStand span+span{border-left:0}}
 @media(max-width:700px){#btStand{max-width:44vw}}`;
 
 export class Contest {
@@ -115,7 +115,7 @@ export class Contest {
     } else if (d.lead !== was.lead && d.lead != null) say(d.lead === this.me ? 'You are in front · Everybody knows your name, nobody knows which one you are' : this.name(d.lead) + ' is in front · ' + money(LEAD.pay) + ' for whoever kills them');
     if (q && p && p.by !== q.by && !p.gone) {
       if (p.by === this.me) { L.audio?.playLeadTriggered?.(); say('You have the ' + WHAT + ' · Everybody knows it. Get out alive and it is worth ' + money(PRIZE)); }
-      else if (p.by != null) say(this.name(p.by) + ' has the ' + WHAT); else say(q.by === this.me ? 'You have dropped the ' + WHAT : 'The ' + WHAT + ' has been dropped · ' + floorName(p.at[0]));
+      else if (p.by != null) say(this.name(p.by) + ' has the ' + WHAT); else say(q.by === this.me ? 'You have dropped the ' + WHAT : 'The ' + WHAT + ' has been dropped' + (FAIR ? '' : ' · ' + floorName(p.at[0])));
     }
     if (p?.gone && !q?.gone && p.by !== this.me) say('The ' + WHAT + ' has gone with ' + this.name(p.by));
   }
@@ -130,14 +130,15 @@ export class Contest {
   /** The ways out that still matter: [name, seconds left]. */
   exits() { const c = this.clock, list = FAIR ? (this.L.night?.ways || []).map((w) => [w.name, w.shut]) : Object.entries(LAUNCH); return list.map(([n, at]) => [n, (at - c) / CLOCK.pace]).filter((e) => e[1] > 0).sort((a, b) => a[1] - b[1]); }
   _bar() {
-    const S = this.st, live = this.L.mode === 'live' && !this.R.finished && !this.R.dying, out = []; if (S.lead != null) out.push(S.lead === this.me ? ['You are', 'in front'] : [this.name(S.lead), 'in front', 1]);
+    const S = this.st, live = this.L.mode === 'live' && !this.R.finished && !this.R.dying, out = []; const both = S.lead != null && S.prize?.by === S.lead && !S.prize.gone; if (S.lead != null) out.push(both ? S.lead === this.me ? ['You are', 'in front, with the galleon'] : [this.name(S.lead), 'in front, with the galleon', 1] : S.lead === this.me ? ['You are', 'in front'] : [this.name(S.lead), 'in front', 1]);
     if (S.final) {
-      out.push(['Double', 'contract pay', 1]); const p = S.prize, e = this.exits();
-      if (p && !p.gone) { const wait = Math.ceil((p.open - this.clock) / CLOCK.pace); out.push(p.by === this.me ? ['You', 'have the galleon', 1] : p.by != null ? [this.name(p.by), 'has the galleon', 1] : [FAIR ? 'Galleon' : floorName(p.at[0]), FAIR ? 'out in the open' : 'galleon' + (wait > 0 ? ' in ' + wait + 's' : ''), 1]); }
-      if (e.length) { const [n, s] = e[0]; out.push([Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), (e.length === 1 ? 'last way out · ' : 'until it goes · ') + n, 1, s < 60]); if (!FAIR && s < 60 && live && !this.warned.has(n)) { this.warned.add(n); this.L.hud?.showToast?.(n + ' lowers in one minute' + (e.length === 1 ? ' · It is the last' : '')); } } else out.push(['Every way out', 'has closed']);
+      out.push(['Double', 'pay', 1]); const p = S.prize, e = this.exits();
+      if (p && !p.gone && !both) { const wait = Math.ceil((p.open - this.clock) / CLOCK.pace); out.push(p.by === this.me ? ['You', 'have the galleon', 1] : p.by != null ? [this.name(p.by), 'has the galleon', 1] : [FAIR ? 'Galleon' : floorName(p.at[0]), FAIR ? 'out in the open' : 'galleon' + (wait > 0 ? ' in ' + wait + 's' : ''), 1]); }
+      if (e.length) { const [n, s] = e[0]; out.push([n, (e.length === 1 ? 'is the last, leaves in ' : 'leaves in ') + Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), 1, s < 60]); if (!FAIR && s < 60 && live && !this.warned.has(n)) { this.warned.add(n); this.L.hud?.showToast?.(n + ' lowers in one minute' + (e.length === 1 ? ' · It is the last' : '')); } } else out.push(['Every way out', 'has closed']);
     }
     this.bar.hidden = !live || !out.length; const key = JSON.stringify(out); if (this.bar.hidden || key === this.key) return; this.key = key;
     this.bar.replaceChildren(...out.map(([b, t, , hot]) => el('span', { className: hot ? 'soon' : '' }, el('b', { textContent: b }), ' ' + t)));
+    const shape = out.map((o) => (o[3] === undefined ? o[0] + o[1] : o[0])).join(); if (shape !== this.shape) { this.shape = shape; document.body.style.setProperty('--stand', this.bar.offsetHeight + 'px'); }   // what is said under it keeps clear of it
   }
   /** The prize itself, where it lies, on the deck you are on. */
   _see() {

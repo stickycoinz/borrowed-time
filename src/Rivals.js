@@ -172,8 +172,9 @@ export class Rivals {
   /** F, beside the body of one of the others. */
   reach(p) {
     const s = this.sick, h = s?.told ? this.list.get(s.by) : null; if (h && this.hidden(h) && !h.dead && h.n.deck === p.currentDeck && flat(h.n.pos, p.position) < DRAG && Math.abs(h.n.pos.y - p.position.y) < 1.5) return { say: 'Drag them out', go: () => { this.L.audio?.playPickpocket?.(true); this.to(s.by, 'v.out'); } };
+    const prize = this.contest.reach(p); if (prize) return prize;   // it lies beside whoever had it: first of all
     for (const v of this.list.values()) if (v.dead && !v.gone && !v.body.open && v.n.deck === p.currentDeck && flat(v.n.pos, p.position) < 2) return { say: 'Search the body', body: v.n, go: () => { const seen = this.L.lens?.observersOf?.(v.n) || []; if (seen.length) this.L.heat.theft(seen); this.M.net.ev('p.rob', { s: v.seat }); } };
-    return this.contest.reach(p);
+    return null;
   }
 
   // ---------------------------------------------------------------- the end of it
